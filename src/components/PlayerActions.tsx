@@ -57,6 +57,9 @@ const ButtonPlayPause: FC<ButtonNextVideoProps> = memo(
     return (
       <ActionIcon
         variant="filled"
+        // Lets the mobile player animate its mini play button onto the
+        // full one (see useBottomSheet).
+        data-play-pause
         size={size}
         radius={radius}
         title={playerState.paused ? "Play" : "Pause"}

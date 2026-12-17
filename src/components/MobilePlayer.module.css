@@ -1,18 +1,344 @@
-.container {
-  position: absolute;
-  bottom: rem(50px);
-  padding-bottom: rem(10px);
-  left: 0;
-  right: 0;
-  z-index: 2;
+/* Every in-between frame of the mobile player is derived from `--p`
+   (0 = collapsed mini bar, 1 = full player), written by useBottomSheet.
+   Sizes/offsets it needs (`--collapsed-y`, `--mini-h`, `--art-*`) are
+   measured there too. Opacities may compute outside 0–1: CSS clamps them. */
+
+.sheet {
+  --p: 0;
+  position: fixed;
+  inset: 0;
+  /* Above the header/nav, below Mantine's modals (200) and popovers (300)
+     which the player itself opens (add to playlist, download menu…). */
+  z-index: 150;
+  overflow: hidden;
+  transform: translateY(calc((1 - var(--p)) * var(--collapsed-y, 100vh)));
+  /* Collapsed, only the mini bar part of the full-height sheet is shown:
+     the rest would otherwise cover the nav bar below it. */
+  clip-path: inset(0 0 calc((1 - var(--p)) * (100% - var(--mini-h, 0px))) 0);
+  will-change: transform;
 }
 
-.content {
-  padding: var(--mantine-spacing-xs);
-  padding-right: var(--mantine-spacing-md);
-  padding-left: var(--mantine-spacing-md);
-  gap: var(--mantine-spacing-xs);
-  text-align: center;
-  justify-content: space-between;
+/* Opaque base under the colour tint, so the page doesn't show through
+   once expanded. */
+.surface {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background: var(--mantine-color-body);
+  opacity: var(--p);
+}
+
+/* ---- Collapsed layout ---- */
+
+.miniBar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  padding-bottom: rem(10px);
+  cursor: pointer;
+  /* Dragged to open: the browser must not claim that gesture. */
+  touch-action: none;
+}
+
+.sheet[data-expanded="true"] .miniBar {
+  pointer-events: none;
+}
+
+.miniContent {
+  display: flex;
   align-items: center;
+  gap: var(--mantine-spacing-sm);
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-md);
+}
+
+.miniArtSlot {
+  flex-shrink: 0;
+  width: rem(64px);
+  aspect-ratio: 16 / 9;
+}
+
+/* Flies onto the full player's title (`--title-*`, see useBottomSheet),
+   growing to its font size, and fades out half-way where the full
+   title's flying copy (`.morphTitle`) takes over. */
+.miniTitle {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  min-width: 0;
+  transform-origin: 0 0;
+  transform: translate(
+      calc(var(--title-dx, 0px) * var(--p)),
+      calc(var(--title-dy, 0px) * var(--p))
+    )
+    scale(calc(1 + (var(--title-r, 1) - 1) * var(--p)));
+  opacity: calc(1 - var(--p) / 0.55);
+}
+
+/* Slides and shrinks onto the full player's slider, which only shows
+   once the sheet is at rest, expanded (see "Hand-over" below). */
+.miniProgress {
+  position: relative;
+  z-index: 2;
+  transform-origin: 0 50%;
+  transform: translate(
+      calc(var(--progress-dx, 0px) * var(--p)),
+      calc(var(--progress-dy, 0px) * var(--p))
+    )
+    scaleX(calc(1 + (var(--progress-sx, 1) - 1) * var(--p)));
+}
+
+/* Flies onto the full player's play button, growing to its size; same
+   hand-over as the progress bar. */
+.miniPlay {
+  position: relative;
+  z-index: 2;
+  transform-origin: 0 0;
+  transform: translate(
+      calc(var(--play-dx, 0px) * var(--p)),
+      calc(var(--play-dy, 0px) * var(--p))
+    )
+    scale(calc(1 + (var(--play-s, 1) - 1) * var(--p)));
+}
+
+/* ---- Expanded layout ---- */
+
+.expanded {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  opacity: calc((var(--p) - 0.35) / 0.65);
+  pointer-events: none;
+}
+
+.sheet[data-expanded="true"]:not([data-moving]) .expanded {
+  pointer-events: auto;
+}
+
+.header {
+  /* Overlaid on the artwork, which goes edge to edge under it; the
+     gradient keeps its controls readable on any image. */
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 3;
+  background: linear-gradient(rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0));
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  padding: rem(24px) var(--mantine-spacing-md) var(--mantine-spacing-md);
+  /* Dragging the header always collapses, even with the content
+     scrolled, so the browser must not treat it as a scroll. */
+  touch-action: none;
+}
+
+.handle {
+  position: absolute;
+  top: rem(8px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: rem(36px);
+  height: rem(4px);
+  border-radius: rem(2px);
+  background: rgba(255, 255, 255, 0.7);
+}
+
+.scroll {
+  flex: 1;
+  min-height: 0;
+  /* The only scroll container of the player: one scrollbar, vertical. */
+  overflow-x: hidden;
+  overflow-y: auto;
+  /* A pull-down at the top collapses the player; it mustn't also bubble
+     into the page's pull-to-refresh. */
+  overscroll-behavior-y: contain;
+}
+
+/* Full-bleed "stretchy header" artwork:
+   - pull-down at the top: stretches (`--stretch`, set by useBottomSheet)
+     and blurs, pushing the content down;
+   - scroll: moves up slower than the content (parallax, `.realArt`) and
+     sticks once only a strip of it is left (`--art-peek`: twice the
+     header's height), behind the header, while the content scrolls on
+     beneath it, blurring slightly as it goes (`.realArt`). */
+.fullArtSlot {
+  position: sticky;
+  top: calc(var(--art-collapse, 0px) * -1);
+  z-index: 1;
+  width: 100%;
+  height: min(100vw, 50vh);
+  /* Clips the parallax-shifted image, but lets a stretch overflow below. */
+  clip-path: inset(0 0 calc(var(--stretch, 0px) * -1) 0);
+}
+
+.belowArt {
+  padding: var(--mantine-spacing-xl);
+  padding-bottom: calc(
+    var(--mantine-spacing-xl) + env(safe-area-inset-bottom, 0px)
+  );
+  /* Follows the stretched artwork's bottom edge. */
+  transform: translateY(var(--stretch, 0px));
+}
+
+/* ---- Hand-over ----
+   The progress bar and play button exist twice (mini bar / full player).
+   While moving, only the mini ones show — they fly onto the full ones'
+   spots — and the full ones take over once at rest, expanded. Otherwise
+   both would be visible at once mid-way, at different places. */
+
+.sheet:not([data-expanded="true"])
+  .expanded
+  :global(:is([data-play-pause], [data-player-progress] .mantine-Slider-root)),
+.sheet[data-moving]
+  .expanded
+  :global(:is([data-play-pause], [data-player-progress] .mantine-Slider-root)) {
+  visibility: hidden;
+}
+
+.sheet[data-expanded="true"]:not([data-moving]) .miniProgress,
+.sheet[data-expanded="true"]:not([data-moving]) .miniPlay {
+  visibility: hidden;
+}
+
+/* ---- Title ---- */
+
+/* Copy of the full player's title (same width, so same line wrapping),
+   flying in from the mini title's position at its font size. */
+.morphTitle {
+  position: absolute;
+  z-index: 2;
+  left: var(--title-left);
+  top: var(--title-top);
+  width: var(--title-w);
+  text-align: center;
+  transform-origin: 0 0;
+  transform: translate(
+      calc(var(--title-dx) * (var(--p) - 1)),
+      calc(var(--title-dy) * (var(--p) - 1))
+    )
+    scale(calc(1 / var(--title-r) + (1 - 1 / var(--title-r)) * var(--p)));
+  opacity: calc((var(--p) - 0.3) / 0.55);
+  pointer-events: none;
+}
+
+/* Same swap as the artwork: in-flow title only at rest and expanded. */
+.sheet:not([data-expanded="true"]) :global([data-player-title]),
+.sheet[data-moving] :global([data-player-title]) {
+  visibility: hidden;
+}
+
+.sheet:not([data-measured]) .morphTitle,
+.sheet[data-expanded="true"]:not([data-moving]) .morphTitle {
+  visibility: hidden;
+}
+
+/* ---- Artwork ---- */
+
+.artImage {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* At rest and expanded, the in-flow image is shown so it scrolls with the
+   content; any other time, the flying copy below stands in for it. */
+.realArt {
+  visibility: hidden;
+  /* Parallax: the image moves down inside its slot at half the scroll
+     speed, i.e. scrolls up slower than the content — so the strip left
+     visible once the slot sticks shows the middle of the artwork. */
+  transform: translateY(
+      calc(min(var(--scroll, 0px), var(--art-collapse, 0px)) * 0.5)
+    )
+    scale(calc(var(--stretch-scale, 1) + var(--scroll-progress, 0) * 0.06));
+  /* A stretch grows the image down from its top edge. The extra scale as
+     it scrolls keeps the blur's soft edges outside the visible strip. */
+  transform-origin: 50% 0;
+  /* Blurs on pull-down (stretch) and, lightly, as the content scrolls
+     over it (`--scroll-progress`, 0 → 1 once collapsed to its strip). */
+  filter: blur(
+    calc((var(--stretch-blur, 0) + var(--scroll-progress, 0) * 6) * 1px)
+  );
+  will-change: transform;
+}
+
+.sheet[data-expanded="true"]:not([data-moving]) .realArt {
+  visibility: visible;
+}
+
+/* No blur while the player folds (still visible then in simple mode). */
+.sheet[data-moving] .realArt {
+  filter: none;
+  transition: filter 150ms ease-out;
+}
+
+/* Its box goes from the mini slot's rect (`--mini-art-*`) to the full
+   one's (`--art-*`) as `--p` goes from 0 to 1. Box, not scale: the two
+   slots have different aspect ratios, and `object-fit: cover` re-crops
+   the image at every step instead of squashing it. No blur on the way to
+   the mini bar: a stretch blur it took off with clears in the first few
+   pixels of travel, so the hand-over from the stretched image doesn't
+   jump. */
+.morphArt {
+  position: absolute;
+  z-index: 2;
+  left: calc(
+    var(--mini-art-left) + (var(--art-left) - var(--mini-art-left)) * var(--p)
+  );
+  top: calc(
+    var(--mini-art-top) + (var(--art-top) - var(--mini-art-top)) * var(--p)
+  );
+  width: calc(
+    var(--mini-art-w) + (var(--art-w) - var(--mini-art-w)) * var(--p)
+  );
+  height: calc(
+    var(--mini-art-h) + (var(--art-h) - var(--mini-art-h)) * var(--p)
+  );
+  border-radius: calc(var(--mantine-radius-md) * (1 - var(--p)));
+  filter: blur(
+    calc(var(--stretch-blur, 0) * max(0, (var(--p) - 0.92) / 0.08) * 1px)
+  );
+  pointer-events: none;
+}
+
+.sheet:not([data-measured]) .morphArt,
+.sheet[data-expanded="true"]:not([data-moving]) .morphArt {
+  visibility: hidden;
+}
+
+/* ---- Simple mode ----
+   Collapsing with the content scrolled down: the full player's elements
+   aren't where the morph expects them, so nothing flies — the full layout
+   fades out in place and the mini bar fades back in. */
+
+.sheet[data-simple] .realArt,
+.sheet[data-simple] :global([data-player-title]),
+.sheet[data-simple]
+  .expanded
+  :global(:is([data-play-pause], [data-player-progress] .mantine-Slider-root)) {
+  visibility: visible;
+}
+
+.sheet[data-simple] .morphTitle {
+  visibility: hidden;
+}
+
+.sheet[data-simple] .miniTitle,
+.sheet[data-simple] .miniProgress,
+.sheet[data-simple] .miniPlay {
+  transform: none;
+  opacity: calc(1 - var(--p) * 2);
+}
+
+.sheet[data-simple] .morphArt {
+  left: var(--mini-art-left);
+  top: var(--mini-art-top);
+  width: var(--mini-art-w);
+  height: var(--mini-art-h);
+  border-radius: var(--mantine-radius-md);
+  filter: none;
+  opacity: calc(1 - var(--p) * 2);
 }
