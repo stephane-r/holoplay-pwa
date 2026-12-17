@@ -10,6 +10,7 @@ import {
   type NavigationItem,
   getMobileNavigationItems,
 } from "../config/navigationItems";
+import { useCloseOnBack } from "../hooks/useCloseOnBack";
 import { useIsMobile } from "../hooks/useIsMobile";
 import { useSearchUrl } from "../hooks/useSearchUrl";
 import { useStableNavigate } from "../providers/Navigate";
@@ -71,6 +72,7 @@ interface NavigationDrawerProps {
 const NavigationDrawer = memo(
   ({ items, urlOverrides }: NavigationDrawerProps) => {
     const [opened, { open, close }] = useDisclosure(false);
+    useCloseOnBack(opened, close);
 
     return (
       <>
