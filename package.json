@@ -50,7 +50,6 @@
     "pretty-bytes": "^7.2.0",
     "qs": "^6.17.1",
     "react": "^19.3.1",
-    "react-audio-player": "^0.17.0",
     "react-digit-input": "^2.1.0",
     "react-dom": "^19.3.1",
     "react-i18next": "^18.0.2",

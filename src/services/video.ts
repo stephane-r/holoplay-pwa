@@ -118,7 +118,9 @@ export const getVideo = async (videoId: string): Promise<VideoWithSources> => {
   video.chapters = parseChapters(
     video.description,
     video.descriptionHtml,
-    video.lengthSeconds,
+    // Unknown (0) when the streams came from the manifest fallback: the
+    // last chapter then simply runs to the end.
+    video.lengthSeconds || Infinity,
   );
 
   let sources = getDirectSources(video);

@@ -3,14 +3,17 @@
   top: rem(2px);
   left: 0;
   width: 100%;
-  align-items: center;
+  height: rem(4px);
   z-index: 2;
   pointer-events: none;
   border-radius: var(--mantine-radius-sm);
 }
 
 .segment {
+  position: absolute;
+  top: 0;
   height: rem(4px);
+  border-radius: rem(2px);
 
   [data-mantine-color-scheme="light"] & {
     background: var(--mantine-color-orange-5);

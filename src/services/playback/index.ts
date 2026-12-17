@@ -12,7 +12,15 @@ import { formatedCardVideo } from "../../utils/formatData";
 import { notifyError } from "../../utils/notify";
 import { database } from "../database";
 import { getSponsorBlockSegments } from "../sponsor-block";
-import { getVideo } from "../video";
+import { NO_STREAM_ERROR, getVideo } from "../video";
+import { audioController } from "./audioController";
+import {
+  setMediaSessionMetadata,
+  setMediaSessionPlaybackState,
+  setMediaSessionPosition,
+  setMediaSessionTrackActions,
+  setupMediaSession,
+} from "./mediaSession";
 
 // Not every video actually has every quality (short videos, some live
 // streams, and some instances can omit "sddefault"). Try a few reasonable
@@ -37,6 +45,8 @@ const pickThumbnail = (
 
 type Listener = () => void;
 
+export type PlayerMode = "audio" | "video";
+
 export interface PlayerVideo {
   video: Video | null;
   sponsorBlockSegments: SponsorBlockSegment[] | null;
@@ -56,6 +66,12 @@ const DEFAULT_PRIMARY_COLOR = {
   count: 1,
 };
 
+// Past this many seconds into a track, "previous" restarts it instead of
+// going back to the previous track (like most players).
+const RESTART_THRESHOLD = 3;
+const COLOR_EXTRACTION_TIMEOUT = 3000;
+const VOLUME_PERSIST_DELAY = 500;
+
 interface PlaybackSnapshot {
   queue: Video[];
   currentVideoId: string | null;
@@ -65,11 +81,17 @@ interface PlaybackSnapshot {
   video: PlayerVideo | null;
   url: string | null;
   // Every playable URL found for the current video, best first; `url` is
-  // the one being tried (see tryNextSource).
+  // the one being played (see handleAudioError).
   sources: string[];
-  // Set when the Invidious API failed for the current video and it's
-  // played through the YouTube embed instead (the "video mode" setting).
+  // Set when the current video can't be played as audio and goes through
+  // the YouTube embed instead (the "video mode" setting).
   fallback: "youtube" | null;
+  // "video" while the YouTube embed is shown (by the user, or as the
+  // fallback); the audio element is paused meanwhile.
+  mode: PlayerMode;
+  // Where the embed starts: the audio position when switching to video
+  // for the same track, 0 for any other track.
+  embedStartTime: number;
 }
 
 const EMPTY_SNAPSHOT: PlaybackSnapshot = {
@@ -82,12 +104,41 @@ const EMPTY_SNAPSHOT: PlaybackSnapshot = {
   url: null,
   sources: [],
   fallback: null,
+  mode: "audio",
+  embedStartTime: 0,
 };
 
-class PlaybackService {
+const timeout = (ms: number) =>
+  new Promise<null>((resolve) => setTimeout(() => resolve(null), ms));
+
+/**
+ * What plays: the queue, the current video and its sources, audio vs video
+ * mode, and the YouTube fallback. Drives the AudioController (the only
+ * owner of the <audio> element) and the Media Session.
+ */
+export class PlaybackService {
   private snapshot: PlaybackSnapshot = EMPTY_SNAPSHOT;
   private listeners = new Set<Listener>();
   private playToken = 0;
+  private getEmbedPosition: (() => number | null) | null = null;
+  private volumeTimer: ReturnType<typeof setTimeout> | null = null;
+
+  constructor() {
+    audioController.hooks = {
+      onEnded: () => this.next(),
+      onError: (position) => this.handleAudioError(position),
+      onStateChange: (state) =>
+        setMediaSessionPlaybackState(state.paused ? "paused" : "playing"),
+      onPositionChange: setMediaSessionPosition,
+      onVolumeChange: (volume) => this.persistVolume(volume),
+    };
+    setupMediaSession({
+      play: () => this.resume(),
+      pause: () => audioController.pause(),
+      seekTo: (seconds) => audioController.seek(seconds),
+      getPosition: () => audioController.getPosition(),
+    });
+  }
 
   subscribe = (listener: Listener) => {
     this.listeners.add(listener);
@@ -95,14 +146,6 @@ class PlaybackService {
   };
 
   getSnapshot = () => this.snapshot;
-
-  /**
-   * Replace the queue outright — called when the user starts playing from a
-   * specific list (search results, a playlist, a channel's videos, etc).
-   */
-  setQueue(queue: Video[], currentVideoId: string) {
-    this.commit({ queue, currentVideoId });
-  }
 
   isInQueue(videoId: string) {
     return this.snapshot.queue.some((video) => video.videoId === videoId);
@@ -115,9 +158,7 @@ class PlaybackService {
    * it; failing that, falls back to the video's own recommendations.
    *
    * A monotonic token ensures a newer call always wins over a slower, older
-   * one still in flight — fixes the out-of-order-response race where two
-   * overlapping play() calls could otherwise let a stale response overwrite
-   * a newer one.
+   * one still in flight.
    */
   play = async (videoId: string, queue?: Video[]) => {
     const token = ++this.playToken;
@@ -137,31 +178,30 @@ class PlaybackService {
 
       if (token !== this.playToken) return;
 
-      const videoThumbnail = pickThumbnail(data.video.videoThumbnails ?? []);
-
-      let videoThumbnailUrl = videoThumbnail?.url ?? null;
-      if (videoThumbnailUrl?.startsWith("/")) {
-        videoThumbnailUrl = `${settings?.currentInstance?.uri}${videoThumbnailUrl}`;
+      let thumbnailUrl =
+        pickThumbnail(data.video.videoThumbnails ?? [])?.url ?? null;
+      if (thumbnailUrl?.startsWith("/")) {
+        thumbnailUrl = `${settings?.currentInstance?.uri}${thumbnailUrl}`;
       }
 
-      const colors = videoThumbnailUrl
-        ? await colorExtractor
-            .extractColor(videoThumbnailUrl)
-            .catch(console.log)
-        : null;
-
-      if (token !== this.playToken) return;
-
-      const lastVideoPlayed = await database.getLastVideoPlayed();
-      if (lastVideoPlayed?.videoId !== videoId) {
-        database.addToHistory(formatedCardVideo(data.video));
-      }
+      this.recordHistory(data.video);
 
       const resolvedQueue =
         queue ??
         (this.isInQueue(videoId)
           ? this.snapshot.queue
           : data.video.recommendedVideos);
+      // Back to audio once a video plays normally after a fallback; a mode
+      // picked by the user is kept.
+      const mode =
+        this.snapshot.fallback === "youtube" ? "audio" : this.snapshot.mode;
+
+      if (videoId !== this.snapshot.currentVideoId) {
+        // Chapter boundaries are meaningless for another video.
+        audioController.setLoopingChapter(null);
+      }
+      audioController.setSponsorBlockSegments(sponsorBlockSegments.segments);
+      audioController.load(data.sources[0], { autoplay: mode === "audio" });
 
       this.commit({
         queue: resolvedQueue,
@@ -169,34 +209,155 @@ class PlaybackService {
         loadingVideoId: null,
         video: {
           video: data.video,
-          thumbnailUrl: videoThumbnailUrl,
-          primaryColor: colors ? colors[0] : DEFAULT_PRIMARY_COLOR,
+          thumbnailUrl,
+          // Extracted in the background (see below): waiting for it used
+          // to delay every track start, by up to 10s when the thumbnail
+          // didn't load.
+          primaryColor: DEFAULT_PRIMARY_COLOR,
           sponsorBlockSegments: sponsorBlockSegments.segments,
         },
         url: data.sources[0],
         sources: data.sources,
         fallback: null,
+        mode,
+        embedStartTime: 0,
       });
+
+      this.extractPrimaryColor(token, thumbnailUrl);
     } catch (error) {
       if (token !== this.playToken) return;
       if (settings?.videoMode) {
-        this.playWithYoutubeFallback(videoId, queue);
+        this.fallbackToYoutube(videoId, queue);
         return;
       }
       this.commit({ loadingVideoId: null });
-      notifyError({ title: "Error", message: (error as Error).message });
+      notifyError({ title: t("error"), message: (error as Error).message });
     }
   };
 
+  next = () => {
+    const { nextVideoId } = this.snapshot;
+    if (nextVideoId) this.play(nextVideoId);
+  };
+
+  previous = () => {
+    const { previousVideoId, mode, url } = this.snapshot;
+    if (
+      mode === "audio" &&
+      url &&
+      audioController.getPosition() > RESTART_THRESHOLD
+    ) {
+      audioController.seek(0);
+      return;
+    }
+    if (previousVideoId) this.play(previousVideoId);
+  };
+
+  togglePlayPause = () => {
+    // The embed has its own controls; the hidden audio must stay paused.
+    if (this.snapshot.mode === "video") return;
+    audioController.toggle();
+  };
+
+  setMode = (mode: PlayerMode) => {
+    if (mode === this.snapshot.mode) return;
+
+    if (mode === "video") {
+      const embedStartTime = Math.floor(audioController.getPosition());
+      audioController.pause();
+      this.commit({ mode, embedStartTime });
+      return;
+    }
+
+    // Leaving the embed: carry on from where it was, as audio.
+    const position = this.getEmbedPosition?.() ?? null;
+    this.commit({ mode });
+    if (this.snapshot.url) {
+      if (position !== null) audioController.seek(position);
+      audioController.play();
+    }
+  };
+
+  // The embed reports its position this way, so leaving video mode resumes
+  // the audio where the video was rather than where the audio was paused.
+  registerEmbedPosition = (getPosition: (() => number | null) | null) => {
+    this.getEmbedPosition = getPosition;
+  };
+
+  // The embed reached the end of the video (repeat is handled by its own
+  // `loop`): go on with the next track, as audio.
+  handleEmbedEnded = () => {
+    const { nextVideoId } = this.snapshot;
+    if (!nextVideoId) return;
+    this.commit({ mode: "audio" });
+    this.play(nextVideoId);
+  };
+
+  private resume() {
+    if (this.snapshot.mode === "audio") audioController.play();
+  }
+
   /**
-   * The Invidious API failed (no metadata, no streams): play the video
-   * through the YouTube embed instead. What the player shows (title,
-   * thumbnail…) comes from the list it was started from, when known.
+   * The current source failed: try the next one found for this video,
+   * resuming at the same position (a dropped connection or an expired URL
+   * used to restart the track from 0). Out of sources, fall back to the
+   * YouTube embed if video mode is enabled.
    */
-  private playWithYoutubeFallback(videoId: string, queue?: Video[]) {
+  private async handleAudioError(position: number) {
+    const { sources, url, currentVideoId, mode } = this.snapshot;
+    const next = sources[sources.indexOf(url ?? "") + 1];
+
+    if (next) {
+      audioController.load(next, {
+        autoplay: mode === "audio",
+        resumeAt: position > 0 ? position : undefined,
+      });
+      this.commit({ url: next });
+      return;
+    }
+
+    const settings = await database.getSettings();
+    if (settings?.videoMode && currentVideoId) {
+      this.fallbackToYoutube(currentVideoId, undefined, position);
+      return;
+    }
+    notifyError({ title: t("error"), message: NO_STREAM_ERROR() });
+  }
+
+  /**
+   * The video can't be played as audio (Invidious API failure, or every
+   * stream failed): play it through the YouTube embed instead. The single
+   * path for both cases.
+   */
+  private fallbackToYoutube(videoId: string, queue?: Video[], startAt = 0) {
+    audioController.stop();
+
+    const current =
+      this.snapshot.currentVideoId === videoId ? this.snapshot.video : null;
     const knownQueue =
       queue ?? (this.isInQueue(videoId) ? this.snapshot.queue : []);
-    const known = knownQueue.find((video) => video.videoId === videoId);
+
+    this.commit({
+      queue: knownQueue,
+      currentVideoId: videoId,
+      loadingVideoId: null,
+      video: current ?? this.placeholderVideo(videoId, knownQueue),
+      url: null,
+      sources: [],
+      fallback: "youtube",
+      mode: "video",
+      embedStartTime: Math.floor(startAt),
+    });
+    notifications.show({
+      title: t("player.fallback.youtube.title"),
+      message: t("player.fallback.youtube.message"),
+    });
+  }
+
+  // What the player shows (title, thumbnail…) when the API gave nothing:
+  // taken from the list the video was started from, when known.
+  private placeholderVideo(videoId: string, queue: Video[]): PlayerVideo {
+    const known = queue.find((video) => video.videoId === videoId);
     const thumbnails = known?.videoThumbnails?.length
       ? known.videoThumbnails
       : [
@@ -217,40 +378,48 @@ class PlaybackService {
       chapters: [],
     } as Video;
 
-    this.commit({
-      queue: knownQueue,
-      currentVideoId: videoId,
-      loadingVideoId: null,
-      video: {
-        video,
-        thumbnailUrl: pickThumbnail(thumbnails)?.url ?? null,
-        primaryColor: DEFAULT_PRIMARY_COLOR,
-        sponsorBlockSegments: null,
-      },
-      url: null,
-      sources: [],
-      fallback: "youtube",
-    });
-    notifications.show({
-      title: t("player.fallback.youtube.title"),
-      message: t("player.fallback.youtube.message"),
-    });
+    return {
+      video,
+      thumbnailUrl: pickThumbnail(thumbnails)?.url ?? null,
+      primaryColor: DEFAULT_PRIMARY_COLOR,
+      sponsorBlockSegments: null,
+    };
   }
 
-  /**
-   * The current source failed to load: move on to the next one found for
-   * this video. Returns false once there's none left.
-   */
-  tryNextSource = () => {
-    const { sources, url } = this.snapshot;
-    const next = sources[sources.indexOf(url ?? "") + 1];
-    if (!next) return false;
-    this.commit({ url: next });
-    return true;
-  };
+  private async recordHistory(video: Video) {
+    const lastVideoPlayed = await database.getLastVideoPlayed();
+    if (lastVideoPlayed?.videoId !== video.videoId) {
+      await database.addToHistory(formatedCardVideo(video));
+    }
+  }
+
+  private async extractPrimaryColor(token: number, url: string | null) {
+    if (!url) return;
+    // The extraction library only resolves on image load (no error
+    // handling), so a broken thumbnail would otherwise never settle.
+    const colors = await Promise.race([
+      colorExtractor.extractColor(url).catch(() => null),
+      timeout(COLOR_EXTRACTION_TIMEOUT),
+    ]);
+    const video = this.snapshot.video;
+    if (token !== this.playToken || !colors?.[0] || !video) return;
+    this.commit({ video: { ...video, primaryColor: colors[0] } });
+  }
+
+  private persistVolume(volume: number) {
+    if (this.volumeTimer) clearTimeout(this.volumeTimer);
+    // Debounced: dragging the volume slider changes it many times a
+    // second, and each settings write re-renders every useSettings()
+    // consumer.
+    this.volumeTimer = setTimeout(
+      () => database.updateSettings({ volume }),
+      VOLUME_PERSIST_DELAY,
+    );
+  }
 
   private commit(partial: Partial<PlaybackSnapshot>) {
-    const merged = { ...this.snapshot, ...partial };
+    const previous = this.snapshot;
+    const merged = { ...previous, ...partial };
     const index = merged.queue.findIndex(
       (video) => video.videoId === merged.currentVideoId,
     );
@@ -259,7 +428,35 @@ class PlaybackService {
       previousVideoId: merged.queue[index - 1]?.videoId ?? null,
       nextVideoId: merged.queue[index + 1]?.videoId ?? null,
     };
+
+    this.syncMediaSession(previous);
     this.listeners.forEach((listener) => listener());
+  }
+
+  private syncMediaSession(previous: PlaybackSnapshot) {
+    const { video, nextVideoId, previousVideoId } = this.snapshot;
+
+    if (video !== previous.video) {
+      setMediaSessionMetadata(
+        video?.video
+          ? {
+              title: video.video.title,
+              author: video.video.author,
+              artworkUrl: video.thumbnailUrl,
+            }
+          : null,
+      );
+    }
+    if (
+      nextVideoId !== previous.nextVideoId ||
+      previousVideoId !== previous.previousVideoId ||
+      video !== previous.video
+    ) {
+      setMediaSessionTrackActions({
+        previous: video ? this.previous : null,
+        next: nextVideoId ? this.next : null,
+      });
+    }
   }
 }
 

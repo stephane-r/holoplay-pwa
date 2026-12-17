@@ -22,9 +22,11 @@ import { HistoryProvider } from "../providers/History";
 import { MantineProvider } from "../providers/Mantine";
 import { StableNavigateProvider } from "../providers/Navigate";
 import { PlayerProvider } from "../providers/Player";
-import { PlayerModeProvider } from "../providers/PlayerMode";
 import { PlaylistProvider } from "../providers/Playlist";
-import { ScrollParentProvider, useSetScrollParent } from "../providers/ScrollParent";
+import {
+  ScrollParentProvider,
+  useSetScrollParent,
+} from "../providers/ScrollParent";
 import { SearchProvider } from "../providers/Search";
 import { SettingsProvider } from "../providers/Settings";
 import { SpotlightProvider } from "../providers/Spotlight";
@@ -47,36 +49,36 @@ export const App = () => {
                 <FavoriteProvider>
                   <PlaylistProvider>
                     <PlayerProvider>
-                      <PlayerModeProvider>
-                        <HistoryProvider>
-                          <MantineProvider>
-                            <Notifications />
-                            <AppShell>
-                              <SpotlightProvider />
-                              <ScrollParentProvider>
-                                <Flex className={`App ${userAgent.os.name}`}>
-                                  <NavigationContainer />
-                                  <HeaderMobileContainer />
-                                  <AppContent>
-                                    <HeaderDesktopContainer />
-                                    <Main>
-                                      <Box pos="relative" mih={200}>
-                                        <Suspense fallback={<LoadingOverlay visible />}>
-                                          <Outlet />
-                                        </Suspense>
-                                      </Box>
-                                    </Main>
-                                  </AppContent>
-                                  <DrawerPlayerContainer />
-                                  <PlayerContainer />
-                                  <MobileNavigationContainer />
-                                  <Scripts />
-                                </Flex>
-                              </ScrollParentProvider>
-                            </AppShell>
-                          </MantineProvider>
-                        </HistoryProvider>
-                      </PlayerModeProvider>
+                      <HistoryProvider>
+                        <MantineProvider>
+                          <Notifications />
+                          <AppShell>
+                            <SpotlightProvider />
+                            <ScrollParentProvider>
+                              <Flex className={`App ${userAgent.os.name}`}>
+                                <NavigationContainer />
+                                <HeaderMobileContainer />
+                                <AppContent>
+                                  <HeaderDesktopContainer />
+                                  <Main>
+                                    <Box pos="relative" mih={200}>
+                                      <Suspense
+                                        fallback={<LoadingOverlay visible />}
+                                      >
+                                        <Outlet />
+                                      </Suspense>
+                                    </Box>
+                                  </Main>
+                                </AppContent>
+                                <DrawerPlayerContainer />
+                                <PlayerContainer />
+                                <MobileNavigationContainer />
+                                <Scripts />
+                              </Flex>
+                            </ScrollParentProvider>
+                          </AppShell>
+                        </MantineProvider>
+                      </HistoryProvider>
                     </PlayerProvider>
                   </PlaylistProvider>
                 </FavoriteProvider>

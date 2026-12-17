@@ -480,7 +480,10 @@ export const useBottomSheet = ({ onSettle }: UseBottomSheetOptions) => {
 
     const handleTouchStart = (event: TouchEvent) => {
       if (event.touches.length !== 1) {
-        gestureRef.current = null;
+        // A second finger mid-drag: settle the sheet where the drag was
+        // heading instead of dropping the gesture, which left it stuck
+        // half-open.
+        end();
         return;
       }
       const touch = event.touches[0];

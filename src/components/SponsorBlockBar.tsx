@@ -1,100 +1,48 @@
-import { Flex } from "@mantine/core";
+import { Box } from "@mantine/core";
 import { memo, useMemo } from "react";
 
 import { usePlayerTime, usePlayerVideo } from "../providers/Player";
 import { useSettings } from "../providers/Settings";
-import type { SponsorBlockSegment } from "../types/interfaces/SponsorBlock";
 import classes from "./SponsorBlockBar.module.css";
 
-interface RangeSponsorBlockSegment extends SponsorBlockSegment {
-  percent: string;
-}
-
-// A plain gap filler inserted between two segments below — not a real
-// segment, so it has no UUID of its own (`segment.UUID` renders as falsy).
-interface SponsorBlockGap {
-  percent: string;
-  UUID?: undefined;
-}
+const toPercent = (seconds: number, duration: number) =>
+  Math.min(Math.max((100 * seconds) / duration, 0), 100);
 
 export const SponsorBlockBar = memo(() => {
   const settings = useSettings();
-  const playerVideo = usePlayerVideo();
-  const playerTime = usePlayerTime();
+  const { sponsorBlockSegments } = usePlayerVideo();
+  const { audioDuration } = usePlayerTime();
 
-  // Memoized per-component-instance (unlike the module-level memoize-one
-  // cache this replaced, which was shared — and could thrash — across
-  // every mounted SponsorBlockBar).
+  // Each segment is placed at its own offset: the previous version chained
+  // widths with gap fillers, which put the first segment at 0% whatever
+  // its start, and broke on unsorted or overlapping segments.
   const segments = useMemo(() => {
-    if (!playerVideo.sponsorBlockSegments || !playerTime.audioDuration) {
-      return null;
-    }
+    if (!sponsorBlockSegments || !audioDuration) return null;
 
-    return rangeSponsorBlockSegments(
-      playerVideo.sponsorBlockSegments,
-      playerTime.audioDuration,
-    );
-  }, [playerVideo.sponsorBlockSegments, playerTime.audioDuration]);
+    return sponsorBlockSegments.map((segment) => {
+      const left = toPercent(segment.startTime, audioDuration);
+      const right = toPercent(segment.endTime, audioDuration);
+      return {
+        key: segment.UUID ?? `${segment.startTime}-${segment.endTime}`,
+        left,
+        width: Math.max(right - left, 0),
+      };
+    });
+  }, [sponsorBlockSegments, audioDuration]);
 
   if (!settings.sponsorBlock || !segments) {
     return null;
   }
 
   return (
-    <Flex className={classes.container}>
-      {segments.map((segment, index) => (
+    <Box className={classes.container}>
+      {segments.map(({ key, left, width }) => (
         <div
-          key={segment.percent}
-          className={segment.UUID ? classes.segment : undefined}
-          style={{
-            borderRadius:
-              index === 0
-                ? "4px 0 0 4px"
-                : index + 1 === segments.length
-                  ? "0 4px 4px 0"
-                  : 0,
-            width: segment.percent,
-          }}
+          key={key}
+          className={classes.segment}
+          style={{ left: `${left}%`, width: `${width}%` }}
         />
       ))}
-    </Flex>
+    </Box>
   );
 });
-
-const getPercent = (from: number, to: number) => Math.round((100 * from) / to);
-
-const rangeSponsorBlockSegments = (
-  segments: SponsorBlockSegment[],
-  videoDuration: number,
-): (RangeSponsorBlockSegment | SponsorBlockGap)[] =>
-  segments
-    .map((segment) => {
-      const from = getPercent(
-        segment.startTime,
-        Number(videoDuration.toFixed(2)),
-      );
-      const to = getPercent(segment.endTime, Number(videoDuration.toFixed(2)));
-
-      return {
-        ...segment,
-        percent: to - from + "%",
-      };
-    })
-    .reduce((acc: (RangeSponsorBlockSegment | SponsorBlockGap)[], dec) => {
-      if (acc.length === 0) {
-        return [dec];
-      }
-      // Always a RangeSponsorBlockSegment: every iteration's spread ends
-      // with `dec`, so the last entry is never the gap filler pushed below.
-      const previous = acc.at(-1) as RangeSponsorBlockSegment;
-      return [
-        ...acc,
-        {
-          percent:
-            getPercent(dec.startTime, videoDuration) -
-            getPercent(previous.endTime, videoDuration) +
-            "%",
-        },
-        dec,
-      ];
-    }, []);

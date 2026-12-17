@@ -1,24 +1,20 @@
 import { Box, Flex, Slider, Text } from "@mantine/core";
 import { memo } from "react";
 
-import { useAudioElement } from "../hooks/useAudioElement";
-import { useChapterLoop } from "../hooks/useChapterLoop";
 import { useDevices } from "../hooks/useDevices";
-import { useSponsorBlock } from "../hooks/useSponsorBlock";
 import { usePlayerTime } from "../providers/Player";
+import { audioController } from "../services/playback/audioController";
 import { SponsorBlockBar } from "./SponsorBlockBar";
 
 export const PlayerProgress = memo(() => {
-  const audioElement = useAudioElement();
   const playerTime = usePlayerTime();
   const { isLarge } = useDevices();
 
-  useSponsorBlock();
-  useChapterLoop();
-
-  const handleChangeEnd = (currentTime: number) => {
-    if (!audioElement) return;
-    audioElement.currentTime = (currentTime * audioElement.duration) / 100;
+  // SponsorBlock skips and chapter loops run in AudioController, whatever
+  // player layout is mounted (they used to live here, so they only worked
+  // while some layout happened to render this bar).
+  const handleChangeEnd = (percentage: number) => {
+    audioController.seekToPercentage(percentage);
   };
 
   return (
