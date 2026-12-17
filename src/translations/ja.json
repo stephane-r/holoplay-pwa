@@ -325,5 +325,9 @@
   "spotlight.playlists.label": "プレイリスト",
   "spotlight.playlists.description": "あなたのプレイリスト",
   "spotlight.history.label": "履歴",
-  "spotlight.history.description": "再生した動画"
+  "spotlight.history.description": "再生した動画",
+  "instance.failover.title": "インスタンスを切り替えました",
+  "instance.failover.message": "Invidious インスタンスが応答しなかったため、{{domain}} に切り替えました。",
+  "instance.list.error.title": "利用できる Invidious インスタンスがありません",
+  "instance.list.error.message": "公開インスタンス一覧を読み込めませんでした。しばらくしてから再試行するか、設定で独自のインスタンスを追加してください。"
 }

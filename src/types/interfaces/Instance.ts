@@ -1,9 +1,13 @@
+// Shape of api.invidious.io's `monitor` field (an Uptime Kuma status
+// entry). Every field is optional: entries without monitoring (onion, i2p,
+// new instances) come back with `monitor: null`.
 interface Monitor {
-  monitorId: number;
-  createdAt: number;
-  statusClass: string;
-  name: string;
   url?: string;
+  // Uptime percentage over the monitoring window (e.g. 99.97).
+  uptime?: number;
+  down?: boolean;
+  down_since?: string | null;
+  up_since?: string | null;
 }
 
 interface Software {
@@ -33,14 +37,14 @@ interface Stat {
   };
 }
 
-type InstanceTypes = "https" | "onion";
+type InstanceTypes = "https" | "onion" | "i2p";
 
 export interface Instance {
   domain: string;
   api: boolean;
   cors: boolean;
   flag: string;
-  monitor: Monitor;
+  monitor: Monitor | null;
   region: string;
   stats: Stat;
   type: InstanceTypes;

@@ -325,5 +325,9 @@
   "spotlight.playlists.label": "Playlists",
   "spotlight.playlists.description": "Vos playlists",
   "spotlight.history.label": "Historique",
-  "spotlight.history.description": "Vidéos écoutées"
+  "spotlight.history.description": "Vidéos écoutées",
+  "instance.failover.title": "Instance changée",
+  "instance.failover.message": "L'instance Invidious ne répondait pas, HoloPlay est passé sur {{domain}}.",
+  "instance.list.error.title": "Aucune instance Invidious disponible",
+  "instance.list.error.message": "La liste publique des instances n'a pas pu être chargée. Réessayez plus tard, ou ajoutez votre propre instance dans les paramètres."
 }

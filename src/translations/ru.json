@@ -327,5 +327,9 @@
   "spotlight.playlists.label": "Плейлисты",
   "spotlight.playlists.description": "Ваши плейлисты",
   "spotlight.history.label": "История",
-  "spotlight.history.description": "Просмотренные видео"
+  "spotlight.history.description": "Просмотренные видео",
+  "instance.failover.title": "Экземпляр изменён",
+  "instance.failover.message": "Экземпляр Invidious не отвечал, HoloPlay переключился на {{domain}}.",
+  "instance.list.error.title": "Нет доступных экземпляров Invidious",
+  "instance.list.error.message": "Не удалось загрузить список публичных экземпляров. Попробуйте позже или добавьте свой экземпляр в настройках."
 }

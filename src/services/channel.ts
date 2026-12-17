@@ -3,55 +3,33 @@ import qs from "qs";
 import type { Channel } from "../types/interfaces/Channel";
 import type { Playlist } from "../types/interfaces/Playlist";
 import type { Video } from "../types/interfaces/Video";
-import { getCurrentInstance } from "../utils/getCurrentInstance";
+import { invidiousFetch } from "./invidious";
 
-export const getChannel = async (authorId: string): Promise<Channel> => {
-  const apiUrl = (await getCurrentInstance()).uri;
-  const request = await fetch(`${apiUrl}/api/v1/channels/${authorId}`);
-  const data = await request.json();
-
-  // Invidious responds with `{ error: "..." }` (and a non-2xx status) for
-  // an invalid/unavailable channel rather than a Channel object — reading
-  // it as one anyway silently produced a channel with every field
-  // `undefined` instead of surfacing what actually went wrong.
-  if (!request.ok) {
-    throw new Error(
-      data.error ?? `Failed to load channel (${request.status})`,
-    );
-  }
-
-  return data;
-};
+// invidiousFetch throws Invidious' own `{ error: "..." }` message (e.g. an
+// invalid/unavailable channel) instead of returning it as channel data.
+export const getChannel = (authorId: string) =>
+  invidiousFetch<Channel>(`/api/v1/channels/${authorId}`);
 
 interface VideosData {
   data: Video[];
   continuation: string | null;
 }
 
+const continuationQuery = (continuation: string | null) =>
+  qs.stringify(continuation ? { continuation } : {});
+
 export const getChannelVideos = async (
   authorId: string,
   continuation: string | null = null,
 ): Promise<VideosData> => {
-  const apiUrl = (await getCurrentInstance()).uri;
-  const params = continuation
-    ? {
-        continuation,
-      }
-    : {};
-  const request = await fetch(
-    `${apiUrl}/api/v1/channels/${authorId}/videos?${qs.stringify(params)}`,
-  );
-  const data = await request.json();
-
-  if (!request.ok) {
-    throw new Error(
-      data.error ?? `Failed to load channel videos (${request.status})`,
-    );
-  }
+  const data = await invidiousFetch<{
+    videos: Video[];
+    continuation?: string | null;
+  }>(`/api/v1/channels/${authorId}/videos?${continuationQuery(continuation)}`);
 
   return {
-    data: data.videos,
-    continuation: data.continuation,
+    data: data.videos ?? [],
+    continuation: data.continuation ?? null,
   };
 };
 
@@ -64,25 +42,15 @@ export const getChannelPlaylists = async (
   authorId: string,
   continuation: string | null = null,
 ): Promise<PlaylistsData> => {
-  const apiUrl = (await getCurrentInstance()).uri;
-  const params = continuation
-    ? {
-        continuation,
-      }
-    : {};
-  const request = await fetch(
-    `${apiUrl}/api/v1/channels/${authorId}/playlists?${qs.stringify(params)}`,
+  const data = await invidiousFetch<{
+    playlists: Playlist[];
+    continuation?: string | null;
+  }>(
+    `/api/v1/channels/${authorId}/playlists?${continuationQuery(continuation)}`,
   );
-  const data = await request.json();
-
-  if (!request.ok) {
-    throw new Error(
-      data.error ?? `Failed to load channel playlists (${request.status})`,
-    );
-  }
 
   return {
-    data: data.playlists,
-    continuation: data.continuation,
+    data: data.playlists ?? [],
+    continuation: data.continuation ?? null,
   };
 };

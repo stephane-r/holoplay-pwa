@@ -2,7 +2,8 @@ import { t } from "i18next";
 
 import type { Video } from "../types/interfaces/Video";
 import { parseChapters } from "../utils/chapters";
-import { database } from "./database";
+import { fetchJson } from "../utils/fetchJson";
+import { withInstanceFailover } from "./invidious";
 
 // Audio itags, best first: Opus (webm) then AAC (m4a), high to low bitrate.
 const AUDIO_ITAG_PRIORITY = ["251", "250", "249", "140", "139"];
@@ -98,22 +99,20 @@ export interface VideoWithSources {
 }
 
 export const getVideo = async (videoId: string): Promise<VideoWithSources> => {
-  const settings = await database.getSettings();
-  const instanceUri = settings?.currentInstance?.uri ?? "";
-  const request = await fetch(`${instanceUri}/api/v1/videos/${videoId}`, {
-    signal: AbortSignal.timeout(REQUEST_TIMEOUT),
-  });
-  const data = await request.json();
-
   // Invidious responds with `{ error: "..." }` (and a non-2xx status) for a
-  // missing/unavailable video rather than a Video object — read as one
-  // anyway, every field below comes back `undefined`, and the caller only
-  // ever saw a generic "No video url found" instead of the real reason
-  // (e.g. "This backend encountered an error. Please switch backends, or
-  // try again later.").
-  if (!request.ok) {
-    throw new Error(data.error ?? `Failed to load video (${request.status})`);
-  }
+  // missing/unavailable video rather than a Video object — invidiousFetch
+  // throws that message (e.g. "This backend encountered an error. Please
+  // switch backends, or try again later.") instead of returning it, and
+  // fails over to another instance when this one is down. Stream URLs are
+  // instance-specific, so they're built from whichever instance answered.
+  const { data, instanceUri } = await withInstanceFailover(
+    async (instance) => ({
+      data: await fetchJson<Video>(`${instance.uri}/api/v1/videos/${videoId}`, {
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT),
+      }),
+      instanceUri: instance.uri,
+    }),
+  );
 
   const video = data as Video;
   video.chapters = parseChapters(

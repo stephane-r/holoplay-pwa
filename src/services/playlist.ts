@@ -1,8 +1,5 @@
 import type { Playlist } from "../types/interfaces/Playlist";
-import { getCurrentInstance } from "../utils/getCurrentInstance";
+import { invidiousFetch } from "./invidious";
 
-export const getPlaylist = async (playlistId: string): Promise<Playlist> => {
-  const apiUrl = (await getCurrentInstance()).uri;
-  const request = await fetch(`${apiUrl}/api/v1/playlists/${playlistId}`);
-  return request.json();
-};
+export const getPlaylist = (playlistId: string) =>
+  invidiousFetch<Playlist>(`/api/v1/playlists/${playlistId}`);

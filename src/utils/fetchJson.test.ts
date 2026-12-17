@@ -1,12 +1,21 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { fetchJson, fetchJsonArray } from "./fetchJson";
+import { FetchError, fetchJson, fetchJsonArray } from "./fetchJson";
 
 const mockFetch = (body: BodyInit | null, init?: ResponseInit) => {
   const fetchMock = vi.fn(async () => new Response(body, init));
   vi.stubGlobal("fetch", fetchMock);
   return fetchMock;
 };
+
+// Resolves with the rejection reason (and fails if the promise resolves).
+const rejectionOf = (promise: Promise<unknown>) =>
+  promise.then(
+    () => {
+      throw new Error("Expected the request to fail");
+    },
+    (error: FetchError) => error,
+  );
 
 const json = (value: unknown, init?: ResponseInit) =>
   mockFetch(JSON.stringify(value), {
@@ -121,5 +130,40 @@ describe("fetchJson", () => {
     await expect(fetchJson("https://example.test")).rejects.toThrow(
       "Video unavailable",
     );
+  });
+
+  it("exposes the HTTP status on failures", async () => {
+    json({ error: "Too many requests" }, { status: 429 });
+
+    const error = await rejectionOf(fetchJson("https://example.test"));
+
+    expect(error).toBeInstanceOf(FetchError);
+    expect(error.status).toBe(429);
+    expect(error.invalidBody).toBe(false);
+  });
+
+  it("flags non-JSON bodies", async () => {
+    mockFetch("<html>Bad gateway</html>", { status: 502 });
+
+    const error = await rejectionOf(fetchJson("https://example.test"));
+
+    expect(error).toBeInstanceOf(FetchError);
+    expect(error.status).toBe(502);
+    expect(error.invalidBody).toBe(true);
+  });
+
+  it("wraps network errors with a null status", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        throw new TypeError("Failed to fetch");
+      }),
+    );
+
+    const error = await rejectionOf(fetchJson("https://example.test"));
+
+    expect(error).toBeInstanceOf(FetchError);
+    expect(error.status).toBeNull();
+    expect(error.message).toBe("Failed to fetch");
   });
 });

@@ -325,5 +325,9 @@
   "spotlight.playlists.label": "Playlists",
   "spotlight.playlists.description": "Deine Playlists",
   "spotlight.history.label": "Verlauf",
-  "spotlight.history.description": "Abgespielte Videos"
+  "spotlight.history.description": "Abgespielte Videos",
+  "instance.failover.title": "Instanz gewechselt",
+  "instance.failover.message": "Die Invidious-Instanz hat nicht geantwortet, HoloPlay ist zu {{domain}} gewechselt.",
+  "instance.list.error.title": "Keine Invidious-Instanz verfügbar",
+  "instance.list.error.message": "Die öffentliche Instanzliste konnte nicht geladen werden. Versuche es später erneut oder füge in den Einstellungen deine eigene Instanz hinzu."
 }
