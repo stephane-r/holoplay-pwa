@@ -126,6 +126,8 @@ export const PlayerAudio = memo(() => {
   };
 
   const handleError = () => {
+    // No source at all: the YouTube fallback is playing (or nothing is).
+    if (!playerUrl) return;
     // Several sources are usually found per video (see services/video.ts),
     // and a given one often fails (blocked companion server, expired
     // URL…): try the next one before giving up.

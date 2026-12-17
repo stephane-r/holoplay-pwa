@@ -19,6 +19,7 @@ export const SwitchVideoMode = memo(() => {
     <Switch
       checked={settings.videoMode}
       label={t("video.mode.label")}
+      description={t("video.mode.description")}
       onChange={handleChange}
     />
   );

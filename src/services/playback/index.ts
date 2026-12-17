@@ -1,3 +1,6 @@
+import { notifications } from "@mantine/notifications";
+import { t } from "i18next";
+
 import type { SponsorBlockSegment } from "../../types/interfaces/SponsorBlock";
 import type {
   ThumbnailQualityTypes,
@@ -64,6 +67,9 @@ interface PlaybackSnapshot {
   // Every playable URL found for the current video, best first; `url` is
   // the one being tried (see tryNextSource).
   sources: string[];
+  // Set when the Invidious API failed for the current video and it's
+  // played through the YouTube embed instead (the "video mode" setting).
+  fallback: "youtube" | null;
 }
 
 const EMPTY_SNAPSHOT: PlaybackSnapshot = {
@@ -75,6 +81,7 @@ const EMPTY_SNAPSHOT: PlaybackSnapshot = {
   video: null,
   url: null,
   sources: [],
+  fallback: null,
 };
 
 class PlaybackService {
@@ -115,9 +122,10 @@ class PlaybackService {
   play = async (videoId: string, queue?: Video[]) => {
     const token = ++this.playToken;
     this.commit({ loadingVideoId: videoId });
+    let settings: Awaited<ReturnType<typeof database.getSettings>> | undefined;
 
     try {
-      const settings = await database.getSettings();
+      settings = await database.getSettings();
       const [sponsorBlockSegments, data] = await Promise.all([
         settings?.sponsorBlock
           ? getSponsorBlockSegments(videoId)
@@ -165,13 +173,67 @@ class PlaybackService {
         },
         url: data.sources[0],
         sources: data.sources,
+        fallback: null,
       });
     } catch (error) {
       if (token !== this.playToken) return;
+      if (settings?.videoMode) {
+        this.playWithYoutubeFallback(videoId, queue);
+        return;
+      }
       this.commit({ loadingVideoId: null });
       notifyError({ title: "Error", message: (error as Error).message });
     }
   };
+
+  /**
+   * The Invidious API failed (no metadata, no streams): play the video
+   * through the YouTube embed instead. What the player shows (title,
+   * thumbnail…) comes from the list it was started from, when known.
+   */
+  private playWithYoutubeFallback(videoId: string, queue?: Video[]) {
+    const knownQueue =
+      queue ?? (this.isInQueue(videoId) ? this.snapshot.queue : []);
+    const known = knownQueue.find((video) => video.videoId === videoId);
+    const thumbnails = known?.videoThumbnails?.length
+      ? known.videoThumbnails
+      : [
+          {
+            quality: "maxresdefault" as const,
+            url: `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
+            width: 480,
+            height: 360,
+          },
+        ];
+    const video = {
+      ...known,
+      videoId,
+      title: known?.title ?? "",
+      videoThumbnails: thumbnails,
+      recommendedVideos: [],
+      adaptiveFormats: [],
+      chapters: [],
+    } as Video;
+
+    this.commit({
+      queue: knownQueue,
+      currentVideoId: videoId,
+      loadingVideoId: null,
+      video: {
+        video,
+        thumbnailUrl: pickThumbnail(thumbnails)?.url ?? null,
+        primaryColor: DEFAULT_PRIMARY_COLOR,
+        sponsorBlockSegments: null,
+      },
+      url: null,
+      sources: [],
+      fallback: "youtube",
+    });
+    notifications.show({
+      title: t("player.fallback.youtube.title"),
+      message: t("player.fallback.youtube.message"),
+    });
+  }
 
   /**
    * The current source failed to load: move on to the next one found for
