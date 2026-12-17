@@ -127,8 +127,10 @@ class PlaybackService {
     try {
       settings = await database.getSettings();
       const [sponsorBlockSegments, data] = await Promise.all([
+        // SponsorBlock is a nice-to-have: if the API is down, play the
+        // video without segments instead of failing the whole playback.
         settings?.sponsorBlock
-          ? getSponsorBlockSegments(videoId)
+          ? getSponsorBlockSegments(videoId).catch(() => ({ segments: null }))
           : { segments: null },
         getVideo(videoId),
       ]);

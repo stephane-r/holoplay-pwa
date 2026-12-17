@@ -23,12 +23,14 @@ export const Trending: FC<TrendingProps> = memo(({ horizontal = false }) => {
   );
   const { t } = useTranslation();
 
-  if (!query.data) {
-    return <Text>{t("loading")}</Text>;
-  }
-
+  // Error first: a failed query has no data, so checking `!query.data`
+  // first left the "Loading..." text up forever.
   if (query.error) {
     return <Text>{t("error")}</Text>;
+  }
+
+  if (!query.data) {
+    return <Text>{t("loading")}</Text>;
   }
 
   if (horizontal) {

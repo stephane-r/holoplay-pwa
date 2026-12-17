@@ -18,7 +18,8 @@
     "format": "prettier --write ./src",
     "e2e:start": "playwright test --config ./playwright.config.ts --ui",
     "generate:genre": "node ./scripts/generate-genre.js",
-    "knip": "knip"
+    "knip": "knip",
+    "test": "vitest run"
   },
   "dependencies": {
     "@mantine/core": "^9.8.1",
@@ -97,6 +98,7 @@
     "prettier": "^3.10.1",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.73.0",
-    "uniqolor": "^1.1.1"
+    "uniqolor": "^1.1.1",
+    "vitest": "^5.1.2"
   }
 }

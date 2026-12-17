@@ -2,6 +2,7 @@ import qs from "qs";
 
 import type { Card } from "../types/interfaces/Card";
 import type { Search } from "../types/interfaces/Search";
+import { fetchJsonArray } from "../utils/fetchJson";
 import { getCurrentInstance } from "../utils/getCurrentInstance";
 
 interface SearchParams extends Search {
@@ -26,6 +27,5 @@ export const search = async ({
       throw new Error("Invalid service");
   }
 
-  const request = await fetch(`${uri}?${qs.stringify({ ...params, sort_by })}`);
-  return request.json();
+  return fetchJsonArray<Card>(`${uri}?${qs.stringify({ ...params, sort_by })}`);
 };

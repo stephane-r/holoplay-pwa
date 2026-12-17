@@ -7,7 +7,7 @@ export const useSearchUrl = () => {
   let searchUrl = "/search";
 
   if (searchValues.q.length > 0) {
-    searchUrl = `/search?q=${qs.stringify(searchValues)}`;
+    searchUrl = `/search?${qs.stringify(searchValues)}`;
   }
 
   return searchUrl;

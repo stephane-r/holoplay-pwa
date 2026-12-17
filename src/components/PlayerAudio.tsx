@@ -1,5 +1,5 @@
 import { Box } from "@mantine/core";
-import { useHotkeys } from "@mantine/hooks";
+import { useDebouncedCallback, useHotkeys } from "@mantine/hooks";
 import { showNotification } from "@mantine/notifications";
 import { memo, useEffect, useRef } from "react";
 import ReactAudioPlayer from "react-audio-player";
@@ -109,13 +109,21 @@ export const PlayerAudio = memo(() => {
     });
   };
 
+  // Debounced: dragging the volume slider fires `volumechange` many times a
+  // second, and each settings write re-rendered every useSettings()
+  // consumer (most of the app) through the live settings query.
+  const persistVolume = useDebouncedCallback(
+    (volume: number) => database.updateSettings({ volume }),
+    500,
+  );
+
   const handleVolumeChanged = (event: Event) => {
     const volume = (event.target as HTMLAudioElement).volume;
     setPlayerState((previousState) => ({
       ...previousState,
       volume,
     }));
-    database.updateSettings({ volume });
+    persistVolume(volume);
   };
 
   const handleCanPlay = () => {
