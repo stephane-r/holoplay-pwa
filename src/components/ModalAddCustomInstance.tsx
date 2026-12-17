@@ -12,7 +12,6 @@ import { memo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { database } from "../services/database";
-import { useSettings } from "../providers/Settings";
 import type { Instance } from "../types/interfaces/Instance";
 import { ButtonAddCustomInstance } from "./ButtonAddCustomInstance";
 import { Form } from "./Form";
@@ -46,7 +45,6 @@ export const ModalAddCustomInstance = memo(() => {
       domain: (value) => !value.match(URL_REGEX),
     },
   });
-  const settings = useSettings();
 
   const handleSubmit = async (instance: {
     domain: string;
@@ -59,13 +57,18 @@ export const ModalAddCustomInstance = memo(() => {
       uri: `${instance.type}://${instance.domain}`,
       custom: true,
     } as Instance;
-    await database.updateSettings({
+    await database.updateSettingsWith((settings) => ({
       defaultInstance: instance.isDefault
         ? customInstance
         : settings.defaultInstance,
       currentInstance: customInstance,
-      customInstances: [customInstance, ...(settings.customInstances ?? [])],
-    });
+      customInstances: [
+        customInstance,
+        ...(settings.customInstances ?? []).filter(
+          ({ domain }) => domain !== customInstance.domain,
+        ),
+      ],
+    }));
 
     notifications.show({
       title: t("modal.instance.add.notification.title"),

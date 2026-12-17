@@ -1,37 +1,53 @@
-import { useEffect, useState } from "react";
+import { useLiveQuery } from "dexie-react-hooks";
+import { useQuery } from "react-query";
 
-import { usePlaylists } from "../providers/Playlist";
-import { queryClient } from "../queryClient";
+import { database } from "../services/database";
 import { getPlaylist } from "../services/playlist";
 import type { Playlist } from "../types/interfaces/Playlist";
-import { notifyError } from "../utils/notify";
 import { isLocalPlaylistId } from "../utils/playlistIdentity";
 
-export const useGetPlaylist = (playlistId: string | number) => {
-  const playlists = usePlaylists();
+type PlaylistState =
+  | { status: "loading"; playlist: null }
+  | { status: "found"; playlist: Playlist }
+  | { status: "error"; playlist: null; error: string };
+
+export const useGetPlaylist = (playlistId: string | number): PlaylistState => {
   const isLocal = isLocalPlaylistId(playlistId);
-  // Derived directly from the already-loaded `playlists` list — no fetch
-  // involved, so no need to round-trip it through an effect + state.
-  const localPlaylist = isLocal
-    ? ((playlists.find((p) => p.ID === Number(playlistId)) as Playlist) ??
-      null)
-    : null;
-  const [remotePlaylist, setRemotePlaylist] = useState<Playlist | null>(null);
 
-  const getRemotePlaylist = (id: string) => {
-    queryClient
-      .fetchQuery(`playlist-${id}`, () => getPlaylist(id))
-      .then((playlist) => setRemotePlaylist(playlist))
-      .catch((error) => {
-        notifyError({ title: "Error", message: error.message });
-      });
-  };
+  // `undefined` while loading, `null` once known missing (deleted playlist,
+  // or a stale link) — the page used to spin forever in that case.
+  const localPlaylist = useLiveQuery(
+    async () =>
+      isLocal
+        ? ((await database.getPlaylist(Number(playlistId))) ?? null)
+        : null,
+    [playlistId, isLocal],
+  );
 
-  useEffect(() => {
-    if (!isLocal && !remotePlaylist) {
-      getRemotePlaylist(playlistId as string);
+  // Keyed by id, so going from one remote playlist to another (e.g. browser
+  // back/forward) shows the right one instead of the first one loaded.
+  const remote = useQuery(
+    ["playlist", playlistId],
+    () => getPlaylist(String(playlistId)),
+    { enabled: !isLocal, retry: false },
+  );
+
+  if (isLocal) {
+    if (localPlaylist === undefined)
+      return { status: "loading", playlist: null };
+    if (localPlaylist === null) {
+      return { status: "error", playlist: null, error: "not-found" };
     }
-  }, [playlistId, isLocal, remotePlaylist]);
+    return { status: "found", playlist: localPlaylist as unknown as Playlist };
+  }
 
-  return { playlist: localPlaylist ?? remotePlaylist, getRemotePlaylist };
+  if (remote.error) {
+    return {
+      status: "error",
+      playlist: null,
+      error: (remote.error as Error).message,
+    };
+  }
+  if (!remote.data) return { status: "loading", playlist: null };
+  return { status: "found", playlist: remote.data };
 };

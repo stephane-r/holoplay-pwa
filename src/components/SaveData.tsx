@@ -25,10 +25,12 @@ const saveData = async () => {
     headers: {
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({ data: await database.getAllPlaylists() }),
+    body: JSON.stringify({ data: await database.exportLibrary() }),
   });
-  const response = await request.json();
-  return response;
+  if (!request.ok) {
+    throw new Error(`Save request failed with status ${request.status}`);
+  }
+  return request.json();
 };
 
 const ButtonSaveData = memo(() => {

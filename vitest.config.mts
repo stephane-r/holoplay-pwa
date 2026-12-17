@@ -6,5 +6,8 @@ export default defineConfig({
     include: ["src/**/*.test.{ts,tsx}"],
     environment: "node",
     unstubGlobals: true,
+    // In-memory IndexedDB for the Dexie database tests — loaded before any
+    // test module, since Dexie captures the IndexedDB API on import.
+    setupFiles: ["fake-indexeddb/auto"],
   },
 });

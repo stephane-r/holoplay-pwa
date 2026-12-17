@@ -329,5 +329,12 @@
   "instance.failover.title": "Instanz gewechselt",
   "instance.failover.message": "Die Invidious-Instanz hat nicht geantwortet, HoloPlay ist zu {{domain}} gewechselt.",
   "instance.list.error.title": "Keine Invidious-Instanz verfügbar",
-  "instance.list.error.message": "Die öffentliche Instanzliste konnte nicht geladen werden. Versuche es später erneut oder füge in den Einstellungen deine eigene Instanz hinzu."
+  "instance.list.error.message": "Die öffentliche Instanzliste konnte nicht geladen werden. Versuche es später erneut oder füge in den Einstellungen deine eigene Instanz hinzu.",
+  "settings.data.import.alert.title": "Information",
+  "settings.data.import.notification.error.invalid": "Diese Datei ist kein gültiger HoloPlay- oder Invidious-Export.",
+  "playlist.title.error.empty": "Gib einen Namen für die Playlist ein",
+  "playlist.title.error.duplicate": "Es gibt bereits eine Playlist mit diesem Namen",
+  "playlist.title.error.reserved": "Dieser Name ist für deine Favoriten reserviert",
+  "modal.video.playlist.add.already": "Bereits in dieser Playlist",
+  "playlist.play.error": "Diese Playlist konnte nicht abgespielt werden."
 }

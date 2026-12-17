@@ -329,5 +329,12 @@
   "instance.failover.title": "インスタンスを切り替えました",
   "instance.failover.message": "Invidious インスタンスが応答しなかったため、{{domain}} に切り替えました。",
   "instance.list.error.title": "利用できる Invidious インスタンスがありません",
-  "instance.list.error.message": "公開インスタンス一覧を読み込めませんでした。しばらくしてから再試行するか、設定で独自のインスタンスを追加してください。"
+  "instance.list.error.message": "公開インスタンス一覧を読み込めませんでした。しばらくしてから再試行するか、設定で独自のインスタンスを追加してください。",
+  "settings.data.import.alert.title": "お知らせ",
+  "settings.data.import.notification.error.invalid": "このファイルは有効な HoloPlay または Invidious のエクスポートではありません。",
+  "playlist.title.error.empty": "プレイリスト名を入力してください",
+  "playlist.title.error.duplicate": "この名前のプレイリストは既に存在します",
+  "playlist.title.error.reserved": "この名前はお気に入り用に予約されています",
+  "modal.video.playlist.add.already": "既にこのプレイリストにあります",
+  "playlist.play.error": "このプレイリストを再生できませんでした。"
 }

@@ -331,5 +331,12 @@
   "instance.failover.title": "Экземпляр изменён",
   "instance.failover.message": "Экземпляр Invidious не отвечал, HoloPlay переключился на {{domain}}.",
   "instance.list.error.title": "Нет доступных экземпляров Invidious",
-  "instance.list.error.message": "Не удалось загрузить список публичных экземпляров. Попробуйте позже или добавьте свой экземпляр в настройках."
+  "instance.list.error.message": "Не удалось загрузить список публичных экземпляров. Попробуйте позже или добавьте свой экземпляр в настройках.",
+  "settings.data.import.alert.title": "Информация",
+  "settings.data.import.notification.error.invalid": "Этот файл не является корректным экспортом HoloPlay или Invidious.",
+  "playlist.title.error.empty": "Введите название плейлиста",
+  "playlist.title.error.duplicate": "Плейлист с таким названием уже существует",
+  "playlist.title.error.reserved": "Это название зарезервировано для избранного",
+  "modal.video.playlist.add.already": "Уже есть в этом плейлисте",
+  "playlist.play.error": "Не удалось воспроизвести этот плейлист."
 }

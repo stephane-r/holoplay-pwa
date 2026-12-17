@@ -9,10 +9,9 @@ import { type FC, memo } from "react";
 import { useTranslation } from "react-i18next";
 
 import { database } from "../services/database";
-import { useFavorite, useIsFavorite } from "../providers/Favorite";
+import { useIsFavorite } from "../providers/Favorite";
 import { usePlayerVideo } from "../providers/Player";
 import type { Card } from "../types/interfaces/Card";
-import { getCardId } from "../utils/card";
 import {
   formatedCardChannel,
   formatedCardPlaylist,
@@ -34,7 +33,6 @@ export const ButtonFavorite: FC<ButtonFavoriteProps> = memo(
     buttonSize = 36,
     render = null,
   }) => {
-    const favorite = useFavorite();
     const { video: currentVideo } = usePlayerVideo();
     const { t } = useTranslation();
     const theme = useMantineTheme();
@@ -58,15 +56,14 @@ export const ButtonFavorite: FC<ButtonFavoriteProps> = memo(
         }
       })();
 
-      await database.setFavoriteCards([formatedCard, ...favorite.cards]);
+      // One write per favorite (see database.addFavorite): two quick taps on
+      // different hearts used to rewrite the whole list from the same stale
+      // snapshot, losing one of them.
+      await database.addFavorite(formatedCard);
     };
 
     const handleDelete = async () => {
-      await database.setFavoriteCards(
-        favorite.cards.filter(
-          (favCard) => getCardId(favCard) !== getCardId(card),
-        ),
-      );
+      await database.removeFavorite(card);
     };
 
     const handleClick = () => {

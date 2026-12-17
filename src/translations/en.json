@@ -329,5 +329,12 @@
   "instance.failover.title": "Instance switched",
   "instance.failover.message": "The Invidious instance wasn't responding, HoloPlay switched to {{domain}}.",
   "instance.list.error.title": "No Invidious instance available",
-  "instance.list.error.message": "The public instance list couldn't be loaded. Try again later, or add your own instance in the settings."
+  "instance.list.error.message": "The public instance list couldn't be loaded. Try again later, or add your own instance in the settings.",
+  "settings.data.import.alert.title": "Information",
+  "settings.data.import.notification.error.invalid": "This file isn't a valid HoloPlay or Invidious export.",
+  "playlist.title.error.empty": "Enter a playlist name",
+  "playlist.title.error.duplicate": "A playlist with this name already exists",
+  "playlist.title.error.reserved": "This name is reserved for your favorites",
+  "modal.video.playlist.add.already": "Already in this playlist",
+  "playlist.play.error": "This playlist couldn't be played."
 }
