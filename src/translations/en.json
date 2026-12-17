@@ -261,6 +261,7 @@
   "page.about.issue": "Report an issue",
   "page.about.feature": "Request a feature or suggest an idea",
   "player.mode.audio.error.message": "Audio mode is not supported for this video, fallback to video mode",
+  "player.error.no.stream": "This instance couldn't get this video's streams from YouTube right now. Try again later, or switch instances.",
   "modal.video.iframe.information.title": "Information",
   "modal.video.iframe.information.subtitle": "What is this iframe and why ?",
   "modal.video.iframe.information.text1": "HoloPlay can play an Invidious source in Audio only mode or via a video iframe. By default, the video mode is used in the event of an error loading an audio source. If there is an error, the iframe opens automatically. It is also possible to activate the video mode manually from the Player.",

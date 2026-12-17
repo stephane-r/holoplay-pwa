@@ -1,15 +1,15 @@
-import { database } from "../database";
-import { getSponsorBlockSegments } from "../sponsor-block";
-import { getVideo } from "../video";
 import type { SponsorBlockSegment } from "../../types/interfaces/SponsorBlock";
 import type {
   ThumbnailQualityTypes,
   Video,
   VideoThumbnail,
 } from "../../types/interfaces/Video";
-import { colorExtractor, type ColorInfo } from "../../utils/colorExtractor";
+import { type ColorInfo, colorExtractor } from "../../utils/colorExtractor";
 import { formatedCardVideo } from "../../utils/formatData";
 import { notifyError } from "../../utils/notify";
+import { database } from "../database";
+import { getSponsorBlockSegments } from "../sponsor-block";
+import { getVideo } from "../video";
 
 // Not every video actually has every quality (short videos, some live
 // streams, and some instances can omit "sddefault"). Try a few reasonable
@@ -61,6 +61,9 @@ interface PlaybackSnapshot {
   loadingVideoId: string | null;
   video: PlayerVideo | null;
   url: string | null;
+  // Every playable URL found for the current video, best first; `url` is
+  // the one being tried (see tryNextSource).
+  sources: string[];
 }
 
 const EMPTY_SNAPSHOT: PlaybackSnapshot = {
@@ -71,6 +74,7 @@ const EMPTY_SNAPSHOT: PlaybackSnapshot = {
   loadingVideoId: null,
   video: null,
   url: null,
+  sources: [],
 };
 
 class PlaybackService {
@@ -122,9 +126,6 @@ class PlaybackService {
       ]);
 
       if (token !== this.playToken) return;
-      if (!data.url) {
-        throw new Error("No video url found");
-      }
 
       const videoThumbnail = pickThumbnail(data.video.videoThumbnails ?? []);
 
@@ -134,7 +135,9 @@ class PlaybackService {
       }
 
       const colors = videoThumbnailUrl
-        ? await colorExtractor.extractColor(videoThumbnailUrl).catch(console.log)
+        ? await colorExtractor
+            .extractColor(videoThumbnailUrl)
+            .catch(console.log)
         : null;
 
       if (token !== this.playToken) return;
@@ -160,13 +163,26 @@ class PlaybackService {
           primaryColor: colors ? colors[0] : DEFAULT_PRIMARY_COLOR,
           sponsorBlockSegments: sponsorBlockSegments.segments,
         },
-        url: data.url,
+        url: data.sources[0],
+        sources: data.sources,
       });
     } catch (error) {
       if (token !== this.playToken) return;
       this.commit({ loadingVideoId: null });
       notifyError({ title: "Error", message: (error as Error).message });
     }
+  };
+
+  /**
+   * The current source failed to load: move on to the next one found for
+   * this video. Returns false once there's none left.
+   */
+  tryNextSource = () => {
+    const { sources, url } = this.snapshot;
+    const next = sources[sources.indexOf(url ?? "") + 1];
+    if (!next) return false;
+    this.commit({ url: next });
+    return true;
   };
 
   private commit(partial: Partial<PlaybackSnapshot>) {
