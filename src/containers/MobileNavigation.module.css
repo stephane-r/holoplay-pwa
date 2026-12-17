@@ -7,4 +7,7 @@
   z-index: 4;
   border-top-left-radius: var(--mantine-radius-md);
   border-top-right-radius: var(--mantine-radius-md);
+  /* Slides away as the mobile player expands over it (the variable is
+     written by useBottomSheet while the player sheet moves). */
+  transform: translateY(calc(var(--mobile-player-progress, 0) * 100%));
 }

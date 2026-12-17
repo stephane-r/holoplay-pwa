@@ -17,8 +17,11 @@ import {
   useSetPlayerTime,
 } from "../providers/Player";
 import { usePlayerMode, useSetPlayerMode } from "../providers/PlayerMode";
+import { useSettings } from "../providers/Settings";
 import { database } from "../services/database";
+import { playbackService } from "../services/playback";
 import { usePlaybackService } from "../services/playback/usePlaybackService";
+import { NO_STREAM_ERROR } from "../services/video";
 import { displayTimeBySeconds } from "../utils/displayTimeBySeconds";
 
 export const PlayerAudio = memo(() => {
@@ -33,6 +36,7 @@ export const PlayerAudio = memo(() => {
   const playerState = usePlayerState();
   const setPlayerMode = useSetPlayerMode();
   const { t } = useTranslation();
+  const settings = useSettings();
 
   // `playerUrl` changes on more than just an actual video switch — e.g. a
   // re-fetched signed URL for the SAME video (which happens coming back to
@@ -100,7 +104,8 @@ export const PlayerAudio = memo(() => {
         currentTime,
         audioElement.duration,
       ),
-      percentage: (100 * currentTime) / Number(audioElement.duration.toFixed(2)),
+      percentage:
+        (100 * currentTime) / Number(audioElement.duration.toFixed(2)),
     });
   };
 
@@ -121,15 +126,28 @@ export const PlayerAudio = memo(() => {
   };
 
   const handleError = () => {
+    // No source at all: the YouTube fallback is playing (or nothing is).
+    if (!playerUrl) return;
+    // Several sources are usually found per video (see services/video.ts),
+    // and a given one often fails (blocked companion server, expired
+    // URL…): try the next one before giving up.
+    if (playbackService.tryNextSource()) return;
+
     setPlayerState((previousState) => ({
       ...previousState,
       loading: false,
     }));
-    setPlayerMode("video");
-    showNotification({
-      title: t("error"),
-      message: t("player.mode.audio.error.message"),
-    });
+    // Out of sources: the YouTube embed is the last resort, if video mode
+    // is enabled — otherwise there's nothing left to play from.
+    if (settings.videoMode) {
+      setPlayerMode("video");
+      showNotification({
+        title: t("error"),
+        message: t("player.mode.audio.error.message"),
+      });
+    } else {
+      showNotification({ title: t("error"), message: NO_STREAM_ERROR() });
+    }
   };
 
   return (
