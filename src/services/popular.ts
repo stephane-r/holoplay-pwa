@@ -1,8 +1,5 @@
 import type { CardVideo } from "../types/interfaces/Card";
-import { getCurrentInstance } from "../utils/getCurrentInstance";
+import { invidiousFetchArray } from "./invidious";
 
-export const getPopuplars = async (): Promise<CardVideo[]> => {
-  const apiUrl = (await getCurrentInstance()).uri;
-  const request = await fetch(`${apiUrl}/api/v1/popular`);
-  return request.json();
-};
+export const getPopuplars = () =>
+  invidiousFetchArray<CardVideo>("/api/v1/popular");

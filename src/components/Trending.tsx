@@ -1,7 +1,7 @@
 import { Alert, Text } from "@mantine/core";
+import { useQuery } from "@tanstack/react-query";
 import { type FC, memo } from "react";
 import { useTranslation } from "react-i18next";
-import { useQuery } from "react-query";
 
 import { useTrendingFiltersValues } from "../providers/TrendingFilters";
 import { getTrendings } from "../services/trending";
@@ -14,21 +14,21 @@ interface TrendingProps {
 
 export const Trending: FC<TrendingProps> = memo(({ horizontal = false }) => {
   const trendingFiltersValues = useTrendingFiltersValues();
-  const query = useQuery(
-    `trending-${trendingFiltersValues.type}-${trendingFiltersValues.region}`,
-    () => getTrendings(trendingFiltersValues),
-    {
-      enabled: Boolean(trendingFiltersValues.region),
-    },
-  );
+  const query = useQuery({
+    queryKey: ["trending", trendingFiltersValues],
+    queryFn: () => getTrendings(trendingFiltersValues),
+    enabled: Boolean(trendingFiltersValues.region),
+  });
   const { t } = useTranslation();
+
+  // Error first: a failed query has no data, so checking `!query.data`
+  // first left the "Loading..." text up forever.
+  if (query.error) {
+    return <Text>{t("error")}</Text>;
+  }
 
   if (!query.data) {
     return <Text>{t("loading")}</Text>;
-  }
-
-  if (query.error) {
-    return <Text>{t("error")}</Text>;
   }
 
   if (horizontal) {

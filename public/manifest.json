@@ -591,21 +591,15 @@
   "shortcuts": [
     {
       "name": "Search",
-      "url": "/search"
+      "url": "search"
     },
     {
-      "name": "Favorite",
-      "url": "/favorite"
+      "name": "Favorites",
+      "url": "favorites"
     },
     {
       "name": "Playlists",
-      "url": "/playlists"
-    }
-  ],
-  "protocol_handlers": [
-    {
-      "protocol": "web",
-      "url": "/"
+      "url": "playlists"
     }
   ]
 }

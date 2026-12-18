@@ -4,7 +4,6 @@ import { type FC, memo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { database } from "../services/database";
-import { useSettings } from "../providers/Settings";
 import type { RemoteDevice } from "../types/interfaces/Settings";
 import { notifySuccess } from "../utils/notify";
 
@@ -15,14 +14,14 @@ interface ButtonDeleteDeviceProps {
 export const ButtonDeleteDevice: FC<ButtonDeleteDeviceProps> = memo(
   ({ device: remoteDevice }) => {
     const { t } = useTranslation();
-    const settings = useSettings();
     const [opened, setOpened] = useState(false);
 
     const handleDelete = async () => {
-      const devices = settings.devices.filter(
-        (device) => device.id !== remoteDevice.id,
-      );
-      await database.updateSettings({ devices });
+      await database.updateSettingsWith(({ devices }) => ({
+        devices: (devices ?? []).filter(
+          (device) => device.id !== remoteDevice.id,
+        ),
+      }));
 
       notifySuccess({
         message: t("modal.device.delete.notification.message"),

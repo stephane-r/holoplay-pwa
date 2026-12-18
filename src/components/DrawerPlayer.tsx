@@ -10,14 +10,13 @@ import {
   Title,
   UnstyledButton,
 } from "@mantine/core";
-import { useDocumentTitle } from "@mantine/hooks";
 import { memo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useStableNavigate } from "../providers/Navigate";
 import { usePlayerUrl, usePlayerVideo } from "../providers/Player";
 import { usePlaybackService } from "../services/playback/usePlaybackService";
-import type { Video, VideoThumbnail } from "../types/interfaces/Video";
+import type { Video } from "../types/interfaces/Video";
 import { formatedCardVideo } from "../utils/formatData";
 import { ButtonDevicesAvailable } from "./ButtonDevicesAvailable";
 import { ButtonDownload } from "./ButtonDownload";
@@ -113,13 +112,11 @@ export const DrawerPlayerVideo = memo(
 );
 
 const VideoInformations = memo(({ hideThumbnail }: DrawerPlayerVideoProps) => {
-  const { video } = usePlayerVideo();
+  const { video, thumbnailUrl } = usePlayerVideo();
   const [descriptionLineClamp, setDescriptionLineClamp] = useState<
     number | undefined
   >(1);
   const navigate = useStableNavigate();
-
-  useDocumentTitle(`${video?.title as string} - HoloPlay`);
 
   if (!video) {
     return null;
@@ -129,14 +126,17 @@ const VideoInformations = memo(({ hideThumbnail }: DrawerPlayerVideoProps) => {
     setDescriptionLineClamp(descriptionLineClamp ? undefined : 1);
   };
 
-  const image = video.videoThumbnails.find(
-    (thumbnail) => thumbnail.quality === "maxresdefault",
-  ) as VideoThumbnail;
+  // Not every video has a maxresdefault thumbnail (assuming it did
+  // crashed the drawer).
+  const imageUrl =
+    video.videoThumbnails?.find(
+      (thumbnail) => thumbnail.quality === "maxresdefault",
+    )?.url ?? thumbnailUrl;
 
   return (
     <Box style={{ textAlign: "center", maxWidth: 400 }}>
-      {hideThumbnail ? null : (
-        <img src={image.url} alt={video.title} className={classes.thumbnail} />
+      {hideThumbnail || !imageUrl ? null : (
+        <img src={imageUrl} alt={video.title} className={classes.thumbnail} />
       )}
       <div>
         {/* data-player-title: the mobile player animates its title from

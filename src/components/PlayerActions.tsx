@@ -8,10 +8,10 @@ import {
 import { type FC, memo } from "react";
 import { useTranslation } from "react-i18next";
 
-import { useToggleAudioPlayPause } from "../hooks/useAudioElement";
 import { usePlayVideo } from "../hooks/usePlayVideo";
 import { usePlayerState } from "../providers/Player";
 import { usePlayerMode } from "../providers/PlayerMode";
+import { playbackService } from "../services/playback";
 import { usePlaybackService } from "../services/playback/usePlaybackService";
 
 interface PlayerActionsProps {
@@ -52,7 +52,6 @@ interface ButtonNextVideoProps extends ActionIconProps {
 const ButtonPlayPause: FC<ButtonNextVideoProps> = memo(
   ({ size, radius, iconSize }) => {
     const playerState = usePlayerState();
-    const handlePlayPause = useToggleAudioPlayPause();
 
     return (
       <ActionIcon
@@ -63,7 +62,7 @@ const ButtonPlayPause: FC<ButtonNextVideoProps> = memo(
         size={size}
         radius={radius}
         title={playerState.paused ? "Play" : "Pause"}
-        onClick={handlePlayPause}
+        onClick={playbackService.togglePlayPause}
       >
         {playerState.paused ? (
           <IconPlayerPlay size={iconSize} />
@@ -76,21 +75,19 @@ const ButtonPlayPause: FC<ButtonNextVideoProps> = memo(
 );
 
 const ButtonPreviousVideo = memo(() => {
-  const { previousVideoId } = usePlaybackService();
-  const { handlePlay, loading } = usePlayVideo(previousVideoId ?? undefined);
+  const { previousVideoId, currentVideoId } = usePlaybackService();
+  const { loading } = usePlayVideo(previousVideoId ?? undefined);
   const { t } = useTranslation();
 
-  const handlePlayPreviousVideo = () => {
-    handlePlay(previousVideoId as string);
-  };
-
+  // Enabled with no previous track too: it restarts the current one when
+  // more than a few seconds in (see PlaybackService.previous).
   return (
     <ActionIcon
       size="lg"
       radius="md"
       title={t("player.previous.video")}
-      disabled={!previousVideoId}
-      onClick={handlePlayPreviousVideo}
+      disabled={!previousVideoId && !currentVideoId}
+      onClick={playbackService.previous}
       loading={loading}
     >
       <IconPlayerTrackPrev size={16} />
@@ -100,12 +97,8 @@ const ButtonPreviousVideo = memo(() => {
 
 const ButtonNextVideo = memo(() => {
   const { nextVideoId } = usePlaybackService();
-  const { handlePlay, loading } = usePlayVideo(nextVideoId ?? undefined);
+  const { loading } = usePlayVideo(nextVideoId ?? undefined);
   const { t } = useTranslation();
-
-  const handlePlayNextVideo = () => {
-    handlePlay(nextVideoId as string);
-  };
 
   return (
     <ActionIcon
@@ -113,7 +106,7 @@ const ButtonNextVideo = memo(() => {
       radius="md"
       title={t("player.next.video")}
       disabled={!nextVideoId}
-      onClick={handlePlayNextVideo}
+      onClick={playbackService.next}
       loading={loading}
     >
       <IconPlayerTrackNext size={16} />

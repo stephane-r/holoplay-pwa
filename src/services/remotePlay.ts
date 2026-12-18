@@ -5,16 +5,18 @@ export interface PingRemotePlayResponse {
   videoId: string;
 }
 
-export const pingRemotePlay = async (): Promise<PingRemotePlayResponse> => {
-  const settings = await database.getSettings();
-  const request = await fetch(
-    `${process.env.REACT_APP_API_URL}/api/remotePlay?deviceUuid=${
-      settings?.deviceId
-    }`,
-  );
-  const { data } = await request.json();
-  return data;
-};
+export const pingRemotePlay =
+  async (): Promise<PingRemotePlayResponse | null> => {
+    const settings = await database.getSettings();
+    const request = await fetch(
+      `${process.env.REACT_APP_API_URL}/api/remotePlay?deviceUuid=${
+        settings?.deviceId
+      }`,
+    );
+    const { data } = await request.json();
+    // A query can't resolve to undefined: "nothing to play" is null.
+    return data ?? null;
+  };
 
 export interface SendToRemoteDevicePayload {
   deviceUuid: string;

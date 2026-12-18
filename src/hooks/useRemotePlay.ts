@@ -1,9 +1,10 @@
 import { notifications } from "@mantine/notifications";
+import { useQuery } from "@tanstack/react-query";
+import { useEffect, useEffectEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { useQuery } from "react-query";
 
-import { database } from "../services/database";
 import { usePlayerVideo } from "../providers/Player";
+import { database } from "../services/database";
 import { usePlaybackService } from "../services/playback/usePlaybackService";
 import {
   type PingRemotePlayResponse,
@@ -18,13 +19,18 @@ export const useRemotePlay = () => {
   const { loadingVideoId } = usePlaybackService();
   const { t } = useTranslation();
 
-  useQuery("remote-request", () => pingRemotePlay(), {
-    onSuccess: async (data: PingRemotePlayResponse | null) => {
-      if (!data) return;
-      if (data.videoId === video?.videoId) return;
-      if (data.videoId === loadingVideoId) return;
+  const { data, dataUpdatedAt } = useQuery({
+    queryKey: ["remote-request"],
+    queryFn: pingRemotePlay,
+    refetchInterval: 1000,
+  });
 
-      handlePlay(data.videoId);
+  const handleRequest = useEffectEvent(
+    async (request: PingRemotePlayResponse) => {
+      if (request.videoId === video?.videoId) return;
+      if (request.videoId === loadingVideoId) return;
+
+      handlePlay(request.videoId);
       const settings = await database.getSettings();
       if (settings) {
         clearRemoteDevice(settings.deviceId);
@@ -34,8 +40,13 @@ export const useRemotePlay = () => {
         message: t("remote.device.receive.notification.message"),
       });
     },
-    refetchInterval: 1000,
-  });
+  );
+
+  // Keyed on dataUpdatedAt, not data: structural sharing keeps the same
+  // `data` reference when a poll returns an identical request.
+  useEffect(() => {
+    if (data) handleRequest(data);
+  }, [data, dataUpdatedAt]);
 
   return null;
 };

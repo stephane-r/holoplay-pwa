@@ -1,4 +1,9 @@
-import { Spotlight, type SpotlightActionData } from "@mantine/spotlight";
+import {
+  Spotlight,
+  type SpotlightActionData,
+  type SpotlightFilterFunction,
+} from "@mantine/spotlight";
+import "@mantine/spotlight/styles.css";
 import {
   IconHeart,
   IconHistory,
@@ -8,149 +13,119 @@ import {
   IconTrendingUp,
   IconUsers,
 } from "@tabler/icons-react";
-import {
-  type FC,
-  type PropsWithChildren,
-  useCallback,
-  useMemo,
-  useState,
-} from "react";
+import { useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import { useStableNavigate } from "./Navigate";
 import { useSearchValues, useSetSearchValues } from "./Search";
 
-type SpotlightTriggerType =
-  | "Dashboard"
-  | "Search"
-  | "Trending"
-  | "Most popular"
-  | "Favorites"
-  | "Playlist"
-  | "History";
+// "search:eminem" (any case) narrows the list to the Search action and
+// searches for "eminem" when it's picked.
+const SEARCH_PREFIX = /^\s*search:\s*/i;
 
-export const SpotlightProvider: FC<PropsWithChildren> = ({ children }) => {
+const getSearchTerm = (query: string) =>
+  SEARCH_PREFIX.test(query) ? query.replace(SEARCH_PREFIX, "").trim() : null;
+
+export const SpotlightProvider = () => {
   const navigate = useStableNavigate();
   const setSearchValues = useSetSearchValues();
   const searchValues = useSearchValues();
-  const [searchQuery, setSearchQuery] = useState<null | string>(null);
-
-  const onTrigger = useCallback(
-    (action: SpotlightActionData) => {
-      switch (action.title as SpotlightTriggerType) {
-        case "Dashboard":
-          navigate("/");
-          break;
-        case "Search":
-          if (searchQuery && searchQuery.length > 0) {
-            setSearchValues({ ...searchValues, q: searchQuery as string });
-          } else {
-            navigate(`/search`);
-          }
-          break;
-        case "Trending":
-          navigate("/trending");
-          break;
-        case "Most popular":
-          navigate("/most-popular");
-          break;
-        case "Favorites":
-          navigate("/favorites");
-          break;
-        case "Playlist":
-          navigate("/playlists");
-          break;
-        case "History":
-          navigate("/history");
-          break;
-        default:
-          break;
-      }
-    },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [navigate, searchQuery, setSearchValues],
-  );
+  const { t } = useTranslation("translation", { keyPrefix: "spotlight" });
+  // Controlled so the Search action can read the term typed after
+  // "search:" — previously captured by calling setState inside `filter`,
+  // i.e. during Spotlight's render.
+  const [query, setQuery] = useState("");
+  const searchTerm = getSearchTerm(query);
 
   const actions: SpotlightActionData[] = useMemo(
     () => [
       {
         id: "dashboard",
-        title: "Dashboard",
-        description: "Your dashboard with somes stats",
-        onTrigger,
-        icon: <IconHome2 size={18} />,
+        label: t("dashboard.label"),
+        description: t("dashboard.description"),
+        leftSection: <IconHome2 size={18} />,
+        onClick: () => navigate("/"),
       },
       {
         id: "search",
-        title: "Search",
-        description: "Search an artist, alb um or playlist (ex. Search:Eminem)",
-        onTrigger,
-        icon: <IconSearch size={18} />,
+        label: t("search.label"),
+        description: t("search.description"),
+        leftSection: <IconSearch size={18} />,
+        onClick: () => {
+          if (searchTerm) {
+            setSearchValues({ ...searchValues, q: searchTerm });
+          } else {
+            navigate("/search");
+          }
+        },
       },
       {
         id: "trending",
-        title: "Trending",
-        description: "Trending videos",
-        onTrigger,
-        icon: <IconTrendingUp size={18} />,
+        label: t("trending.label"),
+        description: t("trending.description"),
+        leftSection: <IconTrendingUp size={18} />,
+        onClick: () => navigate("/trending"),
       },
       {
         id: "most-popular",
-        title: "Most popular",
-        description: "Most popular videos",
-        onTrigger,
-        icon: <IconUsers size={18} />,
+        label: t("popular.label"),
+        description: t("popular.description"),
+        leftSection: <IconUsers size={18} />,
+        onClick: () => navigate("/most-popular"),
       },
       {
         id: "favorites",
-        title: "Favorites",
-        description: "Your favorite videos",
-        onTrigger,
-        icon: <IconHeart size={18} />,
+        label: t("favorites.label"),
+        description: t("favorites.description"),
+        leftSection: <IconHeart size={18} />,
+        onClick: () => navigate("/favorites"),
       },
       {
-        id: "playlist",
-        title: "Playlist",
-        description: "Your playlists",
-        onTrigger,
-        icon: <IconMusic size={18} />,
+        id: "playlists",
+        label: t("playlists.label"),
+        description: t("playlists.description"),
+        leftSection: <IconMusic size={18} />,
+        onClick: () => navigate("/playlists"),
       },
       {
         id: "history",
-        title: "History",
-        description: "Your history played videos",
-        onTrigger,
-        icon: <IconHistory size={18} />,
+        label: t("history.label"),
+        description: t("history.description"),
+        leftSection: <IconHistory size={18} />,
+        onClick: () => navigate("/history"),
       },
     ],
-    [onTrigger],
+    [navigate, searchTerm, searchValues, setSearchValues, t],
   );
 
-  const handleFilter = (query: string, actions: SpotlightActionData[]) => {
-    if (query.includes("search:") || query.includes("Search:")) {
-      setSearchQuery(query.replace("search:", "").replace("Search:", "")); // ahah
-      return actions.filter((action) => action.title === "Search");
+  const filter: SpotlightFilterFunction = (value, items) => {
+    const list = items as SpotlightActionData[];
+
+    if (getSearchTerm(value) !== null) {
+      return list.filter((action) => action.id === "search");
     }
-    return actions.filter(
+
+    const normalized = value.trim().toLowerCase();
+    return list.filter(
       (action) =>
-        (action.label as string)?.toLowerCase().includes(query.toLowerCase()),
+        action.label?.toLowerCase().includes(normalized) ||
+        action.description?.toLowerCase().includes(normalized),
     );
   };
 
   return (
     <Spotlight
       actions={actions}
+      query={query}
+      onQueryChange={setQuery}
+      filter={filter}
       highlightQuery
       searchProps={{
         leftSection: <IconSearch size={18} />,
-        placeholder: "Search...",
+        placeholder: t("placeholder"),
       }}
       shortcut="mod + k"
-      nothingFound="Nothing found"
-      filter={(query, actions) =>
-        handleFilter(query, actions as SpotlightActionData[])
-      }
-    >
-      {children}
-    </Spotlight>
+      nothingFound={t("nothing.found")}
+    />
   );
 };

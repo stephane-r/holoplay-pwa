@@ -17,9 +17,9 @@ import {
 import { type FC, memo } from "react";
 import { useTranslation } from "react-i18next";
 
-import { useToggleAudioPlayPause } from "../hooks/useAudioElement";
 import { usePlayVideo } from "../hooks/usePlayVideo";
 import { usePlayerState, usePlayerVideo } from "../providers/Player";
+import { playbackService } from "../services/playback";
 import type { CardVideo } from "../types/interfaces/Card";
 import type { Video } from "../types/interfaces/Video";
 import { displayTimeBySeconds } from "../utils/displayTimeBySeconds";
@@ -51,9 +51,7 @@ export const VideoCard: FC<VideoCardProps> = memo(
 
     const isPlaying = currentVideo?.videoId === video.videoId;
     const metadata = [
-      video.viewCount
-        ? displayViewCount(video.viewCount, i18n.language)
-        : null,
+      video.viewCount ? displayViewCount(video.viewCount, i18n.language) : null,
       video.published
         ? displayPublishedDate(video.published, i18n.language)
         : null,
@@ -168,7 +166,6 @@ const ButtonPlay = memo(({ onClick }: { onClick: () => void }) => {
 const ButtonAudioPlayPause = memo(() => {
   const playerState = usePlayerState();
   const { t } = useTranslation();
-  const handlePlayPause = useToggleAudioPlayPause();
 
   return (
     <ActionIcon
@@ -176,7 +173,7 @@ const ButtonAudioPlayPause = memo(() => {
       className={classes.buttonPlay}
       size={36}
       title={playerState.paused ? t("button.play") : t("button.pause")}
-      onClick={handlePlayPause}
+      onClick={playbackService.togglePlayPause}
       radius="md"
     >
       {playerState.paused ? <IconPlayerPlay /> : <IconPlayerPause />}
@@ -186,14 +183,16 @@ const ButtonAudioPlayPause = memo(() => {
 
 const CardPlaying = memo(({ videoId }: { videoId: string }) => {
   const { video } = usePlayerVideo();
-  const handlePlayPause = useToggleAudioPlayPause();
 
   if (video?.videoId !== videoId) {
     return null;
   }
 
   return (
-    <UnstyledButton className={classes.buttonPlaying} onClick={handlePlayPause}>
+    <UnstyledButton
+      className={classes.buttonPlaying}
+      onClick={playbackService.togglePlayPause}
+    >
       <Flex align="center" justify="center">
         <IconMusic size={60} />
       </Flex>

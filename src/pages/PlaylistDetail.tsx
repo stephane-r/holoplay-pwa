@@ -18,12 +18,25 @@ export const PlaylistDetailPage = memo(() => {
 
 const PageContainer = memo(() => {
   const { playlistId } = useIsLocalPlaylist();
-  const { playlist } = useGetPlaylist(playlistId as string | number);
+  const state = useGetPlaylist(playlistId as string | number);
   const { t } = useTranslation();
 
-  if (!playlist) {
+  if (state.status === "loading") {
     return <LoadingOverlay visible />;
   }
+
+  if (state.status === "error") {
+    return (
+      <>
+        <PageHeader title={t("playlist.not.found")} canGoBack />
+        <Alert color="red" title={t("playlist.not.found")}>
+          {state.error === "not-found" ? null : <Text>{state.error}</Text>}
+        </Alert>
+      </>
+    );
+  }
+
+  const { playlist } = state;
 
   return (
     <>

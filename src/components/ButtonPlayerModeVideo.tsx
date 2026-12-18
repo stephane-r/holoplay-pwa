@@ -3,7 +3,6 @@ import { IconVideo } from "@tabler/icons-react";
 import { type FC, memo } from "react";
 import { useTranslation } from "react-i18next";
 
-import { useAudioElement } from "../hooks/useAudioElement";
 import { usePlayerMode, useSetPlayerMode } from "../providers/PlayerMode";
 
 interface ButtonPlayerModeVideoProps {
@@ -15,12 +14,11 @@ export const ButtonPlayerModeVideo: FC<ButtonPlayerModeVideoProps> = memo(
   ({ iconSize, render = "button" }) => {
     const setPlayerMode = useSetPlayerMode();
     const playerMode = usePlayerMode();
-    const audioElement = useAudioElement();
     const { t } = useTranslation();
 
     const handleClick = () => {
+      // Pauses the audio and starts the embed where it was.
       setPlayerMode("video");
-      audioElement?.pause();
     };
 
     if (render === "menu") {

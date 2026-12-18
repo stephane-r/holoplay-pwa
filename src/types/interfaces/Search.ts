@@ -1,9 +1,6 @@
-export type SearchTypes = "video" | "playlist" | "channel";
+export type SearchTypes = "video" | "playlist" | "channel" | "all";
 export type SearchSortBy =
-  | "relevance"
-  | "rating"
-  | "upload_date"
-  | "view_count";
+  "relevance" | "rating" | "upload_date" | "view_count";
 export type SearchDuration = "all" | "short" | "medium" | "long";
 export type SearchDate = "all" | "hour" | "today" | "week" | "month" | "year";
 export type SearchService = "invidious" | "youtube_music";

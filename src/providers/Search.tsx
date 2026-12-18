@@ -1,68 +1,45 @@
-import qs from "qs";
 import {
-  type Dispatch,
   type FC,
   type PropsWithChildren,
-  type SetStateAction,
   createContext,
+  useCallback,
   useContext,
   useMemo,
   useState,
 } from "react";
+import { useLocation } from "react-router-dom";
 
-import type {
-  Search,
-  SearchDate,
-  SearchDuration,
-  SearchService,
-  SearchSortBy,
-  SearchTypes,
-} from "../types/interfaces/Search";
+import type { Search } from "../types/interfaces/Search";
+import {
+  DEFAULT_SEARCH,
+  buildSearchUrl,
+  parseSearchParams,
+} from "../utils/routeParams";
 import { useStableNavigate } from "./Navigate";
 
-const initialState: Search = {
-  q: "",
-  type: "video",
-  sortBy: "relevance",
-  time: "all",
-  duration: "all",
-  service: "invidious",
-};
+const SearchValueContext = createContext<Search>(DEFAULT_SEARCH);
 
-const SearchValueContext = createContext<Search>(initialState);
-const SetSearchValueContext = createContext<Dispatch<
-  SetStateAction<Search>
-> | null>(null);
-
-const getSearchParams = () => {
-  const urlParams = new URLSearchParams(window.location.search);
-  return {
-    q: (urlParams.get("q") as string) ?? "",
-    type: (urlParams.get("type") as SearchTypes) ?? initialState.type,
-    sortBy: (urlParams.get("sortBy") as SearchSortBy) ?? initialState.sortBy,
-    time: (urlParams.get("time") as SearchDate) ?? initialState.time,
-    duration:
-      (urlParams.get("duration") as SearchDuration) ?? initialState.duration,
-    service: (urlParams.get("service") as SearchService) ?? "invidious",
-  };
-};
-
+// On /search the URL is the state, so back/forward, reloads and shared
+// links all show the right results. Elsewhere, the last search is kept so
+// the search bar and the navigation link still point back to it.
 export const SearchProvider: FC<PropsWithChildren> = ({ children }) => {
-  const [value, setValue] = useState<Search>(getSearchParams());
-
-  const params = useMemo(
-    () => ({
-      value,
-      setValue,
-    }),
-    [value],
+  const { pathname, search } = useLocation();
+  const onSearchPage = pathname === "/search";
+  const urlSearch = useMemo(
+    () => (onSearchPage ? parseSearchParams(search) : null),
+    [onSearchPage, search],
   );
 
+  const [lastSearch, setLastSearch] = useState<Search>(
+    () => urlSearch ?? DEFAULT_SEARCH,
+  );
+  if (urlSearch && urlSearch !== lastSearch) {
+    setLastSearch(urlSearch);
+  }
+
   return (
-    <SearchValueContext.Provider value={params.value}>
-      <SetSearchValueContext.Provider value={params.setValue}>
-        {children}
-      </SetSearchValueContext.Provider>
+    <SearchValueContext.Provider value={urlSearch ?? lastSearch}>
+      {children}
     </SearchValueContext.Provider>
   );
 };
@@ -70,13 +47,11 @@ export const SearchProvider: FC<PropsWithChildren> = ({ children }) => {
 export const useSearchValues = () => useContext(SearchValueContext);
 
 export const useSetSearchValues = () => {
-  const setValue = useContext(SetSearchValueContext);
   const navigate = useStableNavigate();
-
-  const handleSetValue = (updatedValues: Search) => {
-    setValue?.(updatedValues);
-    navigate(`/search?${qs.stringify(updatedValues)}`);
-  };
-
-  return handleSetValue;
+  return useCallback(
+    (values: Search) => navigate(buildSearchUrl(values)),
+    [navigate],
+  );
 };
+
+export const useSearchUrl = () => buildSearchUrl(useSearchValues());
