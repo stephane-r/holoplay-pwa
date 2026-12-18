@@ -4,11 +4,7 @@
   width: 100%;
   background: light-dark(rgba(231, 245, 255, 0.8), rgba(25, 113, 194, 0.2));
   backdrop-filter: blur(8px);
-  /* Above the mobile player sheet (150, portaled to <body>), so the
-     collapsed mini bar tucks under the nav instead of covering its top
-     edge; below Mantine's modals (200). The nav slides away as the player
-     expands, so it never covers the expanded player. */
-  z-index: 151;
+  z-index: 4;
   border-top-left-radius: var(--mantine-radius-md);
   border-top-right-radius: var(--mantine-radius-md);
   /* Slides away as the mobile player expands over it (the variable is

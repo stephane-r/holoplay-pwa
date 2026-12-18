@@ -10,7 +10,6 @@ import {
   type NavigationItem,
   getMobileNavigationItems,
 } from "../config/navigationItems";
-import { MOBILE_NAV_ATTRIBUTE } from "../hooks/useBottomSheet";
 import { useCloseOnBack } from "../hooks/useCloseOnBack";
 import { useIsMobile } from "../hooks/useIsMobile";
 import { useStableNavigate } from "../providers/Navigate";
@@ -44,7 +43,7 @@ export const MobileNavigationContainer = memo(() => {
   const { bar, drawer } = getMobileNavigationItems(barSlots);
 
   return (
-    <Box className={classes.container} {...{ [MOBILE_NAV_ATTRIBUTE]: true }}>
+    <Box className={classes.container}>
       <Flex h={60}>
         {bar.map((item) => (
           <NavbarLink
