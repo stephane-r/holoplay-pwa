@@ -12,8 +12,8 @@ import {
 } from "../config/navigationItems";
 import { useCloseOnBack } from "../hooks/useCloseOnBack";
 import { useIsMobile } from "../hooks/useIsMobile";
-import { useSearchUrl } from "../hooks/useSearchUrl";
 import { useStableNavigate } from "../providers/Navigate";
+import { useSearchUrl } from "../providers/Search";
 import { useTrendingUrl } from "../providers/TrendingFilters";
 import classes from "./MobileNavigation.module.css";
 

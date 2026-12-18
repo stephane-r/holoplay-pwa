@@ -1,23 +1,21 @@
 import { notifications } from "@mantine/notifications";
+import { useQuery } from "@tanstack/react-query";
 import { useLiveQuery } from "dexie-react-hooks";
 import {
   type FC,
   type PropsWithChildren,
   createContext,
-  useCallback,
   useContext,
   useEffect,
+  useEffectEvent,
   useMemo,
   useRef,
-  useState,
 } from "react";
 import { useTranslation } from "react-i18next";
-import { useQuery } from "react-query";
 
 import { queryClient } from "../queryClient";
 import { database } from "../services/database";
 import {
-  type InvidiousInstanceEntry,
   fetchInvidiousInstances,
   filterAndParseInstances,
   pickCurrentInstance,
@@ -31,28 +29,40 @@ const SettingsContext = createContext<null | { settings: Settings }>(null);
 
 export const SettingsProvider: FC<PropsWithChildren> = ({ children }) => {
   const row = useLiveQuery(() => database.getSettings());
-  const [instances, setInstances] = useState<Instance[]>([]);
   const { t } = useTranslation();
 
-  const handleSuccess = useCallback(
-    (data: InvidiousInstanceEntry[]) => {
-      if (!row || instances.length > 0) return;
+  const rowLoaded = row !== undefined;
+  const instancesQuery = useQuery({
+    queryKey: ["instances"],
+    queryFn: fetchInvidiousInstances,
+    enabled: rowLoaded,
+    staleTime: Infinity,
+  });
 
-      const parsedInstances = filterAndParseInstances(data);
-      const currentInstance = pickCurrentInstance(row, parsedInstances);
-
-      setAvailableInstances(parsedInstances);
-      setInstances(parsedInstances);
-      if (currentInstance?.domain !== row.currentInstance?.domain) {
-        database.updateSettings({ currentInstance });
-      }
-    },
-    [instances.length, row],
+  const instances = useMemo(
+    () =>
+      instancesQuery.data ? filterAndParseInstances(instancesQuery.data) : [],
+    [instancesQuery.data],
   );
+
+  // Pick an instance once the list and the settings row are both there.
+  // The list is fetched once per session (staleTime: Infinity), so this
+  // runs once; the row is read at that moment, not tracked afterwards.
+  const pickInstance = useEffectEvent((parsedInstances: Instance[]) => {
+    if (!row) return;
+    const currentInstance = pickCurrentInstance(row, parsedInstances);
+    setAvailableInstances(parsedInstances);
+    if (currentInstance?.domain !== row.currentInstance?.domain) {
+      database.updateSettings({ currentInstance });
+    }
+  });
+  useEffect(() => {
+    if (instances.length > 0 && rowLoaded) pickInstance(instances);
+  }, [instances, rowLoaded]);
 
   // api.invidious.io itself is down: the last used instance (if any) keeps
   // working; with none at all, nothing can load, so say what to do.
-  const handleError = useCallback(() => {
+  const handleInstancesError = useEffectEvent(() => {
     if (row && !row.currentInstance) {
       notifications.show({
         id: "instances-unavailable",
@@ -62,13 +72,10 @@ export const SettingsProvider: FC<PropsWithChildren> = ({ children }) => {
         message: t("instance.list.error.message"),
       });
     }
-  }, [row, t]);
-
-  useQuery("instances", () => fetchInvidiousInstances(), {
-    onSuccess: handleSuccess,
-    onError: handleError,
-    enabled: row !== undefined && instances.length === 0,
   });
+  useEffect(() => {
+    if (instancesQuery.isError) handleInstancesError();
+  }, [instancesQuery.isError]);
 
   // Switching instance (by hand in Settings, or by failover) retries
   // whatever failed on the previous one — query keys don't include the
@@ -82,7 +89,7 @@ export const SettingsProvider: FC<PropsWithChildren> = ({ children }) => {
     if (!hadInstance) return;
 
     queryClient.refetchQueries({
-      active: true,
+      type: "active",
       predicate: (query) => query.state.status === "error",
     });
   }, [currentDomain]);

@@ -132,7 +132,7 @@ const VideosTab = memo(() => {
 
   const { items, error, isFetching, isLoadingMore, sentinelRef } =
     useInfiniteList<CardVideo, string>({
-      queryKey: `channels-${authorId}-videos`,
+      queryKey: ["channel", authorId, "videos"],
       fetchPage: async (cursor) => {
         const { data, continuation } = await getChannelVideos(
           authorId as string,
@@ -161,7 +161,7 @@ const PlaylistsTab = memo(() => {
 
   const { items, error, isFetching, isLoadingMore, sentinelRef } =
     useInfiniteList<CardPlaylist, string>({
-      queryKey: `channels-${authorId}-playlists`,
+      queryKey: ["channel", authorId, "playlists"],
       fetchPage: async (cursor) => {
         const { data, continuation } = await getChannelPlaylists(
           authorId as string,

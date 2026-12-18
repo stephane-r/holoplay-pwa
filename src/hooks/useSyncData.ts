@@ -1,7 +1,7 @@
-import { useId, useState } from "react";
+import { useMutation } from "@tanstack/react-query";
+import { useState } from "react";
 import useDigitInput from "react-digit-input";
 import { useTranslation } from "react-i18next";
-import { useQuery } from "react-query";
 
 import { database } from "../services/database";
 import {
@@ -25,13 +25,6 @@ const syncData = async (code: string): Promise<LibraryPayload> => {
 // resolves to — split out of ModalSyncData.tsx so that component only
 // renders the digit-input form.
 export const useSyncData = (onClose: () => void) => {
-  // ModalSyncData is mounted twice at once — once behind the desktop navbar
-  // trigger (ButtonSyncData), once behind the mobile header trigger
-  // (SyncActionIcon, merely CSS-hidden above that breakpoint, not unmounted)
-  // — so a shared "sync" query key would let one instance's resolved fetch
-  // fire the other's onSuccess too (same react-query cache entry), running
-  // importData twice for a single submission.
-  const queryKey = useId();
   const [value, onChange] = useState("");
   const { t } = useTranslation();
   const digits = useDigitInput({
@@ -40,55 +33,32 @@ export const useSyncData = (onClose: () => void) => {
     value,
     onChange,
   });
-  const [enabled, setEnabled] = useState(false);
 
-  const importData = async (library: LibraryPayload) => {
-    await database.importLibrary(library);
-
-    notifySuccess({
-      title: t("modal.sync.notification.success.title"),
-      message: t("modal.sync.notification.success.message"),
-    });
-
-    onClose();
-  };
-
-  const notifySyncError = () => {
-    notifyError({
-      title: t("modal.sync.notification.error.title"),
-      message: t("modal.sync.notification.error.message"),
-    });
-  };
-
-  const { isLoading } = useQuery(
-    [queryKey, "sync"],
-    async () => syncData(value),
-    {
-      enabled,
-      // Always re-run with the current `value`: this query key never
-      // changes even though the code being looked up does, so the global
-      // default staleTime would otherwise let a resubmission return a
-      // cached result for a different code.
-      staleTime: 0,
-      onSuccess: async (data) => {
-        setEnabled(false);
-        try {
-          await importData(data);
-        } catch {
-          notifySyncError();
-        }
-      },
-      retry: false,
-      onError: () => {
-        notifySyncError();
-        setEnabled(false);
-      },
+  // A mutation, not a query: each submission is its own lookup + import,
+  // and the modal is mounted twice (desktop navbar and mobile header) without
+  // the two sharing any cache entry.
+  const { mutate, isPending } = useMutation({
+    mutationFn: async (code: string) => {
+      await database.importLibrary(await syncData(code));
     },
-  );
+    onSuccess: () => {
+      notifySuccess({
+        title: t("modal.sync.notification.success.title"),
+        message: t("modal.sync.notification.success.message"),
+      });
+      onClose();
+    },
+    onError: () => {
+      notifyError({
+        title: t("modal.sync.notification.error.title"),
+        message: t("modal.sync.notification.error.message"),
+      });
+    },
+  });
 
   const handleSubmit = () => {
-    setEnabled(true);
+    mutate(value);
   };
 
-  return { digits, isLoading, handleSubmit };
+  return { digits, isLoading: isPending, handleSubmit };
 };

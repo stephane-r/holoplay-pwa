@@ -1,7 +1,7 @@
 import { Alert, Box, Button, Text } from "@mantine/core";
-import { memo, useState } from "react";
+import { useMutation } from "@tanstack/react-query";
+import { memo } from "react";
 import { useTranslation } from "react-i18next";
-import { useQuery } from "react-query";
 
 import { database } from "../services/database";
 import { notifyError, notifySuccess } from "../utils/notify";
@@ -19,7 +19,7 @@ export const SaveData = memo(() => {
   );
 });
 
-const saveData = async () => {
+const saveData = async (): Promise<{ code: string }> => {
   const request = await fetch(`${process.env.REACT_APP_API_URL}/api/save`, {
     method: "POST",
     headers: {
@@ -37,36 +37,22 @@ const ButtonSaveData = memo(() => {
   const { t } = useTranslation("translation", {
     keyPrefix: "settings.data.save",
   });
-  const [code, setCode] = useState<string | null>(null);
-  const [enabled, setEnabled] = useState(false);
-
-  const { isLoading } = useQuery("save-data", async () => saveData(), {
-    enabled,
-    // This is really a one-off "upload and get a backup code" action behind
-    // a static query key — always re-run it, don't let the global default
-    // staleTime return a cached code from a previous click.
-    staleTime: 0,
-    onSuccess: (data) => {
-      setCode(data.code);
+  const { mutate, data, isPending } = useMutation({
+    mutationFn: saveData,
+    onSuccess: () => {
       notifySuccess({
         title: t("notification.title"),
         message: t("notification.message"),
       });
-      setEnabled(false);
     },
-    retry: false,
     onError: () => {
       notifyError({
         title: t("notification.error.title"),
         message: t("notification.error.message"),
       });
-      setEnabled(false);
     },
   });
-
-  const handleClick = () => {
-    setEnabled(true);
-  };
+  const code = data?.code;
 
   return (
     <>
@@ -77,7 +63,7 @@ const ButtonSaveData = memo(() => {
           </Text>
         </Alert>
       ) : null}
-      <Button loading={isLoading} mt="md" onClick={handleClick}>
+      <Button loading={isPending} mt="md" onClick={() => mutate()}>
         {t("button.save")}
       </Button>
     </>

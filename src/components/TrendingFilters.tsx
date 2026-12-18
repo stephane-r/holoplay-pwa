@@ -6,9 +6,8 @@ import {
   useSetTrendingFiltersValues,
   useTrendingFiltersValues,
 } from "../providers/TrendingFilters";
+import type { TrendingFilterType } from "../types/interfaces/Trending";
 import { countriesCode } from "../utils/countriesCode";
-
-export type TrendingFilterType = "music" | "gaming" | "news" | "movies";
 
 export const TrendingFilters = memo(() => {
   const { t } = useTranslation();
@@ -20,7 +19,7 @@ export const TrendingFilters = memo(() => {
       <Select
         value={trendingFiltersValues.type}
         onChange={(value) =>
-          setTrendingFiltersValues?.({
+          setTrendingFiltersValues({
             ...trendingFiltersValues,
             type: value as TrendingFilterType,
           })
@@ -34,17 +33,11 @@ export const TrendingFilters = memo(() => {
       />
       <Select
         searchable
-        value={
-          trendingFiltersValues.region
-            ? // The API stores region codes lowercased; `countriesCode`
-              // (the Select's `data`) uses uppercase ISO 3166 codes.
-              trendingFiltersValues.region.toUpperCase()
-            : null
-        }
+        value={trendingFiltersValues.region}
         onChange={(value) =>
-          setTrendingFiltersValues?.({
+          setTrendingFiltersValues({
             ...trendingFiltersValues,
-            region: value as string,
+            region: value,
           })
         }
         data={countriesCode}

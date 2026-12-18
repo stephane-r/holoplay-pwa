@@ -1,5 +1,5 @@
+import { useQuery } from "@tanstack/react-query";
 import { useLiveQuery } from "dexie-react-hooks";
-import { useQuery } from "react-query";
 
 import { database } from "../services/database";
 import { getPlaylist } from "../services/playlist";
@@ -26,11 +26,12 @@ export const useGetPlaylist = (playlistId: string | number): PlaylistState => {
 
   // Keyed by id, so going from one remote playlist to another (e.g. browser
   // back/forward) shows the right one instead of the first one loaded.
-  const remote = useQuery(
-    ["playlist", playlistId],
-    () => getPlaylist(String(playlistId)),
-    { enabled: !isLocal, retry: false },
-  );
+  const remote = useQuery({
+    queryKey: ["playlist", playlistId],
+    queryFn: () => getPlaylist(String(playlistId)),
+    enabled: !isLocal,
+    retry: false,
+  });
 
   if (isLocal) {
     if (localPlaylist === undefined)
@@ -45,7 +46,7 @@ export const useGetPlaylist = (playlistId: string | number): PlaylistState => {
     return {
       status: "error",
       playlist: null,
-      error: (remote.error as Error).message,
+      error: remote.error.message,
     };
   }
   if (!remote.data) return { status: "loading", playlist: null };

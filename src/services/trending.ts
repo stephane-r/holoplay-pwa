@@ -1,7 +1,7 @@
 import qs from "qs";
 
-import type { TrendingFilters } from "../providers/TrendingFilters";
 import type { CardVideo } from "../types/interfaces/Card";
+import type { TrendingFilters } from "../types/interfaces/Trending";
 import { invidiousFetchArray } from "./invidious";
 
 export const getTrendings = (params: TrendingFilters) =>

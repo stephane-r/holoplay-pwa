@@ -3,10 +3,10 @@ import "@mantine/core/styles.css";
 import "@mantine/core/styles/global.css";
 import { Notifications } from "@mantine/notifications";
 import "@mantine/notifications/styles.css";
+import { QueryClientProvider } from "@tanstack/react-query";
 import i18n from "i18next";
 import { type FC, type PropsWithChildren, Suspense } from "react";
 import { I18nextProvider } from "react-i18next";
-import { QueryClientProvider } from "react-query";
 import { Outlet } from "react-router-dom";
 
 import { DrawerPlayerContainer } from "../containers/DrawerPlayer";
