@@ -1,8 +1,12 @@
 import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 
-// How far above the bottom of the screen the collapsed mini bar sits: the
-// mobile nav bar is 60px tall and overlaps the bar's 10px bottom padding.
-const COLLAPSED_BOTTOM_OFFSET = 50;
+// The collapsed mini bar sits right on top of the mobile nav bar, which
+// covers its 10px bottom padding (behind the nav's rounded top corners).
+const NAV_OVERLAP = 10;
+// Set on the mobile nav bar, so the collapsed sheet can be placed on it.
+export const MOBILE_NAV_ATTRIBUTE = "data-mobile-nav";
+// Used only if the nav bar can't be found.
+const FALLBACK_NAV_HEIGHT = 60;
 // Movement (px) before deciding whether a touch is a drag or a scroll/tap.
 const DECISION_SLOP = 6;
 // Release speed (px/ms) above which the sheet follows the flick direction
@@ -140,8 +144,18 @@ export const useBottomSheet = ({ onSettle }: UseBottomSheetOptions) => {
     const miniBar = miniBarRef.current;
     if (!sheet || !miniBar) return;
 
-    const collapsedY =
-      sheet.clientHeight - COLLAPSED_BOTTOM_OFFSET - miniBar.offsetHeight;
+    // Placed from the nav bar's actual position, not the viewport's bottom:
+    // the nav sits at the bottom of a 100vh layout, which on mobile browsers
+    // isn't the visible viewport's bottom while their toolbar is showing —
+    // a fixed offset from the viewport left the two overlapping or apart.
+    // Its own slide-away transform (by `--p`) is taken back out.
+    const nav = document.querySelector<HTMLElement>(
+      `[${MOBILE_NAV_ATTRIBUTE}]`,
+    );
+    const navTop = nav
+      ? nav.getBoundingClientRect().top - progressRef.current * nav.offsetHeight
+      : sheet.clientHeight - FALLBACK_NAV_HEIGHT;
+    const collapsedY = navTop + NAV_OVERLAP - miniBar.offsetHeight;
     collapsedYRef.current = collapsedY;
     sheet.style.setProperty("--collapsed-y", `${collapsedY}px`);
     sheet.style.setProperty("--mini-h", `${miniBar.offsetHeight}px`);
