@@ -36,6 +36,7 @@ import { userAgent } from "../utils/userAgent";
 import "./App.css";
 import { AppUpdate } from "./AppUpdate";
 import { Main } from "./Main";
+import { NoInstanceAlert } from "./NoInstanceAlert";
 import { Scripts } from "./Script";
 
 export const App = () => {
@@ -61,6 +62,7 @@ export const App = () => {
                                 <AppContent>
                                   <HeaderDesktopContainer />
                                   <Main>
+                                    <NoInstanceAlert />
                                     <Box pos="relative" mih={200}>
                                       <Suspense
                                         fallback={<LoadingOverlay visible />}

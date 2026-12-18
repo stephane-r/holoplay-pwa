@@ -1,9 +1,9 @@
-import { Badge, Checkbox, Flex, Switch, Table } from "@mantine/core";
+import { Badge, Checkbox, Flex, Switch, Table, Text } from "@mantine/core";
 import { memo } from "react";
 import { useTranslation } from "react-i18next";
 
-import { database } from "../services/database";
 import { useSettings } from "../providers/Settings";
+import { database } from "../services/database";
 import type { Instance } from "../types/interfaces/Instance";
 import { ModalAddCustomInstance } from "./ModalAddCustomInstance";
 import { ModalDeleteCustomInstance } from "./ModalDeleteCustomInstance";
@@ -36,6 +36,15 @@ export const SelectInvidiousInstance = memo(() => {
         </Table.Tr>
       </Table.Thead>
       <Table.Tbody>
+        {!hasCustomInstances && settings.instances.length === 0 ? (
+          <Table.Tr>
+            <Table.Td colSpan={4}>
+              <Text size="sm" c="dimmed" py="sm">
+                {t("invidious.empty")}
+              </Text>
+            </Table.Td>
+          </Table.Tr>
+        ) : null}
         {hasCustomInstances
           ? settings.customInstances.map((instance) => (
               <TableRow key={instance.domain} instance={instance} custom />

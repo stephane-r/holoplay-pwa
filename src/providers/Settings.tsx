@@ -1,4 +1,3 @@
-import { notifications } from "@mantine/notifications";
 import { useQuery } from "@tanstack/react-query";
 import { useLiveQuery } from "dexie-react-hooks";
 import {
@@ -11,7 +10,6 @@ import {
   useMemo,
   useRef,
 } from "react";
-import { useTranslation } from "react-i18next";
 
 import { queryClient } from "../queryClient";
 import { database } from "../services/database";
@@ -25,11 +23,13 @@ import type { Instance } from "../types/interfaces/Instance";
 import type { RemoteDevice, Settings } from "../types/interfaces/Settings";
 import { stringValueIsEmpty } from "../utils/stringValueIsEmpty";
 
-const SettingsContext = createContext<null | { settings: Settings }>(null);
+const SettingsContext = createContext<null | {
+  settings: Settings;
+  noInstance: boolean;
+}>(null);
 
 export const SettingsProvider: FC<PropsWithChildren> = ({ children }) => {
   const row = useLiveQuery(() => database.getSettings());
-  const { t } = useTranslation();
 
   const rowLoaded = row !== undefined;
   const instancesQuery = useQuery({
@@ -60,33 +60,26 @@ export const SettingsProvider: FC<PropsWithChildren> = ({ children }) => {
     if (instances.length > 0 && rowLoaded) pickInstance(instances);
   }, [instances, rowLoaded]);
 
-  // api.invidious.io itself is down: the last used instance (if any) keeps
-  // working; with none at all, nothing can load, so say what to do.
-  const handleInstancesError = useEffectEvent(() => {
-    if (row && !row.currentInstance) {
-      notifications.show({
-        id: "instances-unavailable",
-        color: "red",
-        autoClose: false,
-        title: t("instance.list.error.title"),
-        message: t("instance.list.error.message"),
-      });
-    }
-  });
-  useEffect(() => {
-    if (instancesQuery.isError) handleInstancesError();
-  }, [instancesQuery.isError]);
+  // Nothing can load: no instance in use, and none to pick from (the public
+  // list failed to load, or none of its instances is usable). The user has
+  // to add one in the settings — with a list to pick from, pickInstance
+  // sets one right away, so this doesn't flash on a first boot.
+  const noInstance =
+    rowLoaded &&
+    !row?.currentInstance &&
+    (instancesQuery.isError ||
+      (instancesQuery.isSuccess && instances.length === 0));
 
-  // Switching instance (by hand in Settings, or by failover) retries
-  // whatever failed on the previous one — query keys don't include the
-  // instance, so failed lists otherwise stayed failed until a reload.
+  // Switching instance (by hand in Settings, or by failover) — or getting
+  // a first one, once the user has added an instance — retries whatever
+  // failed before: query keys don't include the instance, so failed lists
+  // otherwise stayed failed until a reload.
   const currentDomain = row?.currentInstance?.domain;
   const previousDomain = useRef(currentDomain);
   useEffect(() => {
     if (previousDomain.current === currentDomain) return;
-    const hadInstance = previousDomain.current !== undefined;
     previousDomain.current = currentDomain;
-    if (!hadInstance) return;
+    if (!currentDomain) return;
 
     queryClient.refetchQueries({
       type: "active",
@@ -114,7 +107,10 @@ export const SettingsProvider: FC<PropsWithChildren> = ({ children }) => {
     [row, exportFileName, instances],
   );
 
-  const value = useMemo(() => (settings ? { settings } : null), [settings]);
+  const value = useMemo(
+    () => (settings ? { settings, noInstance } : null),
+    [settings, noInstance],
+  );
 
   if (!value) {
     return null;
@@ -129,5 +125,7 @@ export const SettingsProvider: FC<PropsWithChildren> = ({ children }) => {
 
 export const useSettings = () =>
   useContext(SettingsContext)?.settings as Settings;
+export const useNoInstance = () =>
+  useContext(SettingsContext)?.noInstance ?? false;
 export const useRemoteDevices = () =>
   useContext(SettingsContext)?.settings.devices as RemoteDevice[];

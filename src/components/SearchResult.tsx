@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 
 import { useInfiniteList } from "../hooks/useInfiniteList";
 import { useSearchValues } from "../providers/Search";
+import { NoInstanceError } from "../services/invidious";
 import { search } from "../services/search";
 import type { Card } from "../types/interfaces/Card";
 import { CardList } from "./CardList";
@@ -37,9 +38,14 @@ export const SearchResult = memo(() => {
     );
   }
 
+  // NoInstanceAlert, above every page, already says it and what to do.
+  if (error instanceof NoInstanceError) {
+    return null;
+  }
+
   if (cards.length === 0 && error) {
     return (
-      <Alert title="Error" color="red" radius="md">
+      <Alert title={t("error")} color="red" radius="md">
         {error.message}
       </Alert>
     );

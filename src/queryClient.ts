@@ -1,5 +1,7 @@
 import { QueryClient } from "@tanstack/react-query";
 
+import { NoInstanceError } from "./services/invidious";
+
 const FIVE_MINUTES = 5 * 60 * 1000;
 
 export const queryClient = new QueryClient({
@@ -16,7 +18,7 @@ export const queryClient = new QueryClient({
 });
 
 // Retrying won't make an invalid channel/video id valid, so fail fast. The
-// exception is "No current instance": on a fresh boot SettingsProvider may
-// still be picking an instance when the first request goes out.
+// exception is a missing instance: on a fresh boot SettingsProvider may
+// still be picking one when the first request goes out.
 export const retryWhileNoInstance = (failureCount: number, error: Error) =>
-  error.message === "No current instance" && failureCount < 5;
+  error instanceof NoInstanceError && failureCount < 5;

@@ -27,13 +27,21 @@ export const isInstanceFailure = (error: unknown) => {
   return error.status >= 500 || error.status === 403 || error.status === 429;
 };
 
+// No instance to send the request to. Retried for a moment (see
+// retryWhileNoInstance): on first boot, the instance list may not be fetched
+// yet. Its message is shown as-is by the pages listing results.
+export class NoInstanceError extends Error {
+  constructor() {
+    super(t("instance.none.title"));
+    this.name = "NoInstanceError";
+  }
+}
+
 const getCurrentInstance = async () => {
   const settings = await database.getSettings();
 
   if (!settings?.currentInstance) {
-    // Message checked by useInfiniteList's retry: on first boot, the
-    // instance list may not be fetched yet.
-    throw new Error("No current instance");
+    throw new NoInstanceError();
   }
 
   return {

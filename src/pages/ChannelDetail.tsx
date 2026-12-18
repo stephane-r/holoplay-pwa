@@ -9,6 +9,7 @@ import { PageHeader } from "../components/PageHeader";
 import { useGetChannel } from "../hooks/useGetChannel";
 import { useInfiniteList } from "../hooks/useInfiniteList";
 import { getChannelPlaylists, getChannelVideos } from "../services/channel";
+import { NoInstanceError } from "../services/invidious";
 import type { CardPlaylist, CardVideo } from "../types/interfaces/Card";
 import { formatedCardPlaylist, formatedCardVideo } from "../utils/formatData";
 
@@ -89,9 +90,14 @@ const PaginatedCardList = memo(
       );
     }
 
+    // NoInstanceAlert, above every page, already says it and what to do.
+    if (error instanceof NoInstanceError) {
+      return null;
+    }
+
     if (items.length === 0 && error) {
       return (
-        <Alert title="Error" color="red" radius="md">
+        <Alert title={t("error")} color="red" radius="md">
           {error.message}
         </Alert>
       );

@@ -21,15 +21,20 @@ import { SponsorBlockSettings } from "../components/SponsorBlockSettings";
 import { SwitchPlausibleAnalytics } from "../components/SwitchPlausibleAnalytics";
 import { SwitchVideoMode } from "../components/SwitchVideoMode";
 import { useStorage } from "../hooks/useStorage";
-import { useSettings } from "../providers/Settings";
+import { useNoInstance, useSettings } from "../providers/Settings";
 
 export const SettingsPage = memo(() => {
   const { t } = useTranslation();
+  const noInstance = useNoInstance();
 
   return (
     <div>
       <PageHeader title={t("page.settings.title")} />
-      <Accordion variant="contained">
+      {/* Without an instance, adding one is why the user is here. */}
+      <Accordion
+        variant="contained"
+        defaultValue={noInstance ? "general" : null}
+      >
         <GeneralItem />
         <PlayerItem />
         <ImportExportDataItem />

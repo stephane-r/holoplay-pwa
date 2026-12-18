@@ -26,8 +26,12 @@ vi.mock("i18next", () => ({ t: (key: string) => key }));
 const { database } = await import("./database");
 const { notifications } = await import("@mantine/notifications");
 const { setAvailableInstances } = await import("./instances");
-const { isInstanceFailure, resetInstanceHealth, withInstanceFailover } =
-  await import("./invidious");
+const {
+  isInstanceFailure,
+  NoInstanceError,
+  resetInstanceHealth,
+  withInstanceFailover,
+} = await import("./invidious");
 
 const instance = (domain: string, custom = false) =>
   ({ domain, uri: `https://${domain}`, custom }) as Instance;
@@ -82,7 +86,7 @@ describe("withInstanceFailover", () => {
     settings.current.currentInstance = null;
 
     await expect(withInstanceFailover(vi.fn())).rejects.toThrow(
-      "No current instance",
+      NoInstanceError,
     );
   });
 

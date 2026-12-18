@@ -14,13 +14,27 @@ export const RouteError = () => {
     console.error(error);
   }
 
-  return <ErrorAlert notFound={notFound} />;
+  return (
+    <ErrorAlert
+      kind={notFound ? "notfound" : isChunkLoadError(error) ? "chunk" : "page"}
+    />
+  );
 };
 
-export const NotFound = () => <ErrorAlert notFound />;
+export const NotFound = () => <ErrorAlert kind="notfound" />;
 
-const ErrorAlert = ({ notFound }: { notFound: boolean }) => {
+// The page's own code couldn't be downloaded (a release replaced the chunk,
+// or the network dropped) — nothing to do with the Invidious instance,
+// which the generic message points at. Wording differs per browser.
+const isChunkLoadError = (error: unknown) =>
+  error instanceof TypeError &&
+  /dynamically imported module|importing a module script failed/i.test(
+    error.message,
+  );
+
+const ErrorAlert = ({ kind }: { kind: "notfound" | "chunk" | "page" }) => {
   const { t } = useTranslation();
+  const notFound = kind === "notfound";
 
   return (
     <Alert
@@ -28,9 +42,7 @@ const ErrorAlert = ({ notFound }: { notFound: boolean }) => {
       icon={<IconAlertTriangle />}
       title={t(notFound ? "error.notfound.title" : "error.page.title")}
     >
-      <Text>
-        {t(notFound ? "error.notfound.message" : "error.page.message")}
-      </Text>
+      <Text>{t(`error.${kind}.message`)}</Text>
       <Flex gap="sm" mt="md">
         <Button component={Link} to="/" variant="default">
           {t("error.page.home")}
