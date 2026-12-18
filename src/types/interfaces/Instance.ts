@@ -41,8 +41,9 @@ type InstanceTypes = "https" | "onion" | "i2p";
 
 export interface Instance {
   domain: string;
-  api: boolean;
-  cors: boolean;
+  // `null` when the directory hasn't checked the instance.
+  api: boolean | null;
+  cors: boolean | null;
   flag: string;
   monitor: Monitor | null;
   region: string;

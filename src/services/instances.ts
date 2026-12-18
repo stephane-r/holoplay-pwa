@@ -16,17 +16,30 @@ export const fetchInvidiousInstances = () =>
 // reports as down are dropped, and the rest are ranked by uptime, best
 // first — previously any instance with `api: true` could be picked, so the
 // app could boot onto one that blocks every request.
+//
+// The directory reports `api`/`cors` as `null` when it hasn't checked an
+// instance (yet). Those are only kept when no checked instance is left, and
+// only if the monitor sees them up — unmonitored ones are often on overlay
+// networks (e.g. Yggdrasil) despite the https type. One of them may well
+// work, whereas an empty list leaves the app unable to load anything.
 export const filterAndParseInstances = (
   instances: InvidiousInstanceEntry[],
 ): Instance[] => {
-  return instances
-    .filter(
-      ([, instance]) =>
-        instance.api &&
-        instance.cors &&
-        instance.type === "https" &&
-        instance.monitor?.down !== true,
-    )
+  const reachable = instances.filter(
+    ([, instance]) =>
+      instance.type === "https" && instance.monitor?.down !== true,
+  );
+  const checked = reachable.filter(
+    ([, instance]) => instance.api === true && instance.cors === true,
+  );
+  const unchecked = reachable.filter(
+    ([, instance]) =>
+      instance.api === null &&
+      instance.cors === null &&
+      instance.monitor?.down === false,
+  );
+
+  return (checked.length > 0 ? checked : unchecked)
     .map(([domain, instance]) => ({
       domain,
       ...instance,

@@ -37,6 +37,31 @@ describe("filterAndParseInstances", () => {
     expect(result.map(({ domain }) => domain)).toEqual(["ok.test"]);
   });
 
+  it("ignores unchecked instances while a checked one is left", () => {
+    const result = filterAndParseInstances([
+      entry("unchecked.test", { api: null, cors: null }),
+      entry("checked.test"),
+    ]);
+
+    expect(result.map(({ domain }) => domain)).toEqual(["checked.test"]);
+  });
+
+  it("falls back to unchecked instances seen up when none is checked", () => {
+    const result = filterAndParseInstances([
+      entry("unchecked.test", { api: null, cors: null }),
+      entry("unmonitored.ygg", { api: null, cors: null, monitor: null }),
+      entry("no-api.test", { api: false, cors: false }),
+      entry("unchecked-down.test", {
+        api: null,
+        cors: null,
+        monitor: { down: true },
+      }),
+      entry("unchecked.onion", { api: null, cors: null, type: "onion" }),
+    ]);
+
+    expect(result.map(({ domain }) => domain)).toEqual(["unchecked.test"]);
+  });
+
   it("drops instances the monitor reports as down", () => {
     const result = filterAndParseInstances([
       entry("up.test"),
