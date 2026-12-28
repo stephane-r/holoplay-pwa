@@ -1,15 +1,26 @@
 import { Box, Flex, Slider, Text } from "@mantine/core";
-import { type KeyboardEvent, memo, useCallback, useRef, useState } from "react";
+import {
+  type KeyboardEvent,
+  type PointerEvent,
+  memo,
+  useCallback,
+  useRef,
+  useState,
+} from "react";
 
 import { useDevices } from "../hooks/useDevices";
 import { usePlayerTime } from "../providers/Player";
 import { audioController } from "../services/playback/audioController";
+import { displayTimeBySeconds } from "../utils/displayTimeBySeconds";
 import classes from "./PlayerProgress.module.css";
 import { SponsorBlockBar } from "./SponsorBlockBar";
 
 // In percent: fine enough for the thumb to glide under the pointer (Mantine's
 // default of 1 moves it by visible notches).
 const DRAG_STEP = 0.01;
+
+// The slider's inline padding, on each side (`size="sm"`).
+const TRACK_PADDING = 6;
 
 const KEYBOARD_SEEK_SECONDS = 5;
 
@@ -35,11 +46,25 @@ const handleKeyDownCapture = (event: KeyboardEvent) => {
 export const PlayerProgress = memo(() => {
   const playerTime = usePlayerTime();
   const { isLarge } = useDevices();
+  const { audioDuration } = playerTime;
 
   // Position being dragged to (null at rest): the thumb follows the pointer
   // instead of the playback, which only jumps on release.
   const [dragValue, setDragValue] = useState<number | null>(null);
   const dragValueRef = useRef<number | null>(null);
+
+  // Position under the mouse (null when not hovering), previewed before
+  // clicking. Touch has no hover: it only gets the bubble while dragging.
+  const [hoverValue, setHoverValue] = useState<number | null>(null);
+
+  const handlePointerMove = (event: PointerEvent<HTMLDivElement>) => {
+    if (event.pointerType === "touch") return;
+    const { left, width } = event.currentTarget.getBoundingClientRect();
+    const trackWidth = width - 2 * TRACK_PADDING;
+    if (trackWidth <= 0) return;
+    const ratio = (event.clientX - left - TRACK_PADDING) / trackWidth;
+    setHoverValue(100 * Math.min(Math.max(ratio, 0), 1));
+  };
 
   const handleChange = useCallback((percentage: number) => {
     dragValueRef.current = percentage;
@@ -65,6 +90,9 @@ export const PlayerProgress = memo(() => {
 
   const percentage = dragValue ?? playerTime.percentage ?? 0;
 
+  // Nothing to aim at until the duration is known.
+  const targetValue = audioDuration ? (dragValue ?? hoverValue) : null;
+
   return (
     <Flex align="center" gap={isLarge ? "xl" : "md"} style={{ flex: 1 }}>
       <Text size="xs" c="white">
@@ -74,9 +102,12 @@ export const PlayerProgress = memo(() => {
         className={classes.wrapper}
         __vars={{
           "--position": String(percentage / 100),
+          "--target": String((targetValue ?? 0) / 100),
         }}
         data-seeking={dragValue !== null || undefined}
         onKeyDownCapture={handleKeyDownCapture}
+        onPointerMove={handlePointerMove}
+        onPointerLeave={() => setHoverValue(null)}
       >
         <Slider
           classNames={{
@@ -94,6 +125,17 @@ export const PlayerProgress = memo(() => {
           size="sm"
         />
         <SponsorBlockBar />
+        {targetValue !== null && audioDuration ? (
+          <>
+            {dragValue === null ? <div className={classes.preview} /> : null}
+            <div className={classes.targetTime} aria-hidden>
+              {displayTimeBySeconds(
+                (targetValue * audioDuration) / 100,
+                audioDuration,
+              )}
+            </div>
+          </>
+        ) : null}
       </Box>
       <Text size="xs" c="white">
         {String(playerTime.duration ?? "00:00")}
