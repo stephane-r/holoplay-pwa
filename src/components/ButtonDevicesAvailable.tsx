@@ -4,9 +4,9 @@ import { IconDeviceDesktop } from "@tabler/icons-react";
 import { type FC, memo } from "react";
 import { useTranslation } from "react-i18next";
 
-import { useAudioElement } from "../hooks/useAudioElement";
 import { usePlayerVideo } from "../providers/Player";
 import { useRemoteDevices } from "../providers/Settings";
+import { audioController } from "../services/playback/audioController";
 import { sendToRemoteDevice } from "../services/remotePlay";
 import type { RemoteDevice } from "../types/interfaces/Settings";
 import { DeviceIcon } from "./DeviceList";
@@ -19,7 +19,6 @@ export const ButtonDevicesAvailable: FC<ButtonDevicesAvailableProps> = memo(
   ({ variant }) => {
     const remoteDevices = useRemoteDevices();
     const { video } = usePlayerVideo();
-    const audioElement = useAudioElement();
     const { t } = useTranslation();
 
     if (!remoteDevices.length) {
@@ -41,9 +40,7 @@ export const ButtonDevicesAvailable: FC<ButtonDevicesAvailableProps> = memo(
         message: t("remote.device.send.notification.message"),
       });
 
-      if (audioElement && !audioElement.paused) {
-        audioElement.pause();
-      }
+      audioController.pause();
     };
 
     return (

@@ -2,8 +2,8 @@ import { ActionIcon } from "@mantine/core";
 import { IconRepeat, IconRepeatOnce } from "@tabler/icons-react";
 import { type FC, memo } from "react";
 
-import { useAudioElement } from "../hooks/useAudioElement";
-import { usePlayerState, useSetPlayerState } from "../providers/Player";
+import { usePlayerState } from "../providers/Player";
+import { audioController } from "../services/playback/audioController";
 
 interface ButtonRepeatProps {
   iconSize?: number;
@@ -11,18 +11,9 @@ interface ButtonRepeatProps {
 
 export const ButtonRepeat: FC<ButtonRepeatProps> = memo(({ iconSize }) => {
   const playerState = usePlayerState();
-  const audioElement = useAudioElement();
-  const setPlayerState = useSetPlayerState();
 
   const handleClick = () => {
-    if (audioElement) {
-      audioElement.loop = !playerState.repeat;
-    }
-
-    setPlayerState((previousState) => ({
-      ...previousState,
-      repeat: !previousState.repeat,
-    }));
+    audioController.setRepeat(!playerState.repeat);
   };
 
   return (

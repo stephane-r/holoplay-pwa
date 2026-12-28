@@ -6,12 +6,11 @@ import {
   IconUser,
   IconVideo,
 } from "@tabler/icons-react";
-import { type FC, memo } from "react";
+import { memo } from "react";
 import { useTranslation } from "react-i18next";
 
-import { usePaginateData } from "../hooks/usePaginateData";
 import { useFavorite } from "../providers/Favorite";
-import type { Card, CardVideo } from "../types/interfaces/Card";
+import type { CardVideo } from "../types/interfaces/Card";
 import { CardList } from "./CardList";
 import { isLiveStream } from "./VideoCard";
 
@@ -61,53 +60,43 @@ export const FavoritePlaylist = memo(() => {
         </Tabs.Tab>
       </Tabs.List>
       <Tabs.Panel value="all" pt="xs">
-        <DataList label="Favorites list" data={data} />
+        <CardList label={t("favorite.list.all.label")} data={data} />
       </Tabs.Panel>
       <Tabs.Panel value="videos" pt="xs">
         {!videos.length ? (
           <Empty />
         ) : (
-          <DataList label="Favorites videos list" data={videos} />
+          <CardList label={t("favorite.list.videos.label")} data={videos} />
         )}
       </Tabs.Panel>
       <Tabs.Panel value="livestream" pt="xs">
         {!livestream.length ? (
           <Empty />
         ) : (
-          <DataList label="Favorites livestream list" data={livestream} />
+          <CardList
+            label={t("favorite.list.livestreams.label")}
+            data={livestream}
+          />
         )}
       </Tabs.Panel>
       <Tabs.Panel value="playlists" pt="xs">
         {!playlists.length ? (
           <Empty />
         ) : (
-          <DataList label="Favorites playlists list" data={playlists} />
+          <CardList
+            label={t("favorite.list.playlists.label")}
+            data={playlists}
+          />
         )}
       </Tabs.Panel>
       <Tabs.Panel value="channels" pt="xs">
         {!channels.length ? (
           <Empty />
         ) : (
-          <DataList label="Favorites channels list" data={channels} />
+          <CardList label={t("favorite.list.channels.label")} data={channels} />
         )}
       </Tabs.Panel>
     </Tabs>
-  );
-});
-
-interface DataListProps {
-  data: Card[];
-  label?: string;
-}
-
-const DataList: FC<DataListProps> = memo(({ label, data: initialData }) => {
-  const { data, ref } = usePaginateData(initialData);
-
-  return (
-    <>
-      <CardList label={label} data={data} />
-      <button ref={ref} style={{ opacity: 0 }} />
-    </>
   );
 });
 

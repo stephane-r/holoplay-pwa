@@ -1,41 +1,141 @@
 import { Box, Flex, Slider, Text } from "@mantine/core";
-import { memo } from "react";
+import {
+  type KeyboardEvent,
+  type PointerEvent,
+  memo,
+  useCallback,
+  useRef,
+  useState,
+} from "react";
 
-import { useAudioElement } from "../hooks/useAudioElement";
-import { useChapterLoop } from "../hooks/useChapterLoop";
-import { useDevices } from "../hooks/useDevices";
-import { useSponsorBlock } from "../hooks/useSponsorBlock";
 import { usePlayerTime } from "../providers/Player";
+import { audioController } from "../services/playback/audioController";
+import { displayTimeBySeconds } from "../utils/displayTimeBySeconds";
+import classes from "./PlayerProgress.module.css";
 import { SponsorBlockBar } from "./SponsorBlockBar";
 
+// In percent: fine enough for the thumb to glide under the pointer (Mantine's
+// default of 1 moves it by visible notches).
+const DRAG_STEP = 0.01;
+
+// The slider's inline padding, on each side (`size="sm"`).
+const TRACK_PADDING = 6;
+
+const KEYBOARD_SEEK_SECONDS = 5;
+
+const KEYBOARD_DIRECTIONS: Record<string, number> = {
+  ArrowLeft: -1,
+  ArrowDown: -1,
+  ArrowRight: 1,
+  ArrowUp: 1,
+};
+
+// Mantine's arrow keys move by one step, far too little here: handled in the
+// capture phase, before the slider sees them.
+const handleKeyDownCapture = (event: KeyboardEvent) => {
+  const direction = KEYBOARD_DIRECTIONS[event.key];
+  if (!direction) return;
+  event.preventDefault();
+  event.stopPropagation();
+  audioController.seek(
+    audioController.getPosition() + direction * KEYBOARD_SEEK_SECONDS,
+  );
+};
+
 export const PlayerProgress = memo(() => {
-  const audioElement = useAudioElement();
   const playerTime = usePlayerTime();
-  const { isLarge } = useDevices();
+  const { audioDuration } = playerTime;
 
-  useSponsorBlock();
-  useChapterLoop();
+  // Position being dragged to (null at rest): the thumb follows the pointer
+  // instead of the playback, which only jumps on release.
+  const [dragValue, setDragValue] = useState<number | null>(null);
+  const dragValueRef = useRef<number | null>(null);
 
-  const handleChangeEnd = (currentTime: number) => {
-    if (!audioElement) return;
-    audioElement.currentTime = (currentTime * audioElement.duration) / 100;
+  // Position under the mouse (null when not hovering), previewed before
+  // clicking. Touch has no hover: it only gets the bubble while dragging.
+  const [hoverValue, setHoverValue] = useState<number | null>(null);
+
+  const handlePointerMove = (event: PointerEvent<HTMLDivElement>) => {
+    if (event.pointerType === "touch") return;
+    const { left, width } = event.currentTarget.getBoundingClientRect();
+    const trackWidth = width - 2 * TRACK_PADDING;
+    if (trackWidth <= 0) return;
+    const ratio = (event.clientX - left - TRACK_PADDING) / trackWidth;
+    setHoverValue(100 * Math.min(Math.max(ratio, 0), 1));
   };
 
+  const handleChange = useCallback((percentage: number) => {
+    dragValueRef.current = percentage;
+    setDragValue(percentage);
+  }, []);
+
+  // SponsorBlock skips and chapter loops run in AudioController, whatever
+  // player layout is mounted (they used to live here, so they only worked
+  // while some layout happened to render this bar).
+  //
+  // Mantine reports moves from an animation frame, so on a very short click
+  // the end can come before the change. Waiting for the next frame ensures
+  // the clicked position is known, and that no late change leaves the thumb
+  // stuck.
+  const handleChangeEnd = useCallback(() => {
+    requestAnimationFrame(() => {
+      const target = dragValueRef.current;
+      dragValueRef.current = null;
+      if (target !== null) audioController.seekToPercentage(target);
+      setDragValue(null);
+    });
+  }, []);
+
+  const percentage = dragValue ?? playerTime.percentage ?? 0;
+
+  // Nothing to aim at until the duration is known.
+  const targetValue = audioDuration ? (dragValue ?? hoverValue) : null;
+
   return (
-    <Flex align="center" gap={isLarge ? "xl" : "md"} style={{ flex: 1 }}>
-      <Text size="xs" c="white">
+    <Flex align="center" gap="md" style={{ flex: 1 }}>
+      <Text size="sm" c="white" className={classes.time}>
         {String(playerTime.formatedCurrentTime ?? "00:00")}
       </Text>
-      <Box pos="relative" style={{ flex: 1 }}>
+      <Box
+        className={classes.wrapper}
+        __vars={{
+          "--position": String(percentage / 100),
+          "--target": String((targetValue ?? 0) / 100),
+        }}
+        data-seeking={dragValue !== null || undefined}
+        onKeyDownCapture={handleKeyDownCapture}
+        onPointerMove={handlePointerMove}
+        onPointerLeave={() => setHoverValue(null)}
+      >
         <Slider
+          classNames={{
+            root: classes.root,
+            trackContainer: classes.trackContainer,
+            track: classes.track,
+            bar: classes.bar,
+            thumb: classes.thumb,
+          }}
           label={null}
-          value={playerTime.percentage as number}
+          value={percentage}
+          onChange={handleChange}
           onChangeEnd={handleChangeEnd}
-          size="xs"
+          step={DRAG_STEP}
+          size="sm"
         />
         <SponsorBlockBar />
+        {targetValue !== null && audioDuration ? (
+          <>
+            {dragValue === null ? <div className={classes.preview} /> : null}
+            <div className={classes.targetTime} aria-hidden>
+              {displayTimeBySeconds(
+                (targetValue * audioDuration) / 100,
+                audioDuration,
+              )}
+            </div>
+          </>
+        ) : null}
       </Box>
-      <Text size="xs" c="white">
+      <Text size="sm" c="white" className={classes.time}>
         {String(playerTime.duration ?? "00:00")}
       </Text>
     </Flex>

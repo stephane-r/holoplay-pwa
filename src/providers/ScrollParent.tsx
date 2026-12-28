@@ -8,7 +8,7 @@ const SetScrollParentContext = createContext<(node: HTMLElement | null) => void>
 // `.App-Content` (not the window) is the element that actually scrolls in
 // this layout — `body` has `overflow: hidden` and `.App-Content` carries
 // `overflow-y: auto` (see App.css). Anything that virtualizes a list driven
-// by scroll position (e.g. VirtuosoGrid) needs a reference to that real
+// by scroll position (e.g. Virtuoso) needs a reference to that real
 // scroll container instead of assuming window scroll.
 export const ScrollParentProvider: FC<PropsWithChildren> = ({ children }) => {
   const [scrollParent, setScrollParent] = useState<HTMLElement | null>(null);

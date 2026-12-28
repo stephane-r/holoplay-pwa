@@ -10,7 +10,7 @@ import {
   Space,
   Text,
 } from "@mantine/core";
-import { useDocumentTitle, useMediaQuery } from "@mantine/hooks";
+import { useMediaQuery } from "@mantine/hooks";
 import {
   IconDotsVertical,
   IconPlaylist,
@@ -19,7 +19,6 @@ import {
 import { memo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { useAudioElement } from "../hooks/useAudioElement";
 import { useDevices } from "../hooks/useDevices";
 import { useStableNavigate } from "../providers/Navigate";
 import {
@@ -27,6 +26,7 @@ import {
   usePlayerUrl,
   usePlayerVideo,
 } from "../providers/Player";
+import { audioController } from "../services/playback/audioController";
 import { usePlaybackService } from "../services/playback/usePlaybackService";
 import { ButtonDevicesAvailable } from "./ButtonDevicesAvailable";
 import { ButtonDownload } from "./ButtonDownload";
@@ -39,8 +39,8 @@ import classes from "./Player.module.css";
 import { PlayerActions } from "./PlayerActions";
 import { PlayerBackground } from "./PlayerBackground";
 import {
-  PlayerDrawerViewToggle,
   type PlayerDrawerView,
+  PlayerDrawerViewToggle,
 } from "./PlayerDrawerViewToggle";
 import { PlayerLoadingOverlay } from "./PlayerLoadingOverlay";
 import { PlayerProgress } from "./PlayerProgress";
@@ -109,8 +109,6 @@ const VideoInformations = memo(() => {
   const { video, thumbnailUrl } = usePlayerVideo();
   const navigate = useStableNavigate();
 
-  useDocumentTitle(video?.title as string);
-
   if (!video) return null;
 
   return (
@@ -152,11 +150,9 @@ const VideoInformations = memo(() => {
 
 export const ButtonVolume = memo(() => {
   const playerState = usePlayerState();
-  const audioElement = useAudioElement();
 
   const handleChangeEnd = (volume: number) => {
-    if (!audioElement) return;
-    audioElement.volume = volume / 100;
+    audioController.setVolume(volume / 100);
   };
 
   return (

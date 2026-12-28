@@ -4,7 +4,6 @@ import { memo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { database } from "../services/database";
-import { useSettings } from "../providers/Settings";
 import type { CustomInstance } from "../types/interfaces/Instance";
 import { ButtonDeleteCustomInstance } from "./ButtonDeleteustomInstance";
 import { Modal } from "./Modal";
@@ -15,13 +14,13 @@ export const ModalDeleteCustomInstance = memo(
     const { t } = useTranslation("translation", {
       keyPrefix: "modal.instance.delete",
     });
-    const settings = useSettings();
 
     const handleDeletePlaylist = async () => {
-      const customInstances = settings.customInstances.filter(
-        (customInstance) => customInstance.domain !== instance.domain,
-      );
-      await database.updateSettings({ customInstances });
+      await database.updateSettingsWith(({ customInstances }) => ({
+        customInstances: (customInstances ?? []).filter(
+          (customInstance) => customInstance.domain !== instance.domain,
+        ),
+      }));
 
       notifications.show({
         title: t("notification.title"),

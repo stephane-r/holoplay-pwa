@@ -5,6 +5,7 @@ import {
 } from "react-router-dom";
 
 import { App } from "./App";
+import { NotFound, RootError, RouteError } from "./RouteError";
 
 // Each page is its own chunk, fetched only when its route is visited,
 // instead of every page's code (and its dependencies) living in the one
@@ -52,50 +53,62 @@ const router = createBrowserRouter(
     {
       path: "/",
       element: <App />,
+      errorElement: <RootError />,
       children: [
         {
-          element: <DashboardPage />,
-          index: true,
-        },
-        {
-          path: "search",
-          element: <SearchPage />,
-        },
-        {
-          path: "trending",
-          element: <TrendingPage />,
-        },
-        {
-          path: "most-popular",
-          element: <PopularPage />,
-        },
-        {
-          path: "favorites",
-          element: <FavoritesPage />,
-        },
-        {
-          path: "playlists",
-          element: <PlaylistsPage />,
-        },
-        {
-          path: "settings",
-          element: <SettingsPage />,
-        },
-        {
-          path: "about",
-          element: <AboutPage />,
-        },
-        {
-          path: "history",
-          element: <HistoryPage />,
-        },
-        {
-          path: "playlists/:playlistId",
-          element: <PlaylistDetailPage />,
-        },
-        {
-          path: "channels/:authorId",
-          element: <ChannelDetailPage />,
+          // Pathless layout route: errors thrown by any page render
+          // RouteError inside App's <Outlet />, keeping the app shell.
+          errorElement: <RouteError />,
+          children: [
+            {
+              element: <DashboardPage />,
+              index: true,
+            },
+            {
+              path: "search",
+              element: <SearchPage />,
+            },
+            {
+              path: "trending",
+              element: <TrendingPage />,
+            },
+            {
+              path: "most-popular",
+              element: <PopularPage />,
+            },
+            {
+              path: "favorites",
+              element: <FavoritesPage />,
+            },
+            {
+              path: "playlists",
+              element: <PlaylistsPage />,
+            },
+            {
+              path: "settings",
+              element: <SettingsPage />,
+            },
+            {
+              path: "about",
+              element: <AboutPage />,
+            },
+            {
+              path: "history",
+              element: <HistoryPage />,
+            },
+            {
+              path: "playlists/:playlistId",
+              element: <PlaylistDetailPage />,
+            },
+            {
+              path: "channels/:authorId",
+              element: <ChannelDetailPage />,
+            },
+            {
+              path: "*",
+              element: <NotFound />,
+            },
+          ],
         },
       ],
     },

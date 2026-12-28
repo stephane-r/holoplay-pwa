@@ -1,13 +1,14 @@
 import { Box, Text } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import { format } from "date-fns";
+import { useLiveQuery } from "dexie-react-hooks";
 import { memo, useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useLiveQuery } from "dexie-react-hooks";
 
-import { database } from "../services/database";
 import { useSettings } from "../providers/Settings";
+import { database } from "../services/database";
 import { generateAndDownloadFile } from "../utils/generateAndDownloadFile";
+import { FAVORITES_TITLE } from "../utils/libraryPayload";
 import { ModalExportFilename } from "./ModalExportFilename";
 import { TransferList } from "./TransferList";
 
@@ -17,23 +18,23 @@ export const ExportData = memo(() => {
     keyPrefix: "settings.data.export",
   });
   const [exportData, setExportData] = useState<string[]>([]);
-  const allPlaylists = useLiveQuery(() => database.getAllPlaylists(), []) ?? [];
+  const playlists = useLiveQuery(() => database.getPlaylists(), []);
   const userData = useMemo(
-    () => allPlaylists.map((p) => p.title),
-    [allPlaylists],
+    () => [FAVORITES_TITLE, ...(playlists ?? []).map((p) => p.title)],
+    [playlists],
   );
 
   const handleDownloadFile = useCallback(
-    (fileName: string) => {
+    async (fileName: string) => {
       setOpened(false);
-      const playlists = allPlaylists.filter((p) => exportData.includes(p.title));
+      const playlists = await database.exportLibrary(exportData);
       generateAndDownloadFile({ playlists }, fileName);
       notifications.show({
         title: t("notification.title"),
         message: t("notification.message"),
       });
     },
-    [allPlaylists, exportData, t],
+    [exportData, t],
   );
 
   const handleSubmit = useCallback((importData: string[]) => {

@@ -5,17 +5,12 @@ import { YouTubeVideo } from "@videojs/react/media/youtube-video";
 import { VideoPlayer, VideoSkin } from "@videojs/react/video";
 import "@videojs/react/video/skin.css";
 import type { YouTubeAdapter } from "@videojs/youtube-video";
-import { memo, useCallback, useMemo, useRef } from "react";
+import { memo, useEffect, useMemo, useRef } from "react";
 
-import { useAudioElement } from "../hooks/useAudioElement";
-import { usePlayVideo } from "../hooks/usePlayVideo";
-import {
-  usePlayerState,
-  usePlayerTime,
-  usePlayerVideo,
-} from "../providers/Player";
+import { usePlayerState, usePlayerVideo } from "../providers/Player";
 import { useSetPlayerMode } from "../providers/PlayerMode";
 import { useSetVideoIframeVisibility } from "../providers/VideoIframeVisibility";
+import { playbackService } from "../services/playback";
 import { usePlaybackService } from "../services/playback/usePlaybackService";
 import { ModalVideoIframeInformation } from "./ModalVideoIframeInformation";
 import classes from "./VideoIframe.module.css";
@@ -23,7 +18,7 @@ import classes from "./VideoIframe.module.css";
 export const VideoIframe = memo(() => {
   const { video } = usePlayerVideo();
   const playerState = usePlayerState();
-  const playerTime = usePlayerTime();
+  const { embedStartTime } = usePlaybackService();
 
   if (!video) {
     return null;
@@ -37,7 +32,7 @@ export const VideoIframe = memo(() => {
       <Video
         loop={playerState.repeat}
         video={video}
-        startTime={playerTime.currentTime as number}
+        startTime={embedStartTime}
       />
     </Box>
   );
@@ -54,38 +49,22 @@ const Video = ({
   video: PlayingVideo;
   startTime: number;
 }) => {
-  const audioElement = useAudioElement();
-  const { nextVideoId } = usePlaybackService();
-  const { handlePlay: play } = usePlayVideo();
-  const setPlayerMode = useSetPlayerMode();
   const mediaRef = useRef<YouTubeAdapter>(null);
 
-  // Imperatively syncing a native <audio> element's playback position is the
-  // standard way to control it — it's a DOM escape hatch, not React-tracked
-  // state.
-  // eslint-disable-next-line react-hooks/immutability
-  const onSeeked = useCallback(() => {
-    if (audioElement && mediaRef.current) {
-      // eslint-disable-next-line react-hooks/immutability
-      audioElement.currentTime = Math.round(mediaRef.current.currentTime);
-    }
-  }, [audioElement]);
+  // Lets PlaybackService resume the audio where the video is when leaving
+  // video mode (only seeks used to be synced, so normal playback in the
+  // embed was lost).
+  useEffect(() => {
+    playbackService.registerEmbedPosition(
+      () => mediaRef.current?.currentTime ?? null,
+    );
+    return () => playbackService.registerEmbedPosition(null);
+  }, []);
 
-  const onEnded = useCallback(() => {
-    if (!audioElement) return;
-    if (!audioElement.loop && nextVideoId) {
-      setPlayerMode("audio");
-      play(nextVideoId);
-    }
-  }, [play, audioElement, setPlayerMode, nextVideoId]);
-
-  // Captured once per video, not re-derived on every playback tick: `startTime`
-  // (sourced from the audio element's continuously-updating currentTime) is
-  // only meant to resume position when a video starts, not to be tracked live.
-  // Omitting it from the deps intentionally "freezes" whatever value was in
-  // scope the moment `video.videoId` last changed — recomputing this object on
-  // every tick was causing the YouTube embed to re-derive its source and
-  // reload roughly 10x/second during playback.
+  // `startTime` is where the audio was when switching to video for the
+  // same track, and 0 for any other track (it used to carry the previous
+  // track's position over). Captured once per video: recomputing the
+  // source makes the embed reload.
   const source = useMemo(
     () => ({
       src: video.videoId,
@@ -103,8 +82,7 @@ const Video = ({
           autoplay
           loop={loop}
           source={source}
-          onSeeked={onSeeked}
-          onEnded={onEnded}
+          onEnded={playbackService.handleEmbedEnded}
         />
       </VideoSkin>
     </VideoPlayer>
@@ -113,18 +91,13 @@ const Video = ({
 
 const ButtonClose = memo(() => {
   const setPlayerMode = useSetPlayerMode();
-  const audioElement = useAudioElement();
-
-  const handleClick = () => {
-    setPlayerMode("audio");
-    audioElement?.play();
-  };
 
   return (
     <CloseButton
       size="md"
       className={`${classes.buttonClose} ${classes.button}`}
-      onClick={handleClick}
+      // Resumes the audio at the embed's position.
+      onClick={() => setPlayerMode("audio")}
       title="Close"
     />
   );

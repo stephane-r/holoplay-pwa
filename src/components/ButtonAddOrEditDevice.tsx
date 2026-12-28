@@ -12,7 +12,6 @@ import { type FC, memo, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { database } from "../services/database";
-import { useSettings } from "../providers/Settings";
 import type {
   RemoteDevice,
   RemoteDeviceType,
@@ -54,9 +53,6 @@ export const ButtonAddOrEditDevice: FC<ButtonAddOrEditDeviceProps> = memo(
         name: (value) => !value.length,
       },
     });
-    const settings = useSettings();
-
-    const devices = useMemo(() => settings.devices, [settings.devices]);
     const isNewDevice = useMemo(() => !initialValues, [initialValues]);
 
     const handleSubmit = (formData: FormData) => {
@@ -67,19 +63,18 @@ export const ButtonAddOrEditDevice: FC<ButtonAddOrEditDeviceProps> = memo(
     };
 
     const handleEdit = async (formData: FormData) => {
-      const device = {
-        ...formData,
-        updatedAt: new Date().toISOString(),
-      } as RemoteDevice;
-
-      const updatedDevices = devices.map((d) => {
-        if (d.id === initialValues?.id) {
-          return device;
-        }
-        return d;
-      });
-
-      await database.updateSettings({ devices: updatedDevices });
+      await database.updateSettingsWith(({ devices }) => ({
+        devices: (devices ?? []).map((d) =>
+          d.id === initialValues?.id
+            ? // Keep createdAt (the form doesn't carry it).
+              ({
+                ...d,
+                ...formData,
+                updatedAt: new Date().toISOString(),
+              } as RemoteDevice)
+            : d,
+        ),
+      }));
 
       notifySuccess({
         message: t("modal.device.edit.notification.message"),
@@ -94,9 +89,13 @@ export const ButtonAddOrEditDevice: FC<ButtonAddOrEditDeviceProps> = memo(
         createdAt: new Date().toISOString(),
       } as RemoteDevice;
 
-      await database.updateSettings({
-        devices: [device, ...(settings.devices ?? [])],
-      });
+      await database.updateSettingsWith(({ devices }) => ({
+        devices: [
+          device,
+          // Adding a device again replaces it instead of duplicating it.
+          ...(devices ?? []).filter((d) => d.id !== device.id),
+        ],
+      }));
 
       notifySuccess({
         message: t("modal.device.add.notification.message"),

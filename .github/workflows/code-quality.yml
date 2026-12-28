@@ -16,6 +16,7 @@ jobs:
       - run: npm i
       - run: npm run lint
       - run: npm run ts:check
+      - run: npm test
       - run: npm run build
 
       - name: Cache build folder

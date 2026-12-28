@@ -15,21 +15,21 @@ export interface RemotePlaylistIdentity {
 
 export type PlaylistIdentity = LocalPlaylistIdentity | RemotePlaylistIdentity;
 
-// A playlist saved locally (Dexie) always has `ID`, its autoincrement
-// primary key; one fetched from a remote Invidious instance always has
-// `playlistId` instead — exactly one is ever set. This is the one place
-// that decides which, instead of every call site re-deriving it with its
-// own `Boolean(playlist.ID)` / `!playlist.playlistId` / `?? ` check (which
-// had already drifted into 3 different-looking but equivalent checks
-// across PlaylistCard, PlaylistCardMenu and ModalAddToPlaylist).
+// A playlist created locally only has `ID`, its Dexie autoincrement key.
+// A playlist from an Invidious instance has `playlistId` — and keeps it once
+// saved to the library, where Dexie gives it an `ID` too. So `playlistId`
+// decides first: checking `ID` first made every saved remote playlist look
+// local (edit menu, stale snapshot instead of the live playlist).
+// This is the one place that decides, instead of every call site
+// re-deriving it with its own check.
 export const getPlaylistIdentity = (
   playlist: PlaylistLike,
 ): PlaylistIdentity | null => {
-  if (playlist.ID !== undefined) {
-    return { origin: "local", id: playlist.ID };
-  }
   if (playlist.playlistId !== undefined) {
     return { origin: "remote", id: playlist.playlistId };
+  }
+  if (playlist.ID !== undefined) {
+    return { origin: "local", id: playlist.ID };
   }
   return null;
 };

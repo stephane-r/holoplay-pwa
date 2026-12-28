@@ -1,3 +1,4 @@
+import { t } from "i18next";
 import { useState } from "react";
 
 import { database } from "../services/database";
@@ -16,18 +17,21 @@ export const usePlayPlaylist = () => {
 
     try {
       const data = isLocalPlaylistId(playlistId)
-        ? await database.getPlaylist(playlistId as number)
+        ? await database.getPlaylist(Number(playlistId))
         : await getRemotePlaylist(playlistId as string);
       if (!data) {
         throw new Error("Playlist not found");
       }
       const [firstVideo] = data.videos as Video[];
+      if (!firstVideo) {
+        throw new Error("Playlist is empty");
+      }
 
       play(firstVideo.videoId, data.videos as Video[]);
     } catch {
       notifyError({
-        title: "Error",
-        message: "An error occurred while trying to play the playlist",
+        title: t("error"),
+        message: t("playlist.play.error"),
       });
     } finally {
       setLoading(false);

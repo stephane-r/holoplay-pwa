@@ -20,7 +20,7 @@ export interface VideoThumbnail {
   url: string;
 }
 
-export interface AdaptiveFormat {
+interface AdaptiveFormat {
   audioChannels: number;
   audioQuality: string;
   audioSampleRate: number;
@@ -38,11 +38,26 @@ export interface AdaptiveFormat {
   url: string;
 }
 
+// Muxed (audio + video) progressive streams.
+interface FormatStream {
+  itag: string;
+  type: string;
+  container: string;
+  quality: string;
+  url: string;
+}
+
 export interface Video {
   videoId: string;
   title: string;
   type: VideoTypes;
   adaptiveFormats: AdaptiveFormat[];
+  formatStreams?: FormatStream[];
+  // DASH manifest; may still list working streams when the formats above
+  // come back empty (see services/video.ts).
+  dashUrl?: string;
+  // Live streams only.
+  hlsUrl?: string;
   videoThumbnails: VideoThumbnail[];
   thumbnail: string;
   recommendedVideos: Video[];

@@ -10,14 +10,13 @@ import {
   Title,
   UnstyledButton,
 } from "@mantine/core";
-import { useDocumentTitle } from "@mantine/hooks";
 import { memo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useStableNavigate } from "../providers/Navigate";
 import { usePlayerUrl, usePlayerVideo } from "../providers/Player";
 import { usePlaybackService } from "../services/playback/usePlaybackService";
-import type { Video, VideoThumbnail } from "../types/interfaces/Video";
+import type { Video } from "../types/interfaces/Video";
 import { formatedCardVideo } from "../utils/formatData";
 import { ButtonDevicesAvailable } from "./ButtonDevicesAvailable";
 import { ButtonDownload } from "./ButtonDownload";
@@ -70,48 +69,54 @@ export const DrawerPlayer = memo(() => {
   );
 });
 
-export const DrawerPlayerVideo = memo(() => {
-  const { video } = usePlayerVideo() as { video: Video };
+interface DrawerPlayerVideoProps {
+  // The mobile player renders the artwork itself, to animate it between
+  // the mini bar and the full player (see MobilePlayer.tsx).
+  hideThumbnail?: boolean;
+}
 
-  return (
-    <>
-      <Flex justify="center" align="center" direction="column">
-        <VideoInformations />
-        <Space h="md" />
-        <ButtonDevicesAvailable variant="text" />
-        <Space h="md" />
-        <Flex gap="md">
-          <ButtonDownload iconSize={16} />
-          <ButtonShare iconSize={16} />
-          <ButtonPlayerModeVideo render="button" iconSize={16} />
-          <ButtonVolume />
-        </Flex>
-        <Space h="xl" />
-        <Flex className={classes.progressContainer}>
-          <PlayerProgress />
-        </Flex>
-        <Space h="xl" />
-        <Flex align="center" gap="xl">
-          <ButtonRepeat iconSize={16} />
-          <PlayerActions />
-          <ButtonFavorite
-            card={formatedCardVideo(video)}
-            variant="transparent"
-          />
-        </Flex>
-      </Flex>
-    </>
-  );
-});
+export const DrawerPlayerVideo = memo(
+  ({ hideThumbnail = false }: DrawerPlayerVideoProps) => {
+    const { video } = usePlayerVideo() as { video: Video };
 
-const VideoInformations = memo(() => {
-  const { video } = usePlayerVideo();
+    return (
+      <>
+        <Flex justify="center" align="center" direction="column">
+          <VideoInformations hideThumbnail={hideThumbnail} />
+          <Space h="md" />
+          <ButtonDevicesAvailable variant="text" />
+          <Space h="md" />
+          <Flex gap="md">
+            <ButtonDownload iconSize={16} />
+            <ButtonShare iconSize={16} />
+            <ButtonPlayerModeVideo render="button" iconSize={16} />
+            <ButtonVolume />
+          </Flex>
+          <Space h="xl" />
+          <Flex className={classes.progressContainer} data-player-progress>
+            <PlayerProgress />
+          </Flex>
+          <Space h="xl" />
+          <Flex align="center" gap="xl">
+            <ButtonRepeat iconSize={16} />
+            <PlayerActions />
+            <ButtonFavorite
+              card={formatedCardVideo(video)}
+              variant="transparent"
+            />
+          </Flex>
+        </Flex>
+      </>
+    );
+  },
+);
+
+const VideoInformations = memo(({ hideThumbnail }: DrawerPlayerVideoProps) => {
+  const { video, thumbnailUrl } = usePlayerVideo();
   const [descriptionLineClamp, setDescriptionLineClamp] = useState<
     number | undefined
   >(1);
   const navigate = useStableNavigate();
-
-  useDocumentTitle(`${video?.title as string} - HoloPlay`);
 
   if (!video) {
     return null;
@@ -121,15 +126,22 @@ const VideoInformations = memo(() => {
     setDescriptionLineClamp(descriptionLineClamp ? undefined : 1);
   };
 
-  const image = video.videoThumbnails.find(
-    (thumbnail) => thumbnail.quality === "maxresdefault",
-  ) as VideoThumbnail;
+  // Not every video has a maxresdefault thumbnail (assuming it did
+  // crashed the drawer).
+  const imageUrl =
+    video.videoThumbnails?.find(
+      (thumbnail) => thumbnail.quality === "maxresdefault",
+    )?.url ?? thumbnailUrl;
 
   return (
     <Box style={{ textAlign: "center", maxWidth: 400 }}>
-      <img src={image.url} alt={video.title} className={classes.thumbnail} />
+      {hideThumbnail || !imageUrl ? null : (
+        <img src={imageUrl} alt={video.title} className={classes.thumbnail} />
+      )}
       <div>
-        <Text c="white">
+        {/* data-player-title: the mobile player animates its title from
+            the mini bar to here (see useBottomSheet). */}
+        <Text c="white" data-player-title>
           <strong>{video.title}</strong>
         </Text>
         <UnstyledButton

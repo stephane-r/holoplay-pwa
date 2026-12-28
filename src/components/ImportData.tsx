@@ -21,14 +21,13 @@ import { useTranslation } from "react-i18next";
 
 import { useImportPlaylistsFile } from "../hooks/useImportPlaylistsFile";
 import { useImportSelectedPlaylists } from "../hooks/useImportSelectedPlaylists";
-import type { Playlist } from "../types/interfaces/Playlist";
+import { type LibraryPayload, getLibraryTitles } from "../utils/libraryPayload";
 import { TransferList } from "./TransferList";
 
 export const ImportData = memo(() => {
   const theme = useMantineTheme();
   const { colorScheme } = useMantineColorScheme();
-  const { importedFileData, handleDrop, handleReject, clear } =
-    useImportPlaylistsFile();
+  const { library, handleDrop, handleReject, clear } = useImportPlaylistsFile();
   const { t } = useTranslation("translation", {
     keyPrefix: "settings.data.import",
   });
@@ -36,14 +35,20 @@ export const ImportData = memo(() => {
   return (
     <Box mt="lg">
       <AlertImportInfos />
-      {importedFileData ? (
-        <TransferListContainer data={importedFileData} onClear={clear} />
+      {library ? (
+        <TransferListContainer library={library} onClear={clear} />
       ) : (
         <Dropzone
           onDrop={handleDrop}
           onReject={handleReject}
           maxSize={10 * 1024 ** 2}
-          accept={["application/document", "application/json"]}
+          // `.json` files are reported as application/octet-stream (or with
+          // no type at all) by some Android file pickers.
+          accept={{
+            "application/json": [".json"],
+            "application/octet-stream": [".json"],
+            "text/plain": [".json"],
+          }}
         >
           <Group
             style={{
@@ -89,7 +94,7 @@ const AlertImportInfos = memo(() => {
   const { t } = useTranslation();
 
   return (
-    <Alert title="Information" mb="lg">
+    <Alert title={t("settings.data.import.alert.title")} mb="lg">
       <Flex gap="xs">
         <IconInfoCircle />
         <Text size="md">{t("settings.data.import.alert")}</Text>
@@ -99,14 +104,16 @@ const AlertImportInfos = memo(() => {
 });
 
 interface TransferListContainerProps {
-  data: Playlist[];
+  library: LibraryPayload;
   onClear(): void;
 }
 
 const TransferListContainer: FC<TransferListContainerProps> = memo(
-  ({ data: importedFileData }) => {
-    const { loading, importSelected } =
-      useImportSelectedPlaylists(importedFileData);
+  ({ library, onClear }) => {
+    const { loading, importSelected } = useImportSelectedPlaylists(
+      library,
+      onClear,
+    );
     const { t } = useTranslation("translation", {
       keyPrefix: "settings.data.import",
     });
@@ -115,7 +122,7 @@ const TransferListContainer: FC<TransferListContainerProps> = memo(
       <Box mt="lg" pos="relative">
         <LoadingOverlay visible={loading} />
         <TransferList
-          data={importedFileData.map((p) => p.title)}
+          data={getLibraryTitles(library)}
           handleSubmit={importSelected}
           buttonSubmitLabel={t("button.submit")}
           leftLabel={t("left")}

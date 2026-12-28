@@ -10,10 +10,10 @@ import { IconPlayerPause, IconPlayerPlay } from "@tabler/icons-react";
 import hexToRgba from "hex-to-rgba";
 import { type FC, memo } from "react";
 
-import { useAudioElement } from "../hooks/useAudioElement";
 import { usePlayVideo } from "../hooks/usePlayVideo";
 import { usePlayerVideo } from "../providers/Player";
 import { useSettings } from "../providers/Settings";
+import { playbackService } from "../services/playback";
 import type { Video as VideoType } from "../types/interfaces/Video";
 import { getThumbnailQuality } from "../utils/formatData";
 import { Image } from "./Image";
@@ -29,7 +29,6 @@ export const Video: FC<VideoProps> = memo(
   ({ video, withThumbnail = true, queue }) => {
     const { video: playedVideo, primaryColor } = usePlayerVideo();
     const { handlePlay, loading } = usePlayVideo(video.videoId);
-    const audioElement = useAudioElement();
     const { currentInstance } = useSettings();
 
     const imageSrc =
@@ -38,8 +37,10 @@ export const Video: FC<VideoProps> = memo(
     const isPlaying = playedVideo?.videoId === video.videoId;
 
     const handleClick = () => {
+      // Clicking the playing row toggles play/pause (it used to only ever
+      // pause).
       if (isPlaying) {
-        audioElement?.pause();
+        playbackService.togglePlayPause();
       } else {
         handlePlay(video.videoId, queue);
       }

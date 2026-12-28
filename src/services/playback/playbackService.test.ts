@@ -1,0 +1,336 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import type { Video } from "../../types/interfaces/Video";
+
+const mocks = vi.hoisted(() => ({
+  settings: { videoMode: true, sponsorBlock: true, currentInstance: null },
+  position: 0,
+}));
+
+vi.mock("./audioController", () => ({
+  audioController: {
+    hooks: {},
+    load: vi.fn(),
+    stop: vi.fn(),
+    play: vi.fn(),
+    pause: vi.fn(),
+    toggle: vi.fn(),
+    seek: vi.fn(),
+    setLoopingChapter: vi.fn(),
+    setSponsorBlockSegments: vi.fn(),
+    getPosition: vi.fn(() => mocks.position),
+  },
+}));
+vi.mock("./mediaSession", () => ({
+  setupMediaSession: vi.fn(),
+  setMediaSessionMetadata: vi.fn(),
+  setMediaSessionPlaybackState: vi.fn(),
+  setMediaSessionPosition: vi.fn(),
+  setMediaSessionTrackActions: vi.fn(),
+}));
+vi.mock("../video", () => ({
+  getVideo: vi.fn(),
+  NO_STREAM_ERROR: () => "no stream",
+}));
+vi.mock("../sponsor-block", () => ({
+  getSponsorBlockSegments: vi.fn(async () => ({ segments: [] })),
+}));
+vi.mock("../database", () => ({
+  database: {
+    getSettings: vi.fn(async () => mocks.settings),
+    getLastVideoPlayed: vi.fn(async () => undefined),
+    addToHistory: vi.fn(async () => {}),
+    updateSettings: vi.fn(async () => {}),
+  },
+}));
+vi.mock("../../utils/colorExtractor", () => ({
+  colorExtractor: {
+    extractColor: vi.fn(async () => [{ color: "#123", count: 1 }]),
+  },
+}));
+vi.mock("../../utils/notify", () => ({ notifyError: vi.fn() }));
+vi.mock("@mantine/notifications", () => ({ notifications: { show: vi.fn() } }));
+vi.mock("i18next", () => ({ t: (key: string) => key }));
+
+const { audioController } = await import("./audioController");
+const { getVideo } = await import("../video");
+const { getSponsorBlockSegments } = await import("../sponsor-block");
+const { notifyError } = await import("../../utils/notify");
+const { notifications } = await import("@mantine/notifications");
+const { PlaybackService } = await import("./index");
+
+const video = (videoId: string) =>
+  ({
+    videoId,
+    title: `Video ${videoId}`,
+    author: "Author",
+    videoThumbnails: [],
+    recommendedVideos: [],
+  }) as unknown as Video;
+
+const queue = ["a", "b", "c"].map(video);
+
+const resolveVideo = (
+  videoId: string,
+  sources = [`https://s.test/${videoId}`],
+) =>
+  vi.mocked(getVideo).mockResolvedValueOnce({ video: video(videoId), sources });
+
+// Lets pending promise chains (play() awaits several) settle.
+const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+let service: InstanceType<typeof PlaybackService>;
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  mocks.settings = {
+    videoMode: true,
+    sponsorBlock: true,
+    currentInstance: null,
+  };
+  mocks.position = 0;
+  service = new PlaybackService();
+});
+
+describe("play", () => {
+  it("loads the first source and makes the video current", async () => {
+    resolveVideo("b");
+
+    await service.play("b", queue);
+
+    expect(audioController.load).toHaveBeenCalledWith("https://s.test/b", {
+      autoplay: true,
+    });
+    expect(service.getSnapshot()).toMatchObject({
+      currentVideoId: "b",
+      previousVideoId: "a",
+      nextVideoId: "c",
+      loadingVideoId: null,
+      mode: "audio",
+    });
+  });
+
+  it("plays even when SponsorBlock fails", async () => {
+    vi.mocked(getSponsorBlockSegments).mockRejectedValueOnce(new Error("down"));
+    resolveVideo("a");
+
+    await service.play("a", queue);
+
+    expect(service.getSnapshot().currentVideoId).toBe("a");
+    expect(audioController.setSponsorBlockSegments).toHaveBeenCalledWith(null);
+  });
+
+  it("ignores a slower, older request", async () => {
+    let resolveFirst: (
+      value: Awaited<ReturnType<typeof getVideo>>,
+    ) => void = () => {};
+    vi.mocked(getVideo).mockReturnValueOnce(
+      new Promise((resolve) => {
+        resolveFirst = resolve;
+      }),
+    );
+    const first = service.play("a", queue);
+    resolveVideo("b");
+    await service.play("b", queue);
+
+    resolveFirst({ video: video("a"), sources: ["https://s.test/a"] });
+    await first;
+
+    expect(service.getSnapshot().currentVideoId).toBe("b");
+    expect(audioController.load).toHaveBeenCalledTimes(1);
+  });
+
+  it("doesn't autoplay the audio in video mode", async () => {
+    resolveVideo("a");
+    await service.play("a", queue);
+    service.setMode("video");
+
+    resolveVideo("b");
+    await service.play("b", queue);
+
+    expect(audioController.load).toHaveBeenLastCalledWith("https://s.test/b", {
+      autoplay: false,
+    });
+    expect(service.getSnapshot()).toMatchObject({
+      mode: "video",
+      embedStartTime: 0,
+    });
+  });
+});
+
+describe("YouTube fallback", () => {
+  it("plays through the embed when the API fails, with video mode on", async () => {
+    vi.mocked(getVideo).mockRejectedValueOnce(new Error("blocked"));
+
+    await service.play("b", queue);
+
+    expect(audioController.stop).toHaveBeenCalled();
+    expect(service.getSnapshot()).toMatchObject({
+      currentVideoId: "b",
+      fallback: "youtube",
+      mode: "video",
+      url: null,
+    });
+    expect(service.getSnapshot().video?.video?.title).toBe("Video b");
+    expect(notifications.show).toHaveBeenCalled();
+  });
+
+  it("shows the error when video mode is off", async () => {
+    mocks.settings.videoMode = false;
+    vi.mocked(getVideo).mockRejectedValueOnce(new Error("blocked"));
+
+    await service.play("b", queue);
+
+    expect(service.getSnapshot().fallback).toBeNull();
+    expect(notifyError).toHaveBeenCalledWith({
+      title: "error",
+      message: "blocked",
+    });
+  });
+
+  it("goes back to audio once a video plays normally again", async () => {
+    vi.mocked(getVideo).mockRejectedValueOnce(new Error("blocked"));
+    await service.play("a", queue);
+
+    resolveVideo("b");
+    await service.play("b", queue);
+
+    expect(service.getSnapshot()).toMatchObject({
+      mode: "audio",
+      fallback: null,
+    });
+    expect(audioController.load).toHaveBeenCalledWith("https://s.test/b", {
+      autoplay: true,
+    });
+  });
+});
+
+describe("source errors", () => {
+  it("tries the next source, resuming where it failed", async () => {
+    resolveVideo("a", ["https://s.test/1", "https://s.test/2"]);
+    await service.play("a", queue);
+
+    audioController.hooks.onError?.(73);
+    await flush();
+
+    expect(audioController.load).toHaveBeenLastCalledWith("https://s.test/2", {
+      autoplay: true,
+      resumeAt: 73,
+    });
+    expect(service.getSnapshot().url).toBe("https://s.test/2");
+  });
+
+  it("falls back to the embed at the same position once out of sources", async () => {
+    resolveVideo("a", ["https://s.test/1"]);
+    await service.play("a", queue);
+
+    audioController.hooks.onError?.(73);
+    await flush();
+
+    expect(service.getSnapshot()).toMatchObject({
+      fallback: "youtube",
+      mode: "video",
+      embedStartTime: 73,
+    });
+    // Keeps the real metadata, not a placeholder.
+    expect(service.getSnapshot().video?.video?.author).toBe("Author");
+  });
+
+  it("reports the error once out of sources, with video mode off", async () => {
+    mocks.settings.videoMode = false;
+    resolveVideo("a", ["https://s.test/1"]);
+    await service.play("a", queue);
+
+    audioController.hooks.onError?.(0);
+    await flush();
+
+    expect(notifyError).toHaveBeenCalledWith({
+      title: "error",
+      message: "no stream",
+    });
+  });
+});
+
+describe("navigation", () => {
+  beforeEach(async () => {
+    resolveVideo("b");
+    await service.play("b", queue);
+  });
+
+  it("plays the next track when the current one ends", async () => {
+    resolveVideo("c");
+    audioController.hooks.onEnded?.();
+    await flush();
+
+    expect(service.getSnapshot().currentVideoId).toBe("c");
+  });
+
+  it("restarts the track when more than 3s in", () => {
+    mocks.position = 10;
+
+    service.previous();
+
+    expect(audioController.seek).toHaveBeenCalledWith(0);
+    expect(getVideo).toHaveBeenCalledTimes(1);
+  });
+
+  it("goes to the previous track near the start", async () => {
+    mocks.position = 1;
+    resolveVideo("a");
+
+    service.previous();
+    await flush();
+
+    expect(service.getSnapshot().currentVideoId).toBe("a");
+  });
+});
+
+describe("modes", () => {
+  beforeEach(async () => {
+    resolveVideo("a");
+    await service.play("a", queue);
+  });
+
+  it("starts the embed where the audio was, and pauses the audio", () => {
+    mocks.position = 42.7;
+
+    service.setMode("video");
+
+    expect(audioController.pause).toHaveBeenCalled();
+    expect(service.getSnapshot()).toMatchObject({
+      mode: "video",
+      embedStartTime: 42,
+    });
+  });
+
+  it("resumes the audio where the embed was", () => {
+    service.setMode("video");
+    service.registerEmbedPosition(() => 95);
+
+    service.setMode("audio");
+
+    expect(audioController.seek).toHaveBeenCalledWith(95);
+    expect(audioController.play).toHaveBeenCalled();
+  });
+
+  it("ignores play/pause toggles while the embed plays", () => {
+    service.setMode("video");
+
+    service.togglePlayPause();
+
+    expect(audioController.toggle).not.toHaveBeenCalled();
+  });
+
+  it("goes on with the next track as audio when the embed ends", async () => {
+    service.setMode("video");
+    resolveVideo("b");
+
+    service.handleEmbedEnded();
+    await flush();
+
+    expect(service.getSnapshot()).toMatchObject({
+      currentVideoId: "b",
+      mode: "audio",
+    });
+  });
+});

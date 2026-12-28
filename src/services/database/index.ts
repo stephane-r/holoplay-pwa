@@ -1,15 +1,25 @@
-import Dexie, { type EntityTable } from "dexie";
+import Dexie, { type EntityTable, type Transaction } from "dexie";
 import { v4 as uuidv4 } from "uuid";
 
-import { getCardId } from "../../utils/card";
-import { sponsorBlockCategoriesValues } from "../../utils/sponsorBlockCategories";
-import type { Card, CardPlaylist, CardVideo } from "../../types/interfaces/Card";
+import type {
+  Card,
+  CardPlaylist,
+  CardVideo,
+} from "../../types/interfaces/Card";
 import type {
   FavoritePlaylist,
   Playlist,
 } from "../../types/interfaces/Playlist";
 import type { SearchHistory } from "../../types/interfaces/Search";
 import type { Settings } from "../../types/interfaces/Settings";
+import { getCardId } from "../../utils/card";
+import {
+  FAVORITES_TITLE,
+  type LibraryPayload,
+  getFavoriteKey,
+} from "../../utils/libraryPayload";
+import { requestPersistentStorage } from "../../utils/persistentStorage";
+import { sponsorBlockCategoriesValues } from "../../utils/sponsorBlockCategories";
 
 const SETTINGS_ID = 1;
 const HISTORY_LIMIT = 200;
@@ -21,74 +31,117 @@ type SettingsRow = Omit<Settings, "instances"> & { ID: number };
 // `videos` is retyped to `unknown[]` here (instead of `Playlist`'s own
 // `Card[] | Video[]`) because `Video.recommendedVideos: Video[]` is
 // self-referential, which makes Dexie's deep dot-path update typings
-// recurse infinitely. Runtime data is unaffected; call sites already type
-// `videos` precisely (e.g. `CardVideo[]`) in each method signature below.
+// recurse infinitely. Runtime data is unaffected; methods below type
+// `videos` precisely (`CardVideo[]`) at their boundaries.
 type PlaylistRow = Omit<Playlist, "videos"> & {
   ID: number;
   videos: unknown[];
   createdAt: string;
 };
+// One row per favorite: keyed by the card's own id (video/channel/playlist
+// id), so adding or removing one is a single atomic write instead of
+// rewriting one ever-growing array read from a possibly stale snapshot.
+interface FavoriteRow {
+  id: string;
+  card: unknown;
+  addedAt: number;
+}
 type HistoryRow = CardVideo & { ID: number; createdAt: string };
 type SearchHistoryRow = SearchHistory & { ID: number };
 
-export const removeDuplicateVideoId = (cards: Card[]): Card[] => {
+export type PlaylistTitleErrorReason = "empty" | "duplicate" | "reserved";
+
+export class PlaylistTitleError extends Error {
+  readonly reason: PlaylistTitleErrorReason;
+
+  constructor(reason: PlaylistTitleErrorReason) {
+    super(`Invalid playlist title (${reason})`);
+    this.name = "PlaylistTitleError";
+    this.reason = reason;
+  }
+}
+
+const removeDuplicateVideoId = (cards: Card[]): Card[] => {
   return cards.filter(
     (value, index, self) =>
       index === self.findIndex((t) => getCardId(t) === getCardId(value)),
   );
 };
 
-class DatabaseService extends Dexie {
+const sameTitle = (a: string, b: string) =>
+  a.trim().toLowerCase() === b.trim().toLowerCase();
+
+const defaultSettings = (): SettingsRow => ({
+  ID: SETTINGS_ID,
+  currentInstance: null,
+  defaultInstance: null,
+  customInstances: [],
+  devices: [],
+  videoMode: true,
+  deviceId: uuidv4(),
+  sponsorBlock: true,
+  sponsorBlockCategories: sponsorBlockCategoriesValues.map(
+    (category) => category.value,
+  ),
+  analytics: true,
+  exportFileName: "",
+  exportLastDate: "",
+  volume: 1,
+});
+
+// v1 stored favorites as a pseudo-playlist row titled "Favorites" holding a
+// `cards` array (newest first). Move them to the `favorites` table, keeping
+// their order, and drop that row.
+const migrateFavoritesToTable = async (tx: Transaction) => {
+  const playlists = tx.table("playlists");
+  const rows = await playlists.where("title").equals(FAVORITES_TITLE).toArray();
+  const favoritesRow = rows.find((row) => Array.isArray(row.cards));
+  if (!favoritesRow) return;
+
+  const now = Date.now();
+  const cards = removeDuplicateVideoId(favoritesRow.cards as Card[]).filter(
+    (card) => card && getCardId(card) !== undefined,
+  );
+  await tx.table("favorites").bulkPut(
+    cards.map((card, index) => ({
+      id: getFavoriteKey(card),
+      card,
+      addedAt: now - index,
+    })),
+  );
+  await playlists.delete(favoritesRow.ID);
+};
+
+export class DatabaseService extends Dexie {
   settings!: EntityTable<SettingsRow, "ID">;
   playlists!: EntityTable<PlaylistRow, "ID">;
+  favorites!: EntityTable<FavoriteRow, "id">;
   history!: EntityTable<HistoryRow, "ID">;
   searchHistory!: EntityTable<SearchHistoryRow, "ID">;
 
-  constructor() {
-    super("holoplay");
+  constructor(name = "holoplay") {
+    super(name);
     this.version(1).stores({
       settings: "ID",
       playlists: "++ID, title, playlistId",
       history: "++ID, videoId",
       searchHistory: "++ID",
     });
-    // Dexie only fires this once, the first time this database is created
-    // (a brand-new IndexedDB, never a version upgrade) — the one place a
-    // fresh install needs a seeded settings row and a Favorites playlist.
-    // Without it, `getSettings()`/`getFavoritePlaylist()` never resolve a
-    // row, and anything gated on them (the whole app, via SettingsProvider)
-    // never renders.
-    this.on("populate", () => this.populate());
-  }
+    this.version(2)
+      .stores({ favorites: "&id, addedAt" })
+      .upgrade(migrateFavoritesToTable);
 
-  private populate() {
-    this.settings.add({
-      ID: SETTINGS_ID,
-      currentInstance: null,
-      defaultInstance: null,
-      customInstances: [],
-      devices: [],
-      videoMode: true,
-      deviceId: uuidv4(),
-      sponsorBlock: true,
-      sponsorBlockCategories: sponsorBlockCategoriesValues.map(
-        (category) => category.value,
-      ),
-      analytics: true,
-      exportFileName: "",
-      exportLastDate: "",
-      volume: 1,
-    } as SettingsRow);
-
-    this.playlists.add({
-      createdAt: new Date().toISOString(),
-      type: "playlist",
-      title: "Favorites",
-      cards: [],
-      videos: [],
-      videoCount: 0,
-      playlistThumbnail: "",
-    } as unknown as PlaylistRow);
+    // A fresh database gets its settings row here; `ready` also repairs a
+    // database that somehow lacks it (e.g. created before `populate` was
+    // wired up), since SettingsProvider renders nothing without that row.
+    this.on("populate", (tx) => {
+      tx.table("settings").add(defaultSettings());
+    });
+    this.on("ready", async () => {
+      if (!(await this.settings.get(SETTINGS_ID))) {
+        await this.settings.add(defaultSettings());
+      }
+    });
   }
 
   // --- settings ---
@@ -101,119 +154,234 @@ class DatabaseService extends Dexie {
     return this.settings.update(SETTINGS_ID, changes);
   }
 
+  // Read-modify-write in one transaction, for list settings (devices,
+  // custom instances): computing the change from a React snapshot instead
+  // could overwrite a concurrent update.
+  updateSettingsWith(update: (settings: SettingsRow) => Partial<Settings>) {
+    return this.transaction("rw", this.settings, async () => {
+      const settings = await this.getSettings();
+      if (!settings) return;
+      await this.settings.update(SETTINGS_ID, update(settings));
+    });
+  }
+
+  // --- favorites ---
+
+  async getFavorites() {
+    const rows = await this.favorites.orderBy("addedAt").reverse().toArray();
+    return rows.map((row) => row.card as Card);
+  }
+
+  async addFavorite(card: Card) {
+    await this.favorites.put({
+      id: getFavoriteKey(card),
+      card,
+      addedAt: Date.now(),
+    });
+    requestPersistentStorage();
+  }
+
+  removeFavorite(card: Card) {
+    return this.favorites.delete(getFavoriteKey(card));
+  }
+
   // --- playlists ---
 
-  getFavoritePlaylist() {
-    return this.playlists.where("title").equals("Favorites").first() as
-      | Promise<(FavoritePlaylist & { ID: number }) | undefined>;
-  }
-
   getPlaylists() {
-    return this.playlists.filter((playlist) => playlist.title !== "Favorites").toArray();
-  }
-
-  getAllPlaylists() {
     return this.playlists.toArray();
   }
 
   getPlaylist(ID: number) {
-    return this.playlists.get(ID);
+    return this.playlists.get(Number(ID));
   }
 
-  createPlaylist(data: {
-    title: string;
-    videos: CardVideo[];
-    videoCount: number;
-    type: "playlist";
-  }) {
-    return this.playlists.add({
-      createdAt: new Date().toISOString(),
-      playlistThumbnail: "",
-      ...data,
+  private async assertTitleAvailable(title: string, exceptID?: number) {
+    const trimmed = title.trim();
+    if (!trimmed) throw new PlaylistTitleError("empty");
+    // Reserved: favorites travel as a playlist with this title in export
+    // files and sync backups.
+    if (sameTitle(trimmed, FAVORITES_TITLE)) {
+      throw new PlaylistTitleError("reserved");
+    }
+    const taken = await this.playlists
+      .filter(
+        (playlist) =>
+          playlist.ID !== exceptID && sameTitle(playlist.title, trimmed),
+      )
+      .count();
+    if (taken > 0) throw new PlaylistTitleError("duplicate");
+    return trimmed;
+  }
+
+  createPlaylist(title: string, videos: CardVideo[] = []) {
+    return this.transaction("rw", this.playlists, async () => {
+      const playlist = {
+        type: "playlist" as const,
+        title: await this.assertTitleAvailable(title),
+        videos,
+        videoCount: videos.length,
+        playlistThumbnail: "",
+        createdAt: new Date().toISOString(),
+      };
+      const ID = await this.playlists.add(playlist as PlaylistRow);
+      requestPersistentStorage();
+      return ID;
     });
   }
 
-  async importPlaylist(playlist: Partial<Playlist> & { title: string }) {
-    // Drop the source device's own `ID`: reusing it would overwrite
-    // whatever local playlist already happens to have that auto-increment
-    // key instead of creating a new row.
-    const rest = { ...playlist };
-    delete rest.ID;
-
-    // A playlist with the same name already exists locally (synced from
-    // another device, or just coincidentally named the same) — merge videos
-    // into it instead of creating a duplicate playlist.
-    const existing = await this.playlists
-      .where("title")
-      .equals(playlist.title)
-      .first();
-
-    if (existing) {
-      const videos = removeDuplicateVideoId([
-        ...((rest.videos ?? []) as Card[]),
-        ...((existing.videos ?? []) as Card[]),
-      ]);
-      return this.playlists.update(existing.ID, {
-        videos,
-        videoCount: videos.length,
-      } as Partial<PlaylistRow>);
-    }
-
-    return this.playlists.add({
-      createdAt: new Date().toISOString(),
-      type: "playlist",
-      ...rest,
-    } as PlaylistRow);
+  renamePlaylist(ID: number, title: string) {
+    return this.transaction("rw", this.playlists, async () => {
+      await this.playlists.update(ID, {
+        title: await this.assertTitleAvailable(title, ID),
+      });
+    });
   }
 
-  updatePlaylistTitle(ID: number, title: string) {
-    return this.playlists.update(ID, { title });
+  // Returns false when the video is already in the playlist.
+  addVideoToPlaylist(ID: number, video: CardVideo) {
+    return this.transaction("rw", this.playlists, async () => {
+      const playlist = await this.playlists.get(ID);
+      if (!playlist) throw new Error("Playlist not found");
+      const videos = playlist.videos as CardVideo[];
+      if (videos.some(({ videoId }) => videoId === video.videoId)) {
+        return false;
+      }
+      const updated = [video, ...videos];
+      await this.playlists.update(ID, {
+        videos: updated,
+        videoCount: updated.length,
+      });
+      return true;
+    });
   }
 
-  updatePlaylistVideos(title: string, videos: CardVideo[]) {
-    return this.playlists.where("title").equals(title).modify({ videos });
-  }
-
-  async addVideoToPlaylist(title: string, video: CardVideo) {
-    const playlist = await this.playlists.where("title").equals(title).first();
-    if (!playlist) return;
-    const videos = [video, ...(playlist.videos as CardVideo[])];
-    await this.playlists.update(playlist.ID, { videos, videoCount: videos.length });
-  }
-
-  async removeVideoFromPlaylist(ID: number, videoId: string) {
-    const playlist = await this.playlists.get(ID);
-    if (!playlist) return;
-    const videos = (playlist.videos as CardVideo[]).filter(
-      (video) => video.videoId !== videoId,
-    );
-    await this.playlists.update(ID, { videos });
+  removeVideoFromPlaylist(ID: number, videoId: string) {
+    return this.transaction("rw", this.playlists, async () => {
+      const playlist = await this.playlists.get(ID);
+      if (!playlist) return;
+      const videos = (playlist.videos as CardVideo[]).filter(
+        (video) => video.videoId !== videoId,
+      );
+      await this.playlists.update(ID, { videos, videoCount: videos.length });
+    });
   }
 
   deletePlaylist(ID: number) {
-    return this.playlists.delete(ID);
+    return this.transaction("rw", this.playlists, this.favorites, async () => {
+      await this.playlists.delete(ID);
+      // A favorited local playlist would otherwise point to nothing.
+      await this.favorites.delete(String(ID));
+    });
   }
 
   saveRemotePlaylist(playlist: CardPlaylist) {
-    return this.playlists.add(playlist as unknown as PlaylistRow);
+    return this.transaction("rw", this.playlists, async () => {
+      if (!playlist.playlistId) throw new Error("Not a remote playlist");
+      const saved = await this.playlists
+        .where("playlistId")
+        .equals(playlist.playlistId)
+        .count();
+      if (saved > 0) return;
+
+      // Copy without `ID`: Dexie writes the generated key back onto the
+      // object it's given, which used to turn the cached search result into
+      // a "local" playlist.
+      const rest: Partial<CardPlaylist> = { ...playlist };
+      delete rest.ID;
+      await this.playlists.add({
+        ...rest,
+        createdAt: new Date().toISOString(),
+      } as unknown as PlaylistRow);
+      requestPersistentStorage();
+    });
   }
 
   deleteRemotePlaylist(playlistId: string) {
     return this.playlists.where("playlistId").equals(playlistId).delete();
   }
 
-  async setFavoriteCards(cards: Card[]) {
-    const favorite = await this.getFavoritePlaylist();
-    if (!favorite) return;
-    await this.playlists.update(favorite.ID, { cards } as Partial<PlaylistRow>);
+  // --- import / export ---
+
+  /**
+   * Merges a validated library (see parseLibraryPayload) in one
+   * transaction: new favorites go on top, playlists are merged into the
+   * local playlist with the same title (case-insensitive) or created.
+   * Either everything is written or nothing is.
+   */
+  importLibrary({ favorites, playlists }: LibraryPayload) {
+    return this.transaction("rw", this.playlists, this.favorites, async () => {
+      const now = Date.now();
+      const existingFavorites = new Set(
+        (await this.favorites.toCollection().primaryKeys()) as string[],
+      );
+      await this.favorites.bulkAdd(
+        favorites
+          .filter((card) => !existingFavorites.has(getFavoriteKey(card)))
+          .map((card, index) => ({
+            id: getFavoriteKey(card),
+            card,
+            addedAt: now - index,
+          })),
+      );
+
+      const local = await this.playlists.toArray();
+      for (const playlist of playlists) {
+        const existing = local.find((row) =>
+          sameTitle(row.title, playlist.title),
+        );
+
+        if (existing) {
+          const known = new Set(
+            (existing.videos as CardVideo[]).map(({ videoId }) => videoId),
+          );
+          const videos = [
+            ...(existing.videos as CardVideo[]),
+            ...playlist.videos.filter(({ videoId }) => !known.has(videoId)),
+          ];
+          await this.playlists.update(existing.ID, {
+            videos,
+            videoCount: videos.length,
+          });
+          continue;
+        }
+
+        const row = {
+          type: "playlist" as const,
+          title: playlist.title,
+          ...(playlist.playlistId ? { playlistId: playlist.playlistId } : {}),
+          videos: playlist.videos,
+          videoCount: playlist.videos.length,
+          playlistThumbnail: "",
+          createdAt: new Date().toISOString(),
+        } as PlaylistRow;
+        row.ID = await this.playlists.add(row);
+        local.push(row);
+      }
+    }).then(() => requestPersistentStorage());
   }
 
-  async importVideosToFavorites(cards: Card[]) {
-    const favorite = await this.getFavoritePlaylist();
-    if (!favorite) return;
-    await this.setFavoriteCards(
-      removeDuplicateVideoId([...cards, ...(favorite.cards ?? [])]),
+  /**
+   * The library in its exchange format (favorites as a "Favorites"
+   * pseudo-playlist first, then playlists), optionally limited to the given
+   * titles.
+   */
+  async exportLibrary(titles?: string[]) {
+    const include = (title: string) => !titles || titles.includes(title);
+    const favorites: FavoritePlaylist = {
+      type: "playlist",
+      title: FAVORITES_TITLE,
+      cards: await this.getFavorites(),
+      videos: [],
+      videoCount: 0,
+      playlistThumbnail: "",
+    };
+    const playlists = (await this.getPlaylists()).filter(({ title }) =>
+      include(title),
     );
+
+    return [...(include(FAVORITES_TITLE) ? [favorites] : []), ...playlists] as (
+      Playlist | FavoritePlaylist
+    )[];
   }
 
   // --- history ---
@@ -222,8 +390,8 @@ class DatabaseService extends Dexie {
     return this.history.orderBy("ID").reverse().toArray();
   }
 
-  async getLastVideoPlayed() {
-    return (await this.getVideosHistory())[0];
+  getLastVideoPlayed() {
+    return this.history.orderBy("ID").last();
   }
 
   async addToHistory(video: CardVideo) {
@@ -249,7 +417,7 @@ class DatabaseService extends Dexie {
   }
 
   async addSearchTerm(term: string) {
-    const [lastTerm] = await this.searchHistory.orderBy("ID").reverse().limit(1).toArray();
+    const lastTerm = await this.searchHistory.orderBy("ID").last();
     if (lastTerm?.term === term) return;
 
     await this.searchHistory.add({

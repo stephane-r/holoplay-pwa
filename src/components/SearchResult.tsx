@@ -11,7 +11,6 @@ import { CardList } from "./CardList";
 export const SearchResult = memo(() => {
   const searchValues = useSearchValues();
   const { t } = useTranslation();
-  const resetKey = JSON.stringify(searchValues);
 
   const {
     items: cards,
@@ -20,13 +19,13 @@ export const SearchResult = memo(() => {
     isLoadingMore,
     sentinelRef,
   } = useInfiniteList<Card, number>({
-    queryKey: `search-${resetKey}`,
-    resetKey,
+    queryKey: ["search", searchValues],
     enabled: searchValues.q.length > 0,
     fetchPage: async (cursor) => {
       const page = cursor ?? 1;
       const items = await search({ ...searchValues, page });
-      return { items, nextCursor: page + 1 };
+      // No end-of-results marker: an empty page is the end.
+      return { items, nextCursor: items.length > 0 ? page + 1 : null };
     },
   });
 

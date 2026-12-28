@@ -25,12 +25,15 @@ export const ModalExportFilename: FC<ModalExportFilenameProps> = memo(
     );
 
     const handleSubmit = async () => {
-      if (fileName !== getDefaultExportFileName()) {
-        await database.updateSettings({
-          exportFileName: fileName,
-          exportLastDate: new Date().toISOString(),
-        });
-      }
+      // The last export date is recorded for every export (it used to be
+      // only for custom file names); the name only when the user changed
+      // it, so a saved default doesn't keep yesterday's date forever.
+      await database.updateSettings({
+        exportLastDate: new Date().toISOString(),
+        ...(fileName !== getDefaultExportFileName()
+          ? { exportFileName: fileName }
+          : {}),
+      });
 
       return onSubmit(fileName);
     };

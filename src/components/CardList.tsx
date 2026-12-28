@@ -1,7 +1,8 @@
 import { Box } from "@mantine/core";
-import { type FC, forwardRef, memo } from "react";
-import { type GridItemProps, VirtuosoGrid } from "react-virtuoso";
+import { type FC, memo } from "react";
+import { Virtuoso } from "react-virtuoso";
 
+import { useGridColumns } from "../hooks/useGridColumns";
 import { useScrollParent } from "../providers/ScrollParent";
 import { useSettings } from "../providers/Settings";
 import type { Card as CardType } from "../types/interfaces/Card";
@@ -22,6 +23,7 @@ export const CardList: FC<CardListProps> = memo(
   ({ label, data, scrollable = false }) => {
     const { currentInstance } = useSettings();
     const scrollParent = useScrollParent();
+    const columns = useGridColumns();
 
     if (!data.length) {
       return null;
@@ -74,43 +76,46 @@ export const CardList: FC<CardListProps> = memo(
       );
     }
 
-    // Only the cards within the viewport (plus a small overscan margin) are
-    // mounted — without this, screens with unbounded infinite-scroll data
-    // (search results, a channel's full video list) kept every page ever
-    // fetched mounted as real DOM/React nodes, growing without limit the
-    // longer the user scrolled.
+    // `null` only until AppContent's ref resolves, right after first mount.
+    if (!scrollParent) {
+      return null;
+    }
+
+    // Only the rows within the viewport (plus a small overscan margin) are
+    // mounted, so long lists don't keep growing the DOM.
     //
-    // `customScrollParent` (not `useWindowScroll`): this app's `body` has
-    // `overflow: hidden` and `.App-Content` is the element that actually
-    // scrolls (see App.css) — the window itself never does. With
-    // `useWindowScroll`, Virtuoso tracked `window.scrollY`, which never
-    // changes here, so it kept rendering the same near-top range of rows
-    // forever: scrolling the real container past that range showed a blank
-    // gap, which only looked "fixed" when a data refetch forced Virtuoso to
-    // recompute. `scrollParent` starts `null` until AppContent's ref fires;
-    // Virtuoso's own docs show this exact pattern (render once with no
-    // scroll parent, then re-render once the ref resolves).
+    // Rows in a `Virtuoso` list, not `VirtuosoGrid`: the grid assumes every
+    // item has the same size and applies the height of the first mounted card
+    // to the whole list. Card heights vary here (channels, playlists, videos
+    // with or without metadata), so the total height kept changing while
+    // scrolling and threw the user back up. `Virtuoso` measures each row.
+    //
+    // `customScrollParent`: `.App-Content` scrolls, never the window (see
+    // App.css).
     return (
       <div role="list" aria-label={label}>
-        <VirtuosoGrid
-          customScrollParent={scrollParent ?? undefined}
-          totalCount={data.length}
+        <Virtuoso
+          customScrollParent={scrollParent}
+          totalCount={Math.ceil(data.length / columns)}
           overscan={600}
-          listClassName={classes.gridList}
-          itemClassName={classes.gridItem}
-          components={{ Item: GridListItem }}
-          itemContent={(index) => renderCard(data[index])}
+          itemContent={(row) => (
+            <div
+              className={classes.gridRow}
+              style={{
+                gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
+              }}
+            >
+              {data
+                .slice(row * columns, (row + 1) * columns)
+                .map((card, column) => (
+                  <div key={column} role="listitem">
+                    {renderCard(card)}
+                  </div>
+                ))}
+            </div>
+          )}
         />
       </div>
     );
   },
-);
-
-// VirtuosoGrid's default item wrapper is a plain <div> with no ARIA role —
-// since the migration to virtualized rendering, that silently dropped the
-// `listitem` role each card needs to be found as part of the `role="list"`
-// container above (both by assistive tech and by the e2e suite's
-// `getByRole("listitem")` queries).
-const GridListItem = forwardRef<HTMLDivElement, GridItemProps>(
-  (props, ref) => <div ref={ref} role="listitem" {...props} />,
 );

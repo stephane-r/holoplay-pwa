@@ -10,12 +10,10 @@ import {
   useCombobox,
 } from "@mantine/core";
 import { IconChevronRight } from "@tabler/icons-react";
-import { type ChangeEvent, type FC, memo, useState } from "react";
+import { type ChangeEvent, type FC, memo, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import classes from "./TransferList.module.css";
-
-type TransferListData = [string[], string[]];
 
 interface TransferListProps {
   data: string[];
@@ -26,24 +24,34 @@ interface TransferListProps {
 }
 
 export const TransferList: FC<TransferListProps> = memo(
-  ({ data: userData, handleSubmit, buttonSubmitLabel, leftLabel, rightLabel }) => {
-    const [data, setData] = useState<TransferListData>([userData, []]);
+  ({
+    data: userData,
+    handleSubmit,
+    buttonSubmitLabel,
+    leftLabel,
+    rightLabel,
+  }) => {
+    // Only the selection is state; both columns are derived from `userData`
+    // on every render. Copying `userData` into state once on mount left the
+    // list empty whenever it arrived after the first render (the export
+    // list comes from an async IndexedDB query), and stale afterwards.
+    const [selected, setSelected] = useState<string[]>([]);
     const { t } = useTranslation();
 
+    const data = useMemo(
+      () => [
+        userData.filter((item) => !selected.includes(item)),
+        selected.filter((item) => userData.includes(item)),
+      ],
+      [userData, selected],
+    );
+
     const handleTransfer = (transferFrom: number, options: string[]) => {
-      setData((current) => {
-        const transferTo = transferFrom === 0 ? 1 : 0;
-        const transferFromData = current[transferFrom].filter(
-          (item) => !options.includes(item),
-        );
-        const transferToData = [...current[transferTo], ...options];
-
-        const result = [];
-        result[transferFrom] = transferFromData;
-        result[transferTo] = transferToData;
-
-        return result as TransferListData;
-      });
+      setSelected((current) =>
+        transferFrom === 0
+          ? [...current, ...options.filter((item) => !current.includes(item))]
+          : current.filter((item) => !options.includes(item)),
+      );
     };
 
     return (
@@ -146,6 +154,7 @@ const RenderList: FC<RenderListProps> = memo(
                   )
                   .map((item) => (
                     <RenderListItem
+                      key={item}
                       item={item}
                       activeValue={value.includes(item)}
                       onMouseOver={() => combobox.resetSelectedOption()}
@@ -175,7 +184,6 @@ const RenderListItem: FC<RenderListItemProps> = memo(
     return (
       <Combobox.Option
         value={item}
-        key={item}
         active={activeValue}
         onMouseOver={onMouseOver}
       >

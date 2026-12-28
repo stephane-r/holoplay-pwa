@@ -1,38 +1,8 @@
-import {
-  type FC,
-  type PropsWithChildren,
-  createContext,
-  useContext,
-  useMemo,
-  useState,
-} from "react";
+import { playbackService } from "../services/playback";
+import { usePlaybackService } from "../services/playback/usePlaybackService";
 
-type PlayerMode = "audio" | "video";
-
-const PlayerModeContext = createContext<PlayerMode>("audio");
-const SetPlayerModeContext = createContext<(mode: PlayerMode) => void>(
-  () => {},
-);
-
-export const PlayerModeProvider: FC<PropsWithChildren> = ({ children }) => {
-  const [mode, setMode] = useState<PlayerMode>("audio");
-
-  const value = useMemo(
-    () => ({
-      mode,
-      setMode,
-    }),
-    [mode, setMode],
-  );
-
-  return (
-    <PlayerModeContext.Provider value={value.mode}>
-      <SetPlayerModeContext.Provider value={value.setMode}>
-        {children}
-      </SetPlayerModeContext.Provider>
-    </PlayerModeContext.Provider>
-  );
-};
-
-export const usePlayerMode = () => useContext(PlayerModeContext);
-export const useSetPlayerMode = () => useContext(SetPlayerModeContext);
+// Audio vs video (YouTube embed) mode is owned by PlaybackService, which
+// also switches it for the YouTube fallback and keeps the audio element in
+// step (paused while the embed plays, resumed at the embed's position).
+export const usePlayerMode = () => usePlaybackService().mode;
+export const useSetPlayerMode = () => playbackService.setMode;

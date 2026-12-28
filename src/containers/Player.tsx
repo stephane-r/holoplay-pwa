@@ -1,13 +1,15 @@
 import { Box } from "@mantine/core";
+import { useDocumentTitle, useHotkeys } from "@mantine/hooks";
 import { Suspense, lazy, memo } from "react";
 
 import { MobilePlayer } from "../components/MobilePlayer";
 import { Player } from "../components/Player";
-import { PlayerAudio } from "../components/PlayerAudio";
 import { useIsMobile } from "../hooks/useIsMobile";
-import { usePlayerUrl } from "../providers/Player";
+import { usePlayerUrl, usePlayerVideo } from "../providers/Player";
 import { usePlayerMode } from "../providers/PlayerMode";
 import { useSettings } from "../providers/Settings";
+import { playbackService } from "../services/playback";
+import { usePlaybackService } from "../services/playback/usePlaybackService";
 
 // The @videojs player stack is only needed for users who enable video
 // mode — audio-only listening (the default) never touches it, so it
@@ -21,12 +23,19 @@ export const PlayerContainer = memo(() => {
   const playerUrl = usePlayerUrl();
   const playerMode = usePlayerMode();
   const settings = useSettings();
+  const { fallback } = usePlaybackService();
+  const { video } = usePlayerVideo();
 
-  if (!playerUrl) return null;
+  // Set in one place (both player layouts used to set it, differently).
+  useDocumentTitle(video?.title ? `${video.title} - HoloPlay` : "HoloPlay");
+  // Ignored in video mode (see togglePlayPause): it used to start the
+  // hidden audio on top of the embed.
+  useHotkeys([["space", playbackService.togglePlayPause]]);
+
+  if (!playerUrl && !fallback) return null;
 
   return (
     <Box style={{ zIndex: 4 }}>
-      <PlayerAudio />
       {settings.videoMode && playerMode === "video" ? (
         <Suspense fallback={null}>
           <VideoPlayerContainer />

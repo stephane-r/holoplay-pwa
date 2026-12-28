@@ -8,14 +8,14 @@ import {
   TextInput,
 } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
-import { type FC, memo, useMemo, useState } from "react";
+import { type FC, memo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { database } from "../services/database";
 import { usePlaylists } from "../providers/Playlist";
+import { database } from "../services/database";
 import type { CardVideo } from "../types/interfaces/Card";
-import { notifyError } from "../utils/notify";
 import { isLocalPlaylist } from "../utils/playlistIdentity";
+import { getPlaylistTitleErrorMessage } from "../utils/playlistTitleError";
 import { Form } from "./Form";
 import { Modal } from "./Modal";
 
@@ -27,70 +27,63 @@ interface ModalAddToPlaylistProps {
 
 export const ModalAddToPlaylist: FC<ModalAddToPlaylistProps> = memo(
   ({ opened, onClose, video }) => {
-    const [selectedPlaylistTitle, setSelectedPlaylistTitle] = useState<
-      string | null
-    >(null);
+    // Playlists are picked by ID: titles used to be the key, and with two
+    // playlists sharing a title the video went to the first one.
+    const [selectedPlaylistId, setSelectedPlaylistId] = useState<string | null>(
+      null,
+    );
     const [newPlaylistTitle, setNewPlaylistTitle] = useState("");
+    const [error, setError] = useState<string | null>(null);
     const playlists = usePlaylists();
-    const localPlaylist = playlists.filter(isLocalPlaylist);
+    const localPlaylists = playlists.filter(isLocalPlaylist);
     const { t } = useTranslation();
 
-    const playlistsIsEmpty = playlists.length === 0;
+    // Fresh form on every open.
+    const [wasOpened, setWasOpened] = useState(opened);
+    if (opened !== wasOpened) {
+      setWasOpened(opened);
+      if (opened) {
+        setSelectedPlaylistId(null);
+        setNewPlaylistTitle("");
+        setError(null);
+      }
+    }
+
+    const playlistsIsEmpty = localPlaylists.length === 0;
 
     const handleAddToPlaylist = async () => {
-      if (selectedPlaylistTitle) {
-        await updatePlaylist();
+      if (selectedPlaylistId) {
+        const added = await database.addVideoToPlaylist(
+          Number(selectedPlaylistId),
+          video,
+        );
+        notifications.show({
+          title: video.title,
+          message: t(
+            added
+              ? "modal.video.playlist.add"
+              : "modal.video.playlist.add.already",
+          ),
+        });
       } else {
-        await createNewPlaylist();
+        try {
+          await database.createPlaylist(newPlaylistTitle, [video]);
+        } catch (caught) {
+          const message = getPlaylistTitleErrorMessage(caught);
+          if (!message) throw caught;
+          setError(message);
+          return;
+        }
+        notifications.show({
+          title: video.title,
+          message: t("modal.video.playlist.add"),
+        });
       }
-
-      notifications.show({
-        title: video.title,
-        message: t("modal.video.playlist.add"),
-      });
 
       onClose();
     };
 
-    const updatePlaylist = async () => {
-      const selectedPlaylist = playlists.find(
-        (playlist) => playlist.title === selectedPlaylistTitle,
-      );
-
-      if (!selectedPlaylist) {
-        notifyError({
-          title: t("error"),
-          message: t("modal.video.playlist.add.error"),
-        });
-
-        throw new Error(t("modal.video.playlist.add.error") as string);
-      }
-
-      await database.addVideoToPlaylist(
-        selectedPlaylistTitle as string,
-        video,
-      );
-    };
-
-    const createNewPlaylist = () => {
-      return database.createPlaylist({
-        title: newPlaylistTitle,
-        videos: [video],
-        videoCount: 1,
-        type: "playlist",
-      });
-    };
-
-    const disabled = useMemo(() => {
-      if (
-        selectedPlaylistTitle ||
-        (!selectedPlaylistTitle && newPlaylistTitle.length > 0)
-      ) {
-        return false;
-      }
-
-      return true;
-    }, [selectedPlaylistTitle, newPlaylistTitle]);
+    const disabled = !selectedPlaylistId && newPlaylistTitle.trim() === "";
 
     return (
       <>
@@ -111,10 +104,14 @@ export const ModalAddToPlaylist: FC<ModalAddToPlaylistProps> = memo(
                   placeholder={
                     t("modal.video.playlist.your.placeholder") as string
                   }
-                  data={localPlaylist.map((p) => p.title)}
-                  onChange={setSelectedPlaylistTitle}
+                  data={localPlaylists.map((p) => ({
+                    value: String(p.ID),
+                    label: p.title,
+                  }))}
+                  value={selectedPlaylistId}
+                  onChange={setSelectedPlaylistId}
                 />
-                {!selectedPlaylistTitle ? (
+                {!selectedPlaylistId ? (
                   <>
                     <Space h={24} />
                     <Divider />
@@ -124,7 +121,7 @@ export const ModalAddToPlaylist: FC<ModalAddToPlaylistProps> = memo(
                 ) : null}
               </>
             ) : null}
-            {!selectedPlaylistTitle ? (
+            {!selectedPlaylistId ? (
               <>
                 {playlistsIsEmpty ? (
                   <Text>{t("modal.video.playlist.selected.text")}</Text>
@@ -136,7 +133,12 @@ export const ModalAddToPlaylist: FC<ModalAddToPlaylistProps> = memo(
                     t("modal.video.playlist.selected.placeholder") as string
                   }
                   label={t("modal.video.playlist.selected.label")}
-                  onChange={(event) => setNewPlaylistTitle(event.target.value)}
+                  value={newPlaylistTitle}
+                  error={error}
+                  onChange={(event) => {
+                    setNewPlaylistTitle(event.target.value);
+                    setError(null);
+                  }}
                 />
               </>
             ) : null}

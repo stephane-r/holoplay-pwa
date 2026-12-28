@@ -1,4 +1,4 @@
-import qs from "qs";
+import { useQuery } from "@tanstack/react-query";
 import {
   type FC,
   type PropsWithChildren,
@@ -8,41 +8,12 @@ import {
   useMemo,
   useState,
 } from "react";
-import { useQuery } from "react-query";
+import { useLocation } from "react-router-dom";
 
-import type { TrendingFilterType } from "../components/TrendingFilters";
+import type { TrendingFilters } from "../types/interfaces/Trending";
+import { fetchJson } from "../utils/fetchJson";
+import { buildTrendingUrl, parseTrendingParams } from "../utils/routeParams";
 import { useStableNavigate } from "./Navigate";
-
-export interface TrendingFilters {
-  type: TrendingFilterType;
-  region: string | null;
-}
-
-const initialState: TrendingFilters = {
-  type: "music",
-  region: null,
-};
-
-const TrendingFiltersValuesContext =
-  createContext<TrendingFilters>(initialState);
-const SetTrendingFiltersValuesContext = createContext<
-  ((updatedValues: TrendingFilters) => void) | null
->(null);
-
-const getInitialParams = () => {
-  const urlParams = new URLSearchParams(window.location.search);
-  return {
-    type: (urlParams.get("type") as TrendingFilterType) ?? initialState.type,
-    region: (urlParams.get("region") as string) ?? initialState.region,
-  };
-};
-
-const getCountryCode = async () => {
-  const request = await fetch(
-    `${process.env.REACT_APP_API_URL}/api/countryCode`,
-  );
-  return request.json();
-};
 
 interface GeoLocation {
   city: string;
@@ -51,52 +22,68 @@ interface GeoLocation {
   region: string;
 }
 
+const DEFAULT_TRENDING: TrendingFilters = { type: "music", region: null };
+
+const TrendingFiltersValuesContext =
+  createContext<TrendingFilters>(DEFAULT_TRENDING);
+const TrendingUrlContext = createContext(buildTrendingUrl(DEFAULT_TRENDING));
+
+const getCountryCode = () =>
+  fetchJson<GeoLocation>(`${process.env.REACT_APP_API_URL}/api/countryCode`);
+
+// Same model as SearchProvider: the URL is the state on /trending, the last
+// filters are remembered elsewhere (for the dashboard row and the nav link).
+// Without a region in the URL, the visitor's country is used.
 export const TrendingFiltersProvider: FC<PropsWithChildren> = ({
   children,
 }) => {
-  const [value, setValue] = useState<TrendingFilters>(getInitialParams());
-  const navigate = useStableNavigate();
-
-  useQuery("country-code", () => getCountryCode(), {
-    enabled: !value.region,
-    onSuccess: (data: GeoLocation) => {
-      setValue((previousState) => ({
-        ...previousState,
-        region: data.country,
-      }));
-    },
-  });
-
-  const handleSetValue = useCallback(
-    (updatedValues: TrendingFilters) => {
-      setValue(updatedValues);
-      navigate(`/trending?${qs.stringify(updatedValues)}`);
-    },
-    [navigate],
+  const { pathname, search } = useLocation();
+  const onTrendingPage = pathname === "/trending";
+  const urlFilters = useMemo(
+    () => (onTrendingPage ? parseTrendingParams(search) : null),
+    [onTrendingPage, search],
   );
 
-  const params = useMemo(
-    () => ({
-      value,
-      setValue: handleSetValue,
-    }),
-    [value, handleSetValue],
+  const [lastFilters, setLastFilters] = useState<TrendingFilters>(
+    () => urlFilters ?? DEFAULT_TRENDING,
+  );
+  if (urlFilters && urlFilters !== lastFilters) {
+    setLastFilters(urlFilters);
+  }
+  const filters = urlFilters ?? lastFilters;
+
+  const { data: geoLocation } = useQuery({
+    queryKey: ["country-code"],
+    queryFn: getCountryCode,
+    enabled: !filters.region,
+    staleTime: Infinity,
+    retry: false,
+  });
+  const fallbackRegion = geoLocation?.country?.toUpperCase() ?? null;
+
+  const value = useMemo(
+    () => ({ ...filters, region: filters.region ?? fallbackRegion }),
+    [filters, fallbackRegion],
   );
 
   return (
-    <TrendingFiltersValuesContext.Provider value={params.value}>
-      <SetTrendingFiltersValuesContext.Provider value={params.setValue}>
+    <TrendingFiltersValuesContext.Provider value={value}>
+      <TrendingUrlContext.Provider value={buildTrendingUrl(filters)}>
         {children}
-      </SetTrendingFiltersValuesContext.Provider>
+      </TrendingUrlContext.Provider>
     </TrendingFiltersValuesContext.Provider>
   );
 };
 
 export const useTrendingFiltersValues = () =>
   useContext(TrendingFiltersValuesContext);
-export const useSetTrendingFiltersValues = () =>
-  useContext(SetTrendingFiltersValuesContext);
-export const useTrendingUrl = () => {
-  const params = useTrendingFiltersValues();
-  return `/trending?${qs.stringify(params)}`;
+
+export const useSetTrendingFiltersValues = () => {
+  const navigate = useStableNavigate();
+  return useCallback(
+    (values: TrendingFilters) => navigate(buildTrendingUrl(values)),
+    [navigate],
+  );
 };
+
+export const useTrendingUrl = () => useContext(TrendingUrlContext);

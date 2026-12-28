@@ -2,56 +2,55 @@ import { Box, Divider, Space } from "@mantine/core";
 import { type FC, memo } from "react";
 import { useTranslation } from "react-i18next";
 
-import { getNavigationItemsForSurface } from "../config/navigationItems";
-import { useTrendingUrl } from "../providers/TrendingFilters";
+import type { NavigationItem } from "../config/navigationItems";
 import classes from "./MobileNavigation.module.css";
 import { MobileNavbarLink } from "./NavbarLink";
 
 interface MobileNavigationProps {
+  // The items that didn't fit in the bottom bar (see
+  // getMobileNavigationItems), so this varies with screen width.
+  items: NavigationItem[];
+  urlOverrides: Partial<Record<string, string>>;
   onClose: () => void;
 }
 
-const DRAWER_ITEMS = getNavigationItemsForSurface("mobileDrawer");
-
 export const MobileNavigation: FC<MobileNavigationProps> = memo(
-  ({ onClose }) => {
+  ({ items, urlOverrides, onClose }) => {
     const { t } = useTranslation();
-    // Same reasoning as the desktop Navigation: Trending should preserve
-    // the current filters instead of resetting them.
-    const trendingUrl = useTrendingUrl();
-    const urlOverrides: Partial<Record<string, string>> = {
-      trending: trendingUrl,
-    };
+    const primaryItems = items.filter((item) => item.section === "primary");
+    const secondaryItems = items.filter((item) => item.section === "secondary");
 
     return (
       <Box className={classes.container} role="navigation">
         <Space h="xs" />
-        {DRAWER_ITEMS.filter((item) => item.section === "primary").map(
-          (item) => (
-            <MobileNavbarLink
-              key={item.id}
-              icon={item.icon}
-              label={t(item.translationKey)}
-              onClose={onClose}
-              activePath={item.activePath}
-              url={urlOverrides[item.id]}
-            />
-          ),
-        )}
-        <Space h="xs" />
-        <Divider />
-        <Space h="xs" />
-        {DRAWER_ITEMS.filter((item) => item.section === "secondary").map(
-          (item) => (
-            <MobileNavbarLink
-              key={item.id}
-              icon={item.icon}
-              label={t(item.translationKey)}
-              onClose={onClose}
-              activePath={item.activePath}
-            />
-          ),
-        )}
+        {primaryItems.map((item) => (
+          <MobileNavbarLink
+            key={item.id}
+            icon={item.icon}
+            label={t(item.translationKey)}
+            onClose={onClose}
+            activePath={item.activePath}
+            url={urlOverrides[item.id]}
+          />
+        ))}
+        {/* On wide screens every primary item may fit in the bar */}
+        {primaryItems.length > 0 ? (
+          <>
+            <Space h="xs" />
+            <Divider />
+            <Space h="xs" />
+          </>
+        ) : null}
+        {secondaryItems.map((item) => (
+          <MobileNavbarLink
+            key={item.id}
+            icon={item.icon}
+            label={t(item.translationKey)}
+            onClose={onClose}
+            activePath={item.activePath}
+            url={urlOverrides[item.id]}
+          />
+        ))}
         <Space h="xs" />
       </Box>
     );

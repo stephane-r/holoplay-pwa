@@ -1,0 +1,98 @@
+/* The track stays thin, but the area reacting to the pointer is much
+   taller. Negative margins keep that extra height out of the layout. */
+.wrapper {
+  --hit-area: rem(32px);
+  --track-height: rem(6px);
+
+  /* Matches the player's time updates (every 100ms), so that each move ends
+     as the next one starts. */
+  --move: 100ms linear;
+
+  position: relative;
+  flex: 1;
+  /* Makes 100cqw the slider's width, for the thumb below. */
+  container-type: inline-size;
+
+  @media (hover: hover) {
+    &:hover {
+      --track-height: rem(8px);
+    }
+  }
+
+  &[data-seeking] {
+    --track-height: rem(8px);
+  }
+}
+
+.wrapper .root {
+  height: var(--hit-area);
+  margin-block: calc((rem(12px) - var(--hit-area)) / 2);
+}
+
+.wrapper .trackContainer {
+  height: var(--hit-area);
+  cursor: pointer;
+}
+
+.wrapper .track {
+  height: var(--track-height);
+  transition: height 100ms ease;
+}
+
+.wrapper .bar {
+  transition: width var(--move);
+}
+
+/* Mantine places the thumb with `left`, which browsers round to whole
+   pixels: it visibly ticks along. A transform moves by fractions of a pixel.
+   The 12px are the slider's inline padding (6px on each side). */
+.wrapper .thumb {
+  left: 0;
+  transform: translate(
+    calc((100cqw - rem(12px)) * var(--position) - 50%),
+    -50%
+  );
+  transition:
+    transform var(--move),
+    box-shadow 100ms ease;
+  will-change: transform;
+}
+
+/* Hover preview: a lighter fill up to the mouse, over the empty track but
+   under the played part (z-index 1). */
+.preview {
+  position: absolute;
+  z-index: 0;
+  top: 50%;
+  left: 0;
+  width: calc((100cqw - rem(12px)) * var(--target) + rem(6px));
+  height: var(--track-height);
+  transform: translateY(-50%);
+  border-radius: rem(1000px);
+  background: var(--mantine-primary-color-filled);
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+/* Time under the mouse, or being dragged to. */
+.targetTime {
+  position: absolute;
+  z-index: 4;
+  bottom: calc(100% + rem(10px));
+  left: calc((100cqw - rem(12px)) * var(--target) + rem(6px));
+  transform: translateX(-50%);
+  padding: rem(4px) rem(6px);
+  border-radius: var(--mantine-radius-sm);
+  background: var(--mantine-color-dark-8);
+  color: var(--mantine-color-white);
+  font-size: var(--mantine-font-size-xs);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* Same-width digits: the bar doesn't shift as the time ticks. */
+.time {
+  font-variant-numeric: tabular-nums;
+}

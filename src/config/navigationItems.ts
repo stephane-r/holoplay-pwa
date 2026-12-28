@@ -1,4 +1,3 @@
-import type { ComponentType } from "react";
 import {
   IconHeart,
   IconHistory,
@@ -10,10 +9,11 @@ import {
   IconTrendingUp,
   IconUsers,
 } from "@tabler/icons-react";
+import type { ComponentType } from "react";
 
 import type { RoutePath } from "../components/NavbarLink";
 
-export type NavigationSurface = "desktop" | "mobileBar" | "mobileDrawer";
+export type NavigationSurface = "desktop" | "mobile";
 
 export interface NavigationItem {
   id: string;
@@ -25,12 +25,16 @@ export interface NavigationItem {
   // appear below it (desktop's footer, the bottom of the drawer).
   section: "primary" | "secondary";
   surfaces: NavigationSurface[];
+  // Mobile only: order in which items earn a slot in the bottom bar when
+  // there's room (lowest first) — whatever doesn't fit goes in the "More"
+  // drawer. Items without one always live in the drawer.
+  mobileBarPriority?: number;
 }
 
 // Single source of truth for every nav entry and which surface(s) it
 // appears on. Desktop shows everything in one list; mobile splits the
-// same set across the bottom bar (a handful of primary items) and the
-// "More" drawer (everything else) — before this, each surface hardcoded
+// same set across the bottom bar (as many primary items as the screen
+// width allows, by `mobileBarPriority`) and the "More" drawer (the rest) — before this, each surface hardcoded
 // its own list, so adding a route meant remembering to update up to 3
 // files, and they had already drifted (e.g. the drawer's Trending link
 // didn't preserve the current filters the way the desktop one did).
@@ -41,7 +45,8 @@ export const NAVIGATION_ITEMS: NavigationItem[] = [
     translationKey: "navigation.dashboard",
     activePath: "/",
     section: "primary",
-    surfaces: ["desktop", "mobileBar"],
+    surfaces: ["desktop", "mobile"],
+    mobileBarPriority: 1,
   },
   {
     id: "search",
@@ -49,7 +54,8 @@ export const NAVIGATION_ITEMS: NavigationItem[] = [
     translationKey: "navigation.search",
     activePath: "/search",
     section: "primary",
-    surfaces: ["desktop", "mobileBar"],
+    surfaces: ["desktop", "mobile"],
+    mobileBarPriority: 2,
   },
   {
     id: "trending",
@@ -57,7 +63,8 @@ export const NAVIGATION_ITEMS: NavigationItem[] = [
     translationKey: "navigation.trending",
     activePath: "/trending",
     section: "primary",
-    surfaces: ["desktop", "mobileDrawer"],
+    surfaces: ["desktop", "mobile"],
+    mobileBarPriority: 6,
   },
   {
     id: "most-popular",
@@ -65,7 +72,8 @@ export const NAVIGATION_ITEMS: NavigationItem[] = [
     translationKey: "navigation.most-popular",
     activePath: "/most-popular",
     section: "primary",
-    surfaces: ["desktop", "mobileDrawer"],
+    surfaces: ["desktop", "mobile"],
+    mobileBarPriority: 7,
   },
   {
     id: "favorites",
@@ -73,7 +81,8 @@ export const NAVIGATION_ITEMS: NavigationItem[] = [
     translationKey: "navigation.favorites",
     activePath: "/favorites",
     section: "primary",
-    surfaces: ["desktop", "mobileBar"],
+    surfaces: ["desktop", "mobile"],
+    mobileBarPriority: 3,
   },
   {
     id: "playlists",
@@ -81,7 +90,8 @@ export const NAVIGATION_ITEMS: NavigationItem[] = [
     translationKey: "navigation.playlists",
     activePath: "/playlists",
     section: "primary",
-    surfaces: ["desktop", "mobileBar"],
+    surfaces: ["desktop", "mobile"],
+    mobileBarPriority: 4,
   },
   {
     id: "history",
@@ -89,7 +99,8 @@ export const NAVIGATION_ITEMS: NavigationItem[] = [
     translationKey: "navigation.history",
     activePath: "/history",
     section: "primary",
-    surfaces: ["desktop", "mobileDrawer"],
+    surfaces: ["desktop", "mobile"],
+    mobileBarPriority: 5,
   },
   {
     id: "about",
@@ -97,7 +108,7 @@ export const NAVIGATION_ITEMS: NavigationItem[] = [
     translationKey: "navigation.about",
     activePath: "/about",
     section: "secondary",
-    surfaces: ["desktop", "mobileDrawer"],
+    surfaces: ["desktop", "mobile"],
   },
   {
     id: "settings",
@@ -105,9 +116,31 @@ export const NAVIGATION_ITEMS: NavigationItem[] = [
     translationKey: "navigation.settings",
     activePath: "/settings",
     section: "secondary",
-    surfaces: ["desktop", "mobileDrawer"],
+    surfaces: ["desktop", "mobile"],
   },
 ];
 
 export const getNavigationItemsForSurface = (surface: NavigationSurface) =>
   NAVIGATION_ITEMS.filter((item) => item.surfaces.includes(surface));
+
+// Splits the mobile items between the bottom bar and the "More" drawer,
+// given how many item slots the bar has room for (the "More" button's own
+// slot excluded). Both keep the canonical NAVIGATION_ITEMS order.
+export const getMobileNavigationItems = (barSlots: number) => {
+  const items = getNavigationItemsForSurface("mobile");
+  const barIds = new Set(
+    items
+      .filter((item) => item.mobileBarPriority !== undefined)
+      .sort(
+        (a, b) =>
+          (a.mobileBarPriority as number) - (b.mobileBarPriority as number),
+      )
+      .slice(0, Math.max(0, barSlots))
+      .map((item) => item.id),
+  );
+
+  return {
+    bar: items.filter((item) => barIds.has(item.id)),
+    drawer: items.filter((item) => !barIds.has(item.id)),
+  };
+};

@@ -3,8 +3,8 @@ import { memo } from "react";
 import { useTranslation } from "react-i18next";
 
 import { getNavigationItemsForSurface } from "../config/navigationItems";
-import { useSearchUrl } from "../hooks/useSearchUrl";
 import { useStableNavigate } from "../providers/Navigate";
+import { useSearchUrl } from "../providers/Search";
 import { useTrendingUrl } from "../providers/TrendingFilters";
 import { AppVersion } from "./AppVersion";
 import { ButtonSyncData } from "./ButtonSyncData";

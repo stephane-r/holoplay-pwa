@@ -1,16 +1,23 @@
 .container {
   position: absolute;
-  top: rem(2px);
-  left: 0;
-  width: 100%;
-  align-items: center;
+  /* Centred on the slider's track, whose height it follows
+     (see PlayerProgress.module.css). The inset is the slider's own inline
+     padding, so segments line up with the thumb. */
+  top: 50%;
+  inset-inline: rem(6px);
+  height: var(--track-height);
+  transform: translateY(-50%);
+  transition: height 100ms ease;
   z-index: 2;
   pointer-events: none;
   border-radius: var(--mantine-radius-sm);
 }
 
 .segment {
-  height: rem(4px);
+  position: absolute;
+  top: 0;
+  height: 100%;
+  border-radius: rem(2px);
 
   [data-mantine-color-scheme="light"] & {
     background: var(--mantine-color-orange-5);
