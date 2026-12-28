@@ -8,7 +8,6 @@ import {
   useState,
 } from "react";
 
-import { useDevices } from "../hooks/useDevices";
 import { usePlayerTime } from "../providers/Player";
 import { audioController } from "../services/playback/audioController";
 import { displayTimeBySeconds } from "../utils/displayTimeBySeconds";
@@ -45,7 +44,6 @@ const handleKeyDownCapture = (event: KeyboardEvent) => {
 
 export const PlayerProgress = memo(() => {
   const playerTime = usePlayerTime();
-  const { isLarge } = useDevices();
   const { audioDuration } = playerTime;
 
   // Position being dragged to (null at rest): the thumb follows the pointer
@@ -94,8 +92,8 @@ export const PlayerProgress = memo(() => {
   const targetValue = audioDuration ? (dragValue ?? hoverValue) : null;
 
   return (
-    <Flex align="center" gap={isLarge ? "xl" : "md"} style={{ flex: 1 }}>
-      <Text size="xs" c="white">
+    <Flex align="center" gap="md" style={{ flex: 1 }}>
+      <Text size="sm" c="white" className={classes.time}>
         {String(playerTime.formatedCurrentTime ?? "00:00")}
       </Text>
       <Box
@@ -137,7 +135,7 @@ export const PlayerProgress = memo(() => {
           </>
         ) : null}
       </Box>
-      <Text size="xs" c="white">
+      <Text size="sm" c="white" className={classes.time}>
         {String(playerTime.duration ?? "00:00")}
       </Text>
     </Flex>
