@@ -4,13 +4,23 @@
   --hit-area: rem(32px);
   --track-height: rem(6px);
 
+  /* Matches the player's time updates (every 100ms), so that each move ends
+     as the next one starts. */
+  --move: 100ms linear;
+
   position: relative;
   flex: 1;
+  /* Makes 100cqw the slider's width, for the thumb below. */
+  container-type: inline-size;
 
   @media (hover: hover) {
     &:hover {
       --track-height: rem(8px);
     }
+  }
+
+  &[data-seeking] {
+    --track-height: rem(8px);
   }
 }
 
@@ -27,4 +37,23 @@
 .wrapper .track {
   height: var(--track-height);
   transition: height 100ms ease;
+}
+
+.wrapper .bar {
+  transition: width var(--move);
+}
+
+/* Mantine places the thumb with `left`, which browsers round to whole
+   pixels: it visibly ticks along. A transform moves by fractions of a pixel.
+   The 12px are the slider's inline padding (6px on each side). */
+.wrapper .thumb {
+  left: 0;
+  transform: translate(
+    calc((100cqw - rem(12px)) * var(--position) - 50%),
+    -50%
+  );
+  transition:
+    transform var(--move),
+    box-shadow 100ms ease;
+  will-change: transform;
 }

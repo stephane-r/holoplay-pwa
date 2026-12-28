@@ -1,5 +1,5 @@
 import { Box, Flex, Slider, Text } from "@mantine/core";
-import { memo } from "react";
+import { type KeyboardEvent, memo, useCallback, useRef, useState } from "react";
 
 import { useDevices } from "../hooks/useDevices";
 import { usePlayerTime } from "../providers/Player";
@@ -7,32 +7,90 @@ import { audioController } from "../services/playback/audioController";
 import classes from "./PlayerProgress.module.css";
 import { SponsorBlockBar } from "./SponsorBlockBar";
 
+// In percent: fine enough for the thumb to glide under the pointer (Mantine's
+// default of 1 moves it by visible notches).
+const DRAG_STEP = 0.01;
+
+const KEYBOARD_SEEK_SECONDS = 5;
+
+const KEYBOARD_DIRECTIONS: Record<string, number> = {
+  ArrowLeft: -1,
+  ArrowDown: -1,
+  ArrowRight: 1,
+  ArrowUp: 1,
+};
+
+// Mantine's arrow keys move by one step, far too little here: handled in the
+// capture phase, before the slider sees them.
+const handleKeyDownCapture = (event: KeyboardEvent) => {
+  const direction = KEYBOARD_DIRECTIONS[event.key];
+  if (!direction) return;
+  event.preventDefault();
+  event.stopPropagation();
+  audioController.seek(
+    audioController.getPosition() + direction * KEYBOARD_SEEK_SECONDS,
+  );
+};
+
 export const PlayerProgress = memo(() => {
   const playerTime = usePlayerTime();
   const { isLarge } = useDevices();
 
+  // Position being dragged to (null at rest): the thumb follows the pointer
+  // instead of the playback, which only jumps on release.
+  const [dragValue, setDragValue] = useState<number | null>(null);
+  const dragValueRef = useRef<number | null>(null);
+
+  const handleChange = useCallback((percentage: number) => {
+    dragValueRef.current = percentage;
+    setDragValue(percentage);
+  }, []);
+
   // SponsorBlock skips and chapter loops run in AudioController, whatever
   // player layout is mounted (they used to live here, so they only worked
   // while some layout happened to render this bar).
-  const handleChangeEnd = (percentage: number) => {
-    audioController.seekToPercentage(percentage);
-  };
+  //
+  // Mantine reports moves from an animation frame, so on a very short click
+  // the end can come before the change. Waiting for the next frame ensures
+  // the clicked position is known, and that no late change leaves the thumb
+  // stuck.
+  const handleChangeEnd = useCallback(() => {
+    requestAnimationFrame(() => {
+      const target = dragValueRef.current;
+      dragValueRef.current = null;
+      if (target !== null) audioController.seekToPercentage(target);
+      setDragValue(null);
+    });
+  }, []);
+
+  const percentage = dragValue ?? playerTime.percentage ?? 0;
 
   return (
     <Flex align="center" gap={isLarge ? "xl" : "md"} style={{ flex: 1 }}>
       <Text size="xs" c="white">
         {String(playerTime.formatedCurrentTime ?? "00:00")}
       </Text>
-      <Box className={classes.wrapper}>
+      <Box
+        className={classes.wrapper}
+        __vars={{
+          "--position": String(percentage / 100),
+        }}
+        data-seeking={dragValue !== null || undefined}
+        onKeyDownCapture={handleKeyDownCapture}
+      >
         <Slider
           classNames={{
             root: classes.root,
             trackContainer: classes.trackContainer,
             track: classes.track,
+            bar: classes.bar,
+            thumb: classes.thumb,
           }}
           label={null}
-          value={playerTime.percentage as number}
+          value={percentage}
+          onChange={handleChange}
           onChangeEnd={handleChangeEnd}
+          step={DRAG_STEP}
           size="sm"
         />
         <SponsorBlockBar />
