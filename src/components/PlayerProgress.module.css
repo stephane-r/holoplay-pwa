@@ -1,0 +1,30 @@
+/* The track stays thin, but the area reacting to the pointer is much
+   taller. Negative margins keep that extra height out of the layout. */
+.wrapper {
+  --hit-area: rem(32px);
+  --track-height: rem(6px);
+
+  position: relative;
+  flex: 1;
+
+  @media (hover: hover) {
+    &:hover {
+      --track-height: rem(8px);
+    }
+  }
+}
+
+.wrapper .root {
+  height: var(--hit-area);
+  margin-block: calc((rem(12px) - var(--hit-area)) / 2);
+}
+
+.wrapper .trackContainer {
+  height: var(--hit-area);
+  cursor: pointer;
+}
+
+.wrapper .track {
+  height: var(--track-height);
+  transition: height 100ms ease;
+}
