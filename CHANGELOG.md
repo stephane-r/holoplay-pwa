@@ -10,6 +10,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v1.13.7] - 2026-12-28
+### :sparkles: New Features
+- [`df13362`](https://github.com/stephane-r/holoplay-pwa/commit/df133624e8c9b22728c276e610b3ed6edd8709b7) - native-like mobile player, dynamic nav bar and playback fallbacks *(PR [#115](https://github.com/stephane-r/holoplay-pwa/pull/115) by [@stephane-r](https://github.com/stephane-r))*
+- [`3395960`](https://github.com/stephane-r/holoplay-pwa/commit/339596008d19f1fc143fcee7bacd19711a962185) - enlarge the progress bar and its clickable area *(commit by [@stephane-r](https://github.com/stephane-r))*
+- [`19d45ac`](https://github.com/stephane-r/holoplay-pwa/commit/19d45ace5032b1814a763e8a4076ae9e229c3838) - move the progress bar thumb smoothly *(commit by [@stephane-r](https://github.com/stephane-r))*
+- [`72f2cdf`](https://github.com/stephane-r/holoplay-pwa/commit/72f2cdf112e0edc7240c653397dc463d8f321010) - preview the target position and time on the progress bar *(commit by [@stephane-r](https://github.com/stephane-r))*
+- [`e91e124`](https://github.com/stephane-r/holoplay-pwa/commit/e91e124e32e66bc9f2ab0d798d20d4989e21e140) - translate the favorites list labels *(commit by [@stephane-r](https://github.com/stephane-r))*
+
+### :bug: Bug Fixes
+- [`f4a23da`](https://github.com/stephane-r/holoplay-pwa/commit/f4a23dae319041c22f3291c177e520a47daf2561) - chapter loop not working on mobile, reset on URL refresh *(PR [#114](https://github.com/stephane-r/holoplay-pwa/pull/114) by [@stephane-r](https://github.com/stephane-r))*
+- [`7f47ac8`](https://github.com/stephane-r/holoplay-pwa/commit/7f47ac81d24edf68fa5c0a8c0798b74b32195d7a) - collapsed mobile player overlapping the nav bar *(commit by [@stephane-r](https://github.com/stephane-r))*
+- [`32ed3ee`](https://github.com/stephane-r/holoplay-pwa/commit/32ed3ee857b56116e05725d4a5b738cfeb2d1739) - collapsed mobile player overlapping the nav bar *(PR [#117](https://github.com/stephane-r/holoplay-pwa/pull/117) by [@stephane-r](https://github.com/stephane-r))*
+- [`be47020`](https://github.com/stephane-r/holoplay-pwa/commit/be47020b24d34d51550d7125d9bc20ccf14241c3) - stop card lists from jumping back up while scrolling *(commit by [@stephane-r](https://github.com/stephane-r))*
+
+
 ## [v1.13.6] - 2026-11-20
 ### :sparkles: New Features
 - [`87900d0`](https://github.com/stephane-r/holoplay-pwa/commit/87900d094e18e8a9c05d8346429e146ecd0355f6) - video chapters — jump to or loop a chapter *(PR [#111](https://github.com/stephane-r/holoplay-pwa/pull/111) by [@stephane-r](https://github.com/stephane-r))*
@@ -448,3 +463,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 [v1.13.4]: https://github.com/stephane-r/holoplay-pwa/compare/v1.13.3...v1.13.4
 [v1.13.5]: https://github.com/stephane-r/holoplay-pwa/compare/v1.13.4...v1.13.5
 [v1.13.6]: https://github.com/stephane-r/holoplay-pwa/compare/v1.13.5...v1.13.6
+[v1.13.7]: https://github.com/stephane-r/holoplay-pwa/compare/v1.13.6...v1.13.7
