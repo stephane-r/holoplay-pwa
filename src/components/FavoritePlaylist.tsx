@@ -60,34 +60,40 @@ export const FavoritePlaylist = memo(() => {
         </Tabs.Tab>
       </Tabs.List>
       <Tabs.Panel value="all" pt="xs">
-        <CardList label="Favorites list" data={data} />
+        <CardList label={t("favorite.list.all.label")} data={data} />
       </Tabs.Panel>
       <Tabs.Panel value="videos" pt="xs">
         {!videos.length ? (
           <Empty />
         ) : (
-          <CardList label="Favorites videos list" data={videos} />
+          <CardList label={t("favorite.list.videos.label")} data={videos} />
         )}
       </Tabs.Panel>
       <Tabs.Panel value="livestream" pt="xs">
         {!livestream.length ? (
           <Empty />
         ) : (
-          <CardList label="Favorites livestream list" data={livestream} />
+          <CardList
+            label={t("favorite.list.livestreams.label")}
+            data={livestream}
+          />
         )}
       </Tabs.Panel>
       <Tabs.Panel value="playlists" pt="xs">
         {!playlists.length ? (
           <Empty />
         ) : (
-          <CardList label="Favorites playlists list" data={playlists} />
+          <CardList
+            label={t("favorite.list.playlists.label")}
+            data={playlists}
+          />
         )}
       </Tabs.Panel>
       <Tabs.Panel value="channels" pt="xs">
         {!channels.length ? (
           <Empty />
         ) : (
-          <CardList label="Favorites channels list" data={channels} />
+          <CardList label={t("favorite.list.channels.label")} data={channels} />
         )}
       </Tabs.Panel>
     </Tabs>
