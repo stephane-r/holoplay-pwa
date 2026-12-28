@@ -94,7 +94,7 @@ export const App = () => {
 
 // `.App-Content` is the real scroll container in this layout (see App.css:
 // `body { overflow: hidden }`). Exposing its DOM node via ScrollParentProvider
-// lets anything that virtualizes scroll-driven content (e.g. VirtuosoGrid in
+// lets anything that virtualizes scroll-driven content (e.g. Virtuoso in
 // CardList.tsx) attach to it instead of wrongly assuming window scroll.
 const AppContent: FC<PropsWithChildren> = ({ children }) => {
   const setScrollParent = useSetScrollParent();
