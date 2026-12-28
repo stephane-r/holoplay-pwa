@@ -85,7 +85,11 @@
       calc(var(--progress-dx, 0px) * var(--p)),
       calc(var(--progress-dy, 0px) * var(--p))
     )
-    scaleX(calc(1 + (var(--progress-sx, 1) - 1) * var(--p)));
+    /* Vertically: from its 4px track to the full slider's 6px one. */
+    scale(
+      calc(1 + (var(--progress-sx, 1) - 1) * var(--p)),
+      calc(1 + 0.5 * var(--p))
+    );
 }
 
 /* Flies onto the full player's play button, growing to its size; same

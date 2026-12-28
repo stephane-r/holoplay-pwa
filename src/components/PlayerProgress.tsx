@@ -4,6 +4,7 @@ import { memo } from "react";
 import { useDevices } from "../hooks/useDevices";
 import { usePlayerTime } from "../providers/Player";
 import { audioController } from "../services/playback/audioController";
+import classes from "./PlayerProgress.module.css";
 import { SponsorBlockBar } from "./SponsorBlockBar";
 
 export const PlayerProgress = memo(() => {
@@ -22,12 +23,17 @@ export const PlayerProgress = memo(() => {
       <Text size="xs" c="white">
         {String(playerTime.formatedCurrentTime ?? "00:00")}
       </Text>
-      <Box pos="relative" style={{ flex: 1 }}>
+      <Box className={classes.wrapper}>
         <Slider
+          classNames={{
+            root: classes.root,
+            trackContainer: classes.trackContainer,
+            track: classes.track,
+          }}
           label={null}
           value={playerTime.percentage as number}
           onChangeEnd={handleChangeEnd}
-          size="xs"
+          size="sm"
         />
         <SponsorBlockBar />
       </Box>
