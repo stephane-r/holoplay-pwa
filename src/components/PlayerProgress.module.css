@@ -57,3 +57,37 @@
     box-shadow 100ms ease;
   will-change: transform;
 }
+
+/* Hover preview: a lighter fill up to the mouse, over the empty track but
+   under the played part (z-index 1). */
+.preview {
+  position: absolute;
+  z-index: 0;
+  top: 50%;
+  left: 0;
+  width: calc((100cqw - rem(12px)) * var(--target) + rem(6px));
+  height: var(--track-height);
+  transform: translateY(-50%);
+  border-radius: rem(1000px);
+  background: var(--mantine-primary-color-filled);
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+/* Time under the mouse, or being dragged to. */
+.targetTime {
+  position: absolute;
+  z-index: 4;
+  bottom: calc(100% + rem(10px));
+  left: calc((100cqw - rem(12px)) * var(--target) + rem(6px));
+  transform: translateX(-50%);
+  padding: rem(4px) rem(6px);
+  border-radius: var(--mantine-radius-sm);
+  background: var(--mantine-color-dark-8);
+  color: var(--mantine-color-white);
+  font-size: var(--mantine-font-size-xs);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  white-space: nowrap;
+  pointer-events: none;
+}
