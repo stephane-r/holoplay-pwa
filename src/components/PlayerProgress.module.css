@@ -91,3 +91,8 @@
   white-space: nowrap;
   pointer-events: none;
 }
+
+/* Same-width digits: the bar doesn't shift as the time ticks. */
+.time {
+  font-variant-numeric: tabular-nums;
+}
