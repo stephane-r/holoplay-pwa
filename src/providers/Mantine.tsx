@@ -1,16 +1,34 @@
 import {
   LoadingOverlay,
+  type MantineColorsTuple,
   Menu,
   MantineProvider as Provider,
   Tooltip,
 } from "@mantine/core";
 import type { FC, PropsWithChildren } from "react";
 
+// The logo's blue (shade 8), from light to dark. The app's accent colour is
+// only set here: everything else refers to the theme's primary colour.
+const brand: MantineColorsTuple = [
+  "#eef2fd",
+  "#dde4fa",
+  "#c3cff6",
+  "#a9bbf5",
+  "#8fa5ee",
+  "#6783dc",
+  "#4465c4",
+  "#3c5cba",
+  "#3655b0",
+  "#2c4690",
+];
+
 export const MantineProvider: FC<PropsWithChildren> = ({ children }) => {
   return (
     <Provider
       defaultColorScheme="auto"
       theme={{
+        colors: { brand },
+        primaryColor: "brand",
         breakpoints: {
           xs: "30em",
           sm: "50em",

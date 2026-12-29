@@ -24,7 +24,7 @@ const ErrorAlert = ({ notFound }: { notFound: boolean }) => {
 
   return (
     <Alert
-      color={notFound ? "blue" : "red"}
+      color={notFound ? "brand" : "red"}
       icon={<IconAlertTriangle />}
       title={t(notFound ? "error.notfound.title" : "error.page.title")}
     >
