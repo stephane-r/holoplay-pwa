@@ -19,7 +19,7 @@ import {
   getFavoriteKey,
 } from "../../utils/libraryPayload";
 import { requestPersistentStorage } from "../../utils/persistentStorage";
-import { sponsorBlockCategoriesValues } from "../../utils/sponsorBlockCategories";
+import { sponsorBlockCategories } from "../../utils/sponsorBlockCategories";
 
 const SETTINGS_ID = 1;
 const HISTORY_LIMIT = 200;
@@ -80,9 +80,7 @@ const defaultSettings = (): SettingsRow => ({
   videoMode: true,
   deviceId: uuidv4(),
   sponsorBlock: true,
-  sponsorBlockCategories: sponsorBlockCategoriesValues.map(
-    (category) => category.value,
-  ),
+  sponsorBlockCategories,
   analytics: true,
   exportFileName: "",
   exportLastDate: "",

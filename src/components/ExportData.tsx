@@ -1,6 +1,5 @@
-import { Box, Text } from "@mantine/core";
+import { Button } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
-import { format } from "date-fns";
 import { useLiveQuery } from "dexie-react-hooks";
 import { memo, useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -9,14 +8,18 @@ import { useSettings } from "../providers/Settings";
 import { database } from "../services/database";
 import { generateAndDownloadFile } from "../utils/generateAndDownloadFile";
 import { FAVORITES_TITLE } from "../utils/libraryPayload";
+import { Modal } from "./Modal";
 import { ModalExportFilename } from "./ModalExportFilename";
+import { SettingsRow } from "./SettingsRow";
 import { TransferList } from "./TransferList";
 
 export const ExportData = memo(() => {
-  const [opened, setOpened] = useState(false);
-  const { t } = useTranslation("translation", {
+  // One after the other: what to export, then the file name.
+  const [step, setStep] = useState<"selection" | "filename" | null>(null);
+  const { t, i18n } = useTranslation("translation", {
     keyPrefix: "settings.data.export",
   });
+  const { exportLastDate } = useSettings();
   const [exportData, setExportData] = useState<string[]>([]);
   const playlists = useLiveQuery(() => database.getPlaylists(), []);
   const userData = useMemo(
@@ -26,7 +29,7 @@ export const ExportData = memo(() => {
 
   const handleDownloadFile = useCallback(
     async (fileName: string) => {
-      setOpened(false);
+      setStep(null);
       const playlists = await database.exportLibrary(exportData);
       generateAndDownloadFile({ playlists }, fileName);
       notifications.show({
@@ -39,42 +42,50 @@ export const ExportData = memo(() => {
 
   const handleSubmit = useCallback((importData: string[]) => {
     setExportData(importData);
-    setOpened(true);
+    setStep("filename");
   }, []);
 
   return (
-    <Box mt="lg">
-      <BlockLastExport />
-      <TransferList
-        data={userData}
-        handleSubmit={handleSubmit}
-        buttonSubmitLabel={t("button.submit")}
-        leftLabel={t("left")}
-        rightLabel={t("right")}
+    <>
+      <SettingsRow
+        title={t("title")}
+        description={
+          exportLastDate
+            ? `${t("last.date")} : ${new Intl.DateTimeFormat(i18n.language, {
+                dateStyle: "long",
+              }).format(new Date(exportLastDate))}`
+            : t("description")
+        }
+        control={
+          <Button
+            variant="default"
+            radius="xl"
+            onClick={() => setStep("selection")}
+          >
+            {t("button")}
+          </Button>
+        }
       />
+      <Modal
+        opened={step === "selection"}
+        onClose={() => setStep(null)}
+        centered
+        size="xl"
+        title={t("title")}
+      >
+        <TransferList
+          data={userData}
+          handleSubmit={handleSubmit}
+          buttonSubmitLabel={t("button.submit")}
+          leftLabel={t("left")}
+          rightLabel={t("right")}
+        />
+      </Modal>
       <ModalExportFilename
-        opened={opened}
-        onClose={() => setOpened(false)}
+        opened={step === "filename"}
+        onClose={() => setStep(null)}
         onSubmit={handleDownloadFile}
       />
-    </Box>
-  );
-});
-
-const BlockLastExport = memo(() => {
-  const settings = useSettings();
-  const { t } = useTranslation();
-
-  if (settings.exportLastDate === "") {
-    return null;
-  }
-
-  return (
-    <Text mb="md">
-      {t("settings.data.export.last.date")} :{" "}
-      <strong>
-        {format(new Date(settings.exportLastDate as string), "dd-MM-yyyy")}
-      </strong>
-    </Text>
+    </>
   );
 });

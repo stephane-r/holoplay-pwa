@@ -1,6 +1,7 @@
 import {
   Alert,
   Box,
+  Button,
   Flex,
   Group,
   LoadingOverlay,
@@ -16,27 +17,60 @@ import {
   IconInfoCircle,
   IconUpload,
 } from "@tabler/icons-react";
-import { type FC, memo } from "react";
+import { type FC, memo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useImportPlaylistsFile } from "../hooks/useImportPlaylistsFile";
 import { useImportSelectedPlaylists } from "../hooks/useImportSelectedPlaylists";
 import { type LibraryPayload, getLibraryTitles } from "../utils/libraryPayload";
+import { Modal } from "./Modal";
+import { SettingsRow } from "./SettingsRow";
 import { TransferList } from "./TransferList";
 
 export const ImportData = memo(() => {
+  const { t } = useTranslation("translation", {
+    keyPrefix: "settings.data.import",
+  });
+  const [opened, setOpened] = useState(false);
+  const close = () => setOpened(false);
+
+  return (
+    <>
+      <SettingsRow
+        title={t("title")}
+        description={t("description")}
+        control={
+          <Button variant="default" radius="xl" onClick={() => setOpened(true)}>
+            {t("button")}
+          </Button>
+        }
+      />
+      <Modal
+        opened={opened}
+        onClose={close}
+        centered
+        size="xl"
+        title={t("title")}
+      >
+        <ImportFile onImported={close} />
+      </Modal>
+    </>
+  );
+});
+
+const ImportFile: FC<{ onImported: () => void }> = memo(({ onImported }) => {
   const theme = useMantineTheme();
   const { colorScheme } = useMantineColorScheme();
-  const { library, handleDrop, handleReject, clear } = useImportPlaylistsFile();
+  const { library, handleDrop, handleReject } = useImportPlaylistsFile();
   const { t } = useTranslation("translation", {
     keyPrefix: "settings.data.import",
   });
 
   return (
-    <Box mt="lg">
+    <Box>
       <AlertImportInfos />
       {library ? (
-        <TransferListContainer library={library} onClear={clear} />
+        <TransferListContainer library={library} onImported={onImported} />
       ) : (
         <Dropzone
           onDrop={handleDrop}
@@ -105,14 +139,14 @@ const AlertImportInfos = memo(() => {
 
 interface TransferListContainerProps {
   library: LibraryPayload;
-  onClear(): void;
+  onImported(): void;
 }
 
 const TransferListContainer: FC<TransferListContainerProps> = memo(
-  ({ library, onClear }) => {
+  ({ library, onImported }) => {
     const { loading, importSelected } = useImportSelectedPlaylists(
       library,
-      onClear,
+      onImported,
     );
     const { t } = useTranslation("translation", {
       keyPrefix: "settings.data.import",

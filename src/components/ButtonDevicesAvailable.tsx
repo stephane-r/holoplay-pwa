@@ -9,7 +9,7 @@ import { useRemoteDevices } from "../providers/Settings";
 import { audioController } from "../services/playback/audioController";
 import { sendToRemoteDevice } from "../services/remotePlay";
 import type { RemoteDevice } from "../types/interfaces/Settings";
-import { DeviceIcon } from "./DeviceList";
+import { DeviceIcon } from "./DeviceIcon";
 import { PlayerIconButton } from "./PlayerIconButton";
 
 interface ButtonDevicesAvailableProps {

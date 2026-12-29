@@ -1,23 +1,11 @@
-import { Alert, Box, Button, Text } from "@mantine/core";
+import { Alert, Button, Text } from "@mantine/core";
 import { useMutation } from "@tanstack/react-query";
 import { memo } from "react";
 import { useTranslation } from "react-i18next";
 
 import { database } from "../services/database";
 import { notifyError, notifySuccess } from "../utils/notify";
-
-export const SaveData = memo(() => {
-  const { t } = useTranslation("translation", {
-    keyPrefix: "settings.data.save",
-  });
-
-  return (
-    <Box mt="lg">
-      <Text>{t("text")}</Text>
-      <ButtonSaveData />
-    </Box>
-  );
-});
+import { SettingsRow } from "./SettingsRow";
 
 const saveData = async (): Promise<{ code: string }> => {
   const request = await fetch(`${process.env.REACT_APP_API_URL}/api/save`, {
@@ -33,7 +21,7 @@ const saveData = async (): Promise<{ code: string }> => {
   return request.json();
 };
 
-const ButtonSaveData = memo(() => {
+export const SaveData = memo(() => {
   const { t } = useTranslation("translation", {
     keyPrefix: "settings.data.save",
   });
@@ -55,7 +43,21 @@ const ButtonSaveData = memo(() => {
   const code = data?.code;
 
   return (
-    <>
+    <SettingsRow
+      title={t("title")}
+      description={t("description")}
+      stacked
+      control={
+        <Button
+          variant="default"
+          radius="xl"
+          loading={isPending}
+          onClick={() => mutate()}
+        >
+          {t("button.save")}
+        </Button>
+      }
+    >
       {code ? (
         <Alert mt="sm" title="Code">
           <Text>
@@ -63,9 +65,6 @@ const ButtonSaveData = memo(() => {
           </Text>
         </Alert>
       ) : null}
-      <Button loading={isPending} mt="md" onClick={() => mutate()}>
-        {t("button.save")}
-      </Button>
-    </>
+    </SettingsRow>
   );
 });

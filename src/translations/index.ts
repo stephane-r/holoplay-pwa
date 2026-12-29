@@ -8,8 +8,6 @@ import fr from "./fr.json";
 import ja from "./ja.json";
 import ru from "./ru.json";
 
-export type Languages = "en-EN" | "fr-FR" | "ja-JP" | "ru-RU" | "de-DE";
-
 export const languagesValues = [
   {
     value: "en-EN",
@@ -17,19 +15,19 @@ export const languagesValues = [
   },
   {
     value: "fr-FR",
-    label: "French",
+    label: "Français",
   },
   {
     value: "ja-JP",
-    label: "Japanese",
+    label: "日本語",
   },
   {
     value: "ru-RU",
-    label: "Russian",
+    label: "Русский",
   },
   {
     value: "de-DE",
-    label: "German",
+    label: "Deutsch",
   },
 ];
 

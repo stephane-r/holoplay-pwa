@@ -66,7 +66,7 @@ export const listVisibility = async (page: Page, label: string) => {
 // disappears (as happened to the previously hardcoded "invidious.fdn.fr").
 export const selectedInstance = async (page: Page) => {
   await navigateTo(page, "Settings", "Settings");
-  await page.getByRole("button", { name: /General/ }).click();
+  await page.getByRole("button", { name: "Change", exact: true }).click();
   const instancesList = page.getByRole("list", {
     name: "Invidious instances list",
   });
@@ -74,6 +74,8 @@ export const selectedInstance = async (page: Page) => {
 
   const firstInstance = instancesList.getByRole("listitem").first();
   await expect(firstInstance).toBeVisible();
-  await firstInstance.getByTestId("use").click();
+  await firstInstance.getByRole("radio").check();
   await expect(firstInstance).toHaveAttribute("aria-current", "true");
+  await page.keyboard.press("Escape");
+  await expect(instancesList).not.toBeVisible();
 };

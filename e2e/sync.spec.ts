@@ -82,18 +82,7 @@ test("sync playlists and favorites to another device via backup code", async ({
 
   // --- Save data and get the backup code ---
   await navigateTo(pageA, "Settings", "Settings");
-  await pageA
-    .getByRole("button", { name: /Import, export or save your data/ })
-    .click();
-  // The radio input itself is visually hidden by Mantine's SegmentedControl;
-  // click its visible label text instead.
-  await pageA
-    .getByRole("radiogroup")
-    .getByText("Save", { exact: true })
-    .click();
-  await pageA
-    .getByRole("button", { name: "Save playlists and favorites" })
-    .click();
+  await pageA.getByRole("button", { name: "Get a code" }).click();
   await checkNotification(pageA, /Your data has been saved/);
 
   const codeAlert = pageA.getByRole("alert", { name: "Code" });
@@ -194,16 +183,7 @@ test("importing a playlist with an existing name merges videos instead of duplic
   await checkNotification(pageA, /Added to playlist/);
 
   await navigateTo(pageA, "Settings", "Settings");
-  await pageA
-    .getByRole("button", { name: /Import, export or save your data/ })
-    .click();
-  await pageA
-    .getByRole("radiogroup")
-    .getByText("Save", { exact: true })
-    .click();
-  await pageA
-    .getByRole("button", { name: "Save playlists and favorites" })
-    .click();
+  await pageA.getByRole("button", { name: "Get a code" }).click();
   await checkNotification(pageA, /Your data has been saved/);
   const rawCode = await pageA
     .getByRole("alert", { name: "Code" })
@@ -314,16 +294,7 @@ test("imported favorite appears without navigating away or reloading", async ({
   await pageA.keyboard.press("Escape");
 
   await navigateTo(pageA, "Settings", "Settings");
-  await pageA
-    .getByRole("button", { name: /Import, export or save your data/ })
-    .click();
-  await pageA
-    .getByRole("radiogroup")
-    .getByText("Save", { exact: true })
-    .click();
-  await pageA
-    .getByRole("button", { name: "Save playlists and favorites" })
-    .click();
+  await pageA.getByRole("button", { name: "Get a code" }).click();
   await checkNotification(pageA, /Your data has been saved/);
   const rawCode = await pageA
     .getByRole("alert", { name: "Code" })
