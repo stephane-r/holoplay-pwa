@@ -1,16 +1,27 @@
 import { ActionIcon, Box, Space, Text, Title } from "@mantine/core";
 import { IconChevronDown } from "@tabler/icons-react";
-import { memo, useCallback, useEffect, useState } from "react";
+import {
+  type FC,
+  memo,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useState,
+} from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 
 import {
   SHEET_HANDLE_ATTRIBUTE,
+  type SwipeDirection,
   useBottomSheet,
 } from "../hooks/useBottomSheet";
 import { useCloseOnBack } from "../hooks/useCloseOnBack";
 import { usePlayerSurface } from "../hooks/usePlayerSurface";
 import { usePlayerTime, usePlayerVideo } from "../providers/Player";
+import { playbackService } from "../services/playback";
+import { usePlaybackService } from "../services/playback/usePlaybackService";
+import type { Video } from "../types/interfaces/Video";
 import { getArtworkUrl } from "../utils/getArtworkUrl";
 import { ChapterMarks } from "./ChapterMarks";
 import classes from "./MobilePlayer.module.css";
@@ -34,6 +45,8 @@ export const MobilePlayer = memo(() => {
   // has been opened once.
   const [listMounted, setListMounted] = useState(false);
   const { video } = usePlayerVideo();
+  const { queue, previousVideoId, nextVideoId, loadingVideoId, mode } =
+    usePlaybackService();
   const surface = usePlayerSurface();
   const { t } = useTranslation();
 
@@ -42,6 +55,20 @@ export const MobilePlayer = memo(() => {
     if (isExpanded) setListMounted(true);
   }, []);
 
+  const canSwipe = (direction: SwipeDirection) =>
+    // Like the buttons: not while the video plays, nor while already
+    // changing track.
+    mode === "audio" &&
+    !loadingVideoId &&
+    Boolean(direction === "next" ? nextVideoId : previousVideoId);
+
+  const handleSwipe = (direction: SwipeDirection) => {
+    // Not `playbackService.previous`, which may only restart the current
+    // track: the swipe showed the previous one's title.
+    const videoId = direction === "next" ? nextVideoId : previousVideoId;
+    if (videoId) playbackService.play(videoId);
+  };
+
   const {
     sheetRef,
     miniBarRef,
@@ -49,13 +76,25 @@ export const MobilePlayer = memo(() => {
     miniArtRef,
     fullArtRef,
     headerRef,
+    miniTextRef,
     miniTitleRef,
     miniProgressRef,
     miniPlayRef,
     open,
     close,
     measure,
-  } = useBottomSheet({ onSettle: handleSettle });
+    resetSwipe,
+  } = useBottomSheet({
+    onSettle: handleSettle,
+    canSwipe,
+    onSwipe: handleSwipe,
+  });
+
+  // The track swiped to is now the current one (or failed to load): its
+  // title takes its normal place, before the browser paints.
+  useLayoutEffect(() => {
+    if (!loadingVideoId) resetSwipe();
+  }, [loadingVideoId, video?.videoId, resetSwipe]);
 
   useCloseOnBack(expanded, close);
 
@@ -96,20 +135,30 @@ export const MobilePlayer = memo(() => {
       >
         <div className={classes.miniContent}>
           <div ref={miniArtRef} className={classes.miniArtSlot} />
-          <div className={classes.miniText}>
-            <div ref={miniTitleRef} className={classes.miniTitle}>
-              <Text inherit lineClamp={1}>
-                {video?.title}
+          <div ref={miniTextRef} className={classes.miniText}>
+            <div className={classes.miniSwipe}>
+              <div ref={miniTitleRef} className={classes.miniTitle}>
+                <Text inherit lineClamp={1}>
+                  {video?.title}
+                </Text>
+              </div>
+              <Text
+                size="xs"
+                c="dimmed"
+                lineClamp={1}
+                className={classes.miniFade}
+              >
+                {video?.author}
               </Text>
+              <SwipePreview
+                direction="previous"
+                video={queue.find((item) => item.videoId === previousVideoId)}
+              />
+              <SwipePreview
+                direction="next"
+                video={queue.find((item) => item.videoId === nextVideoId)}
+              />
             </div>
-            <Text
-              size="xs"
-              c="dimmed"
-              lineClamp={1}
-              className={classes.miniFade}
-            >
-              {video?.author}
-            </Text>
           </div>
           {/* Its buttons shouldn't also open the player. */}
           <Box
@@ -156,7 +205,7 @@ export const MobilePlayer = memo(() => {
               ) : null}
             </div>
             <div className={classes.belowArt}>
-              <PlayerDetails />
+              <PlayerDetails compact />
               <Space h="xl" />
               {listMounted ? <PlayerList /> : null}
             </div>
@@ -206,6 +255,29 @@ export const MobilePlayer = memo(() => {
     document.body,
   );
 });
+
+interface SwipePreviewProps {
+  direction: SwipeDirection;
+  video: Video | undefined;
+}
+
+// The neighbouring track's title, brought in by swiping the mini bar.
+const SwipePreview: FC<SwipePreviewProps> = memo(({ direction, video }) =>
+  video ? (
+    <div
+      className={classes.swipePreview}
+      data-direction={direction}
+      aria-hidden
+    >
+      <Text size="sm" fw={600} lh={1.4} lineClamp={1}>
+        {video.title}
+      </Text>
+      <Text size="xs" c="dimmed" lineClamp={1}>
+        {video.author}
+      </Text>
+    </div>
+  ) : null,
+);
 
 // Display only: flies onto the full player's progress bar.
 const MiniProgress = memo(() => {

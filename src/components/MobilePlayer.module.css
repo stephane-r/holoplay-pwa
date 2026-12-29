@@ -59,6 +59,41 @@
   min-width: 0;
 }
 
+/* Swiping sideways to change track (`--swipe`, see useBottomSheet). The
+   transform and clipping only apply meanwhile: they would trap the title,
+   which flies out of here as the player opens. */
+.miniSwipe {
+  position: relative;
+}
+
+.sheet[data-swiping] .miniText {
+  overflow: hidden;
+}
+
+.sheet[data-swiping] .miniSwipe {
+  transform: translateX(var(--swipe, 0px));
+}
+
+.swipePreview {
+  position: absolute;
+  top: 0;
+  display: none;
+  width: 100%;
+
+  /* 24px: SWIPE_GAP in useBottomSheet. */
+  &[data-direction="previous"] {
+    right: calc(100% + 24px);
+  }
+
+  &[data-direction="next"] {
+    left: calc(100% + 24px);
+  }
+}
+
+.sheet[data-swiping] .swipePreview {
+  display: block;
+}
+
 /* Parts of the mini bar with no full-size counterpart to fly onto. */
 .miniFade {
   opacity: calc(1 - var(--p) * 4);

@@ -33,29 +33,49 @@ const STRETCH_MAX_BLUR = 10;
 // Height of the artwork strip left visible once scrolled, relative to the
 // header it sits behind.
 const ARTWORK_PEEK_RATIO = 2;
+// Sideways swipe on the mini bar, to change track: the neighbouring track's
+// title sits this far (px) from the current one (same value in
+// MobilePlayer.module.css)…
+const SWIPE_GAP = 24;
+// …and this fraction of the way to it is enough to switch on release.
+const SWIPE_COMMIT_RATIO = 0.35;
+// Resistance when there's no track on that side.
+const SWIPE_RESISTANCE = 0.2;
+const SWIPE_DURATION = 200;
 // Root CSS variable mirroring the sheet's progress, for elements outside
 // the sheet that animate along with it (the mobile nav bar slides away).
 const SHEET_PROGRESS_VARIABLE = "--mobile-player-progress";
 
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
 
+export type SwipeDirection = "next" | "previous";
+
 interface Gesture {
   // "pending" until the move is big enough to tell what it is.
-  mode: "pending" | "sheet" | "stretch";
+  mode: "pending" | "sheet" | "stretch" | "swipe";
   // The sheet drag started as an artwork stretch, pulled past its limit.
   fromStretch: boolean;
   startX: number;
   startY: number;
   startProgress: number;
+  startSwipe: number;
+  lastX: number;
   lastY: number;
   lastTime: number;
   velocity: number;
+  velocityX: number;
   target: Element | null;
 }
 
 interface UseBottomSheetOptions {
   // Called once the sheet comes to rest, fully expanded or collapsed.
   onSettle: (expanded: boolean) => void;
+  // Whether there's a track to swipe to on that side.
+  canSwipe: (direction: SwipeDirection) => boolean;
+  // Called as the mini bar is released past the point of changing track. Its
+  // title stays on the new track's until `resetSwipe` is called, which must
+  // happen once that track is the current one (or failed to load).
+  onSwipe: (direction: SwipeDirection) => void;
 }
 
 // Gesture + animation engine for the mobile player: one sheet that goes
@@ -73,18 +93,25 @@ interface UseBottomSheetOptions {
 // slots have different aspect ratios and `object-fit: cover` then crops
 // the image properly all along. Both slots are measured into CSS
 // variables at the start of each gesture/animation and on resize.
-export const useBottomSheet = ({ onSettle }: UseBottomSheetOptions) => {
+export const useBottomSheet = ({
+  onSettle,
+  canSwipe,
+  onSwipe,
+}: UseBottomSheetOptions) => {
   const sheetRef = useRef<HTMLDivElement>(null);
   const miniBarRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const miniArtRef = useRef<HTMLDivElement>(null);
   const fullArtRef = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLDivElement>(null);
+  const miniTextRef = useRef<HTMLDivElement>(null);
   const miniTitleRef = useRef<HTMLDivElement>(null);
   const miniProgressRef = useRef<HTMLDivElement>(null);
   const miniPlayRef = useRef<HTMLDivElement>(null);
 
   const onSettleRef = useRef(onSettle);
+  const canSwipeRef = useRef(canSwipe);
+  const onSwipeRef = useRef(onSwipe);
   const progressRef = useRef(0);
   const collapsedYRef = useRef(0);
   const expandedRef = useRef(false);
@@ -93,10 +120,14 @@ export const useBottomSheet = ({ onSettle }: UseBottomSheetOptions) => {
   const stretchRef = useRef(0);
   const artCollapseRef = useRef(0);
   const stretchFrameRef = useRef(0);
+  const swipeRef = useRef(0);
+  const swipeFrameRef = useRef(0);
 
   useEffect(() => {
     onSettleRef.current = onSettle;
-  }, [onSettle]);
+    canSwipeRef.current = canSwipe;
+    onSwipeRef.current = onSwipe;
+  }, [onSettle, canSwipe, onSwipe]);
 
   const setProgress = useCallback((progress: number) => {
     progressRef.current = progress;
@@ -137,6 +168,45 @@ export const useBottomSheet = ({ onSettle }: UseBottomSheetOptions) => {
     };
     stretchFrameRef.current = requestAnimationFrame(step);
   }, [setStretch]);
+
+  // Sideways offset of the mini bar's title, in px (negative = towards the
+  // next track).
+  const setSwipe = useCallback((offset: number) => {
+    const sheet = sheetRef.current;
+    swipeRef.current = offset;
+    if (!sheet) return;
+    sheet.style.setProperty("--swipe", `${offset}px`);
+    sheet.dataset.swiping = "true";
+  }, []);
+
+  const resetSwipe = useCallback(() => {
+    cancelAnimationFrame(swipeFrameRef.current);
+    swipeRef.current = 0;
+    if (sheetRef.current) delete sheetRef.current.dataset.swiping;
+  }, []);
+
+  const animateSwipe = useCallback(
+    (target: number) => {
+      cancelAnimationFrame(swipeFrameRef.current);
+      const from = swipeRef.current;
+      const startTime = performance.now();
+      const duration = window.matchMedia("(prefers-reduced-motion: reduce)")
+        .matches
+        ? 1
+        : SWIPE_DURATION;
+      const step = (now: number) => {
+        const t = clamp((now - startTime) / duration);
+        setSwipe(target + (from - target) * (1 - t) ** 3);
+        if (t < 1) swipeFrameRef.current = requestAnimationFrame(step);
+        else if (target === 0) resetSwipe();
+      };
+      swipeFrameRef.current = requestAnimationFrame(step);
+    },
+    [resetSwipe, setSwipe],
+  );
+
+  const getSwipeDistance = () =>
+    (miniTextRef.current?.clientWidth ?? 0) + SWIPE_GAP;
 
   const measure = useCallback(() => {
     const sheet = sheetRef.current;
@@ -269,6 +339,8 @@ export const useBottomSheet = ({ onSettle }: UseBottomSheetOptions) => {
   const startMoving = useCallback(() => {
     const sheet = sheetRef.current;
     if (!sheet) return;
+    // The title is about to be measured, then fly from its own place.
+    resetSwipe();
     measure();
     // Collapsing with the content scrolled down: the title, artwork… are
     // no longer where the morph expects them (some are scrolled away), so
@@ -278,7 +350,7 @@ export const useBottomSheet = ({ onSettle }: UseBottomSheetOptions) => {
       sheet.dataset.simple = "true";
     }
     setMoving(true);
-  }, [measure]);
+  }, [measure, resetSwipe]);
 
   const settle = useCallback(
     (expanded: boolean) => {
@@ -356,9 +428,12 @@ export const useBottomSheet = ({ onSettle }: UseBottomSheetOptions) => {
       startX: x,
       startY: y,
       startProgress: progressRef.current,
+      startSwipe: swipeRef.current,
+      lastX: x,
       lastY: y,
       lastTime: time,
       velocity: 0,
+      velocityX: 0,
       target,
     };
   };
@@ -391,10 +466,15 @@ export const useBottomSheet = ({ onSettle }: UseBottomSheetOptions) => {
       const atTop = (scrollRef.current?.scrollTop ?? 0) <= 0;
 
       if (!isVertical) {
-        gestureRef.current = null;
-        return false;
-      }
-      if (moving || !expandedRef.current || (deltaY > 0 && fromHandle)) {
+        if (moving || expandedRef.current) {
+          gestureRef.current = null;
+          return false;
+        }
+        cancelAnimationFrame(swipeFrameRef.current);
+        gesture.mode = "swipe";
+        gesture.startX = x;
+        gesture.startSwipe = swipeRef.current;
+      } else if (moving || !expandedRef.current || (deltaY > 0 && fromHandle)) {
         // Collapsed, mid-animation, or from the header: grab the sheet.
         startSheetDrag(gesture, y);
       } else if (deltaY > 0 && atTop) {
@@ -414,9 +494,23 @@ export const useBottomSheet = ({ onSettle }: UseBottomSheetOptions) => {
       // Smoothed, so one jittery last event doesn't decide the release.
       gesture.velocity =
         0.6 * ((y - gesture.lastY) / dt) + 0.4 * gesture.velocity;
+      gesture.velocityX =
+        0.6 * ((x - gesture.lastX) / dt) + 0.4 * gesture.velocityX;
     }
+    gesture.lastX = x;
     gesture.lastY = y;
     gesture.lastTime = time;
+
+    if (gesture.mode === "swipe") {
+      const travel = x - gesture.startX;
+      const distance = getSwipeDistance();
+      setSwipe(
+        canSwipeRef.current(travel < 0 ? "next" : "previous")
+          ? Math.min(distance, Math.max(-distance, gesture.startSwipe + travel))
+          : gesture.startSwipe + travel * SWIPE_RESISTANCE,
+      );
+      return true;
+    }
 
     if (gesture.mode === "stretch") {
       const travel = y - gesture.startY;
@@ -446,6 +540,27 @@ export const useBottomSheet = ({ onSettle }: UseBottomSheetOptions) => {
 
     if (gesture.mode === "stretch") {
       relaxStretch();
+      return true;
+    }
+
+    if (gesture.mode === "swipe") {
+      const { velocityX, startSwipe } = gesture;
+      const travel = swipeRef.current - startSwipe;
+      const direction = travel < 0 ? "next" : "previous";
+      const distance = getSwipeDistance();
+      const isFlick = Math.abs(velocityX) > FLICK_VELOCITY;
+      // A flick decides by its direction (thrown back: cancelled), otherwise
+      // the distance does.
+      const isCommitted = isFlick
+        ? velocityX < 0 === travel < 0
+        : Math.abs(travel) > distance * SWIPE_COMMIT_RATIO;
+
+      if (travel !== 0 && isCommitted && canSwipeRef.current(direction)) {
+        animateSwipe(direction === "next" ? -distance : distance);
+        onSwipeRef.current(direction);
+      } else {
+        animateSwipe(startSwipe);
+      }
       return true;
     }
 
@@ -602,6 +717,7 @@ export const useBottomSheet = ({ onSettle }: UseBottomSheetOptions) => {
       observer.disconnect();
       cancelAnimationFrame(frameRef.current);
       cancelAnimationFrame(stretchFrameRef.current);
+      cancelAnimationFrame(swipeFrameRef.current);
       document.documentElement.style.removeProperty(SHEET_PROGRESS_VARIABLE);
     };
   }, [measure, setProgress]);
@@ -613,11 +729,13 @@ export const useBottomSheet = ({ onSettle }: UseBottomSheetOptions) => {
     miniArtRef,
     fullArtRef,
     headerRef,
+    miniTextRef,
     miniTitleRef,
     miniProgressRef,
     miniPlayRef,
     open,
     close,
     measure,
+    resetSwipe,
   };
 };

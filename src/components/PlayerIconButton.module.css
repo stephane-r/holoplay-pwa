@@ -18,22 +18,39 @@
   }
 }
 
+/* A tile, unlike the bare icons of the playback controls: these are options,
+   not transport buttons. */
 .captioned {
   display: flex;
   flex: 1;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: rem(6px);
   min-width: 0;
-  min-height: rem(52px);
-  padding: rem(6px) rem(2px);
-  border-radius: var(--mantine-radius-md);
+  min-height: rem(60px);
+  padding: rem(8px) rem(4px);
+  border-radius: var(--mantine-radius-lg);
+  background: rgba(255, 255, 255, 0.09);
   color: var(--mantine-color-white);
+  transition:
+    background-color 120ms ease,
+    color 120ms ease;
 
   @media (hover: hover) {
     &:hover {
-      background: rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.16);
     }
+  }
+
+  &:active {
+    background: rgba(255, 255, 255, 0.2);
+  }
+
+  /* On: inverted, like the play button. */
+  &[aria-pressed="true"] {
+    background: var(--mantine-color-white);
+    color: var(--mantine-color-dark-9);
   }
 }
 
