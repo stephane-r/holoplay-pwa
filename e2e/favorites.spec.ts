@@ -10,7 +10,7 @@ test("save card in favorites", async ({ page }) => {
   // hyped at the moment), which never count as a "video" below — a search
   // result for a well-established query is a much more stable source of a
   // plain, non-live video.
-  await page.getByRole("button", { name: "Search", exact: true }).click();
+  await page.getByRole("link", { name: "Search", exact: true }).click();
   await search(page, "Eminem");
 
   const card = page

@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { useSearchValues, useSetSearchValues } from "../providers/Search";
 import type { Search, SearchTypes } from "../types/interfaces/Search";
 import { DEFAULT_SEARCH } from "../utils/routeParams";
+import pillClasses from "./Pill.module.css";
 import classes from "./SearchFilters.module.css";
 
 const TYPES: { value: SearchTypes; label: string }[] = [
@@ -77,16 +78,16 @@ export const SearchFilters = memo(() => {
   );
 
   return (
-    <div className={classes.filters}>
+    <div className={pillClasses.row}>
       <div
         role="group"
         aria-label={t("search.filter.type.label")}
-        className={classes.group}
+        className={pillClasses.group}
       >
         {TYPES.map(({ value, label }) => (
           <UnstyledButton
             key={value}
-            className={classes.pill}
+            className={pillClasses.pill}
             data-active={searchValues.type === value || undefined}
             aria-pressed={searchValues.type === value}
             onClick={() => setSearchValues({ ...searchValues, type: value })}
@@ -95,8 +96,8 @@ export const SearchFilters = memo(() => {
           </UnstyledButton>
         ))}
       </div>
-      <span className={classes.separator} aria-hidden />
-      <div className={classes.group}>
+      <span className={pillClasses.separator} aria-hidden />
+      <div className={pillClasses.group}>
         {FILTERS.map((filter) => (
           <FilterMenu key={filter.name} filter={filter} />
         ))}
@@ -134,7 +135,7 @@ const FilterMenu: FC<{ filter: Filter }> = memo(
       <Menu width={220} position="bottom-start" shadow="md">
         <Menu.Target>
           <UnstyledButton
-            className={classes.pill}
+            className={pillClasses.pill}
             data-active={isActive || undefined}
             aria-label={`${t(label)} : ${t(options[value])}`}
           >

@@ -1,6 +1,6 @@
 // From https://www.npmjs.com/package/iso-3166-country-list
 // https://github.com/EvanHahn/iso-3166-country-list/blob/main/country-list.js
-export const countriesCode = [
+const countriesCode = [
   { value: "AF", label: "Afghanistan" },
   { value: "AX", label: "Åland Islands" },
   { value: "AL", label: "Albania" },
@@ -254,3 +254,12 @@ export const countriesCode = [
   { value: "ZM", label: "Zambia" },
   { value: "ZW", label: "Zimbabwe" },
 ];
+
+// Named in the given language, in alphabetical order.
+export const getCountries = (locale: string) => {
+  const names = new Intl.DisplayNames([locale, "en"], { type: "region" });
+
+  return countriesCode
+    .map(({ value, label }) => ({ value, label: names.of(value) ?? label }))
+    .sort((a, b) => a.label.localeCompare(b.label, locale));
+};

@@ -1,5 +1,5 @@
-import { Select } from "@mantine/core";
-import { memo } from "react";
+import { Select, UnstyledButton } from "@mantine/core";
+import { memo, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 
 import {
@@ -7,41 +7,54 @@ import {
   useTrendingFiltersValues,
 } from "../providers/TrendingFilters";
 import type { TrendingFilterType } from "../types/interfaces/Trending";
-import { countriesCode } from "../utils/countriesCode";
+import { getCountries } from "../utils/countriesCode";
+import classes from "./Pill.module.css";
+
+const TYPES: { value: TrendingFilterType; label: string }[] = [
+  { value: "music", label: "search.filter.type.musics" },
+  { value: "gaming", label: "search.filter.type.gaming" },
+  { value: "news", label: "search.filter.type.news" },
+  { value: "movies", label: "search.filter.type.movies" },
+];
 
 export const TrendingFilters = memo(() => {
-  const { t } = useTranslation();
-  const trendingFiltersValues = useTrendingFiltersValues();
-  const setTrendingFiltersValues = useSetTrendingFiltersValues();
+  const { t, i18n } = useTranslation();
+  const values = useTrendingFiltersValues();
+  const setValues = useSetTrendingFiltersValues();
+  const countries = useMemo(() => getCountries(i18n.language), [i18n.language]);
 
   return (
-    <>
-      <Select
-        value={trendingFiltersValues.type}
-        onChange={(value) =>
-          setTrendingFiltersValues({
-            ...trendingFiltersValues,
-            type: value as TrendingFilterType,
-          })
-        }
-        data={[
-          { value: "music", label: t("search.filter.type.musics") },
-          { value: "gaming", label: t("search.filter.type.gaming") },
-          { value: "news", label: t("search.filter.type.news") },
-          { value: "movies", label: t("search.filter.type.movies") },
-        ]}
-      />
+    <div className={classes.row}>
+      <div
+        role="group"
+        aria-label={t("search.filter.type.label")}
+        className={classes.group}
+      >
+        {TYPES.map(({ value, label }) => (
+          <UnstyledButton
+            key={value}
+            className={classes.pill}
+            data-active={values.type === value || undefined}
+            aria-pressed={values.type === value}
+            onClick={() => setValues({ ...values, type: value })}
+          >
+            {t(label)}
+          </UnstyledButton>
+        ))}
+      </div>
+      <span className={classes.separator} aria-hidden />
       <Select
         searchable
-        value={trendingFiltersValues.region}
-        onChange={(value) =>
-          setTrendingFiltersValues({
-            ...trendingFiltersValues,
-            region: value,
-          })
-        }
-        data={countriesCode}
+        allowDeselect={false}
+        aria-label={t("trending.country")}
+        placeholder={t("trending.country")}
+        radius="xl"
+        w={210}
+        style={{ flex: "none" }}
+        value={values.region}
+        onChange={(region) => setValues({ ...values, region })}
+        data={countries}
       />
-    </>
+    </div>
   );
 });
