@@ -1,0 +1,13 @@
+/* The image of a playlist or of a video. */
+.thumbnail {
+  display: grid;
+  place-items: center;
+  width: rem(36px);
+  height: rem(36px);
+  overflow: hidden;
+  border-radius: rem(8px);
+  background: light-dark(
+    var(--mantine-color-gray-2),
+    var(--mantine-color-dark-4)
+  );
+}
