@@ -145,6 +145,8 @@ const PlayerPlaylist = memo(() => {
   const [opened, setOpened] = useState(false);
   const [view, setView] = useState<PlayerDrawerView>("queue");
   const { video } = usePlayerVideo();
+  // Rendered outside of the player's bar: it needs its own.
+  const surface = usePlayerSurface();
   const { t } = useTranslation();
 
   const chapters = video?.chapters ?? [];
@@ -158,6 +160,13 @@ const PlayerPlaylist = memo(() => {
         padding="xl"
         position="right"
         size="xl"
+        classNames={{
+          content: `${classes.drawer} ${surface.className} ${surface.gradientClassName}`,
+          header: classes.drawerHeader,
+          body: classes.drawerBody,
+          close: classes.drawerClose,
+        }}
+        styles={{ content: surface.style }}
       >
         {chapters.length > 0 ? (
           <>
@@ -166,7 +175,7 @@ const PlayerPlaylist = memo(() => {
           </>
         ) : null}
         <ScrollArea
-          style={{ height: "calc(100vh - 80px)" }}
+          className={classes.drawerList}
           // Keeps the playback shortcuts (see usePlaybackShortcuts).
           data-player-queue
         >

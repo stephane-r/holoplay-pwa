@@ -11,6 +11,8 @@ export const usePlayerSurface = () => {
 
   return {
     className: classes.surface,
+    // To add for a background going down to a darker shade.
+    gradientClassName: classes.gradient,
     style: {
       "--player-bg": getPlayerBackground(primaryColor),
     } as CSSProperties,

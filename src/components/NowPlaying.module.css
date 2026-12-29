@@ -1,11 +1,3 @@
-.content {
-  --player-bg-end: color-mix(in srgb, var(--player-bg) 55%, #0d0d13);
-  /* The chapter gaps sit about half-way down the gradient. */
-  --player-mark: color-mix(in srgb, var(--player-bg) 72%, #0d0d13);
-
-  background: linear-gradient(var(--player-bg), var(--player-bg-end));
-}
-
 .body {
   display: flex;
   flex-direction: column;

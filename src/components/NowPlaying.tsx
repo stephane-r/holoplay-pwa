@@ -59,7 +59,7 @@ export const NowPlaying: FC<NowPlayingProps> = memo(({ opened, onClose }) => {
     >
       <Modal.Content
         aria-label={t("player.title")}
-        className={`${classes.content} ${surface.className}`}
+        className={`${surface.className} ${surface.gradientClassName}`}
         style={surface.style}
       >
         <Modal.Body className={classes.body}>
