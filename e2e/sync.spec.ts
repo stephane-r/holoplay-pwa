@@ -82,8 +82,8 @@ test("sync playlists and favorites to another device via backup code", async ({
   const codeAlert = pageA.getByRole("alert", { name: "Code" });
   await expect(codeAlert).toBeVisible({ timeout: 10000 });
   const rawCode = await codeAlert.locator("strong").textContent();
-  const code = (rawCode ?? "").replace(/\D/g, "");
-  expect(code).toHaveLength(6);
+  const code = rawCode ?? "";
+  expect(code).toMatch(/^\w{4}-\w{4}-\w{4}$/);
 
   // --- On a second device, sync using the backup code ---
   const deviceB = await browser.newContext();
@@ -96,11 +96,7 @@ test("sync playlists and favorites to another device via backup code", async ({
   const dialog = pageB.getByRole("dialog", { name: "Sync data" });
   await expect(dialog).toBeVisible();
 
-  const boxes = dialog.getByRole("textbox");
-  await expect(boxes).toHaveCount(6);
-  for (let i = 0; i < 6; i++) {
-    await boxes.nth(i).fill(code[i]);
-  }
+  await dialog.getByRole("textbox", { name: "Sync code" }).fill(code);
   await dialog.getByRole("button", { name: "Sync my data" }).click();
   await checkNotification(pageB, /Your data has been synchronized/);
   await expect(dialog).not.toBeVisible();
@@ -177,7 +173,7 @@ test("importing a playlist with an existing name merges videos instead of duplic
     .getByRole("alert", { name: "Code" })
     .locator("strong")
     .textContent();
-  const code = (rawCode ?? "").replace(/\D/g, "");
+  const code = rawCode ?? "";
 
   // Device B already has its own playlist under the exact same name, with a
   // different video in it.
@@ -226,10 +222,7 @@ test("importing a playlist with an existing name merges videos instead of duplic
   // --- Sync device A's playlist of the same name into device B ---
   await pageB.getByRole("button", { name: "Sync data" }).click();
   const dialog = pageB.getByRole("dialog", { name: "Sync data" });
-  const boxes = dialog.getByRole("textbox");
-  for (let i = 0; i < 6; i++) {
-    await boxes.nth(i).fill(code[i]);
-  }
+  await dialog.getByRole("textbox", { name: "Sync code" }).fill(code);
   await dialog.getByRole("button", { name: "Sync my data" }).click();
   await checkNotification(pageB, /Your data has been synchronized/);
   await expect(dialog).not.toBeVisible();
@@ -282,7 +275,7 @@ test("imported favorite appears without navigating away or reloading", async ({
     .getByRole("alert", { name: "Code" })
     .locator("strong")
     .textContent();
-  const code = (rawCode ?? "").replace(/\D/g, "");
+  const code = rawCode ?? "";
 
   const deviceB = await browser.newContext();
   const pageB = await deviceB.newPage();
@@ -299,10 +292,7 @@ test("imported favorite appears without navigating away or reloading", async ({
 
   await pageB.getByRole("button", { name: "Sync data" }).click();
   const dialog = pageB.getByRole("dialog", { name: "Sync data" });
-  const boxes = dialog.getByRole("textbox");
-  for (let i = 0; i < 6; i++) {
-    await boxes.nth(i).fill(code[i]);
-  }
+  await dialog.getByRole("textbox", { name: "Sync code" }).fill(code);
   await dialog.getByRole("button", { name: "Sync my data" }).click();
   await checkNotification(pageB, /Your data has been synchronized/);
   await expect(dialog).not.toBeVisible();
