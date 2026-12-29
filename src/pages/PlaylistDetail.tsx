@@ -20,6 +20,7 @@ import type { Playlist } from "../types/interfaces/Playlist";
 import type { Video } from "../types/interfaces/Video";
 import { formatedCardPlaylist } from "../utils/formatData";
 import { formatDuration } from "../utils/formatDuration";
+import { getPlaylistIdentity } from "../utils/playlistIdentity";
 
 export const PlaylistDetailPage = memo(() => {
   return (
@@ -63,7 +64,10 @@ const PageContainer = memo(() => {
           action={<ButtonExploreGenres />}
         />
       ) : (
-        <CardList data={playlist.videos as CardVideo[]} />
+        <CardList
+          data={playlist.videos as CardVideo[]}
+          playlistId={getPlaylistIdentity(playlist)?.id}
+        />
       )}
     </>
   );
@@ -102,7 +106,10 @@ const PlaylistHeader = memo(({ playlist }: { playlist: Playlist }) => {
       description={playlist.description}
       actions={
         <>
-          <PlayAllButtons videos={videos} />
+          <PlayAllButtons
+            videos={videos}
+            playlistId={getPlaylistIdentity(playlist)?.id}
+          />
           <ButtonFavorite card={card} radius="xl" />
           <PlaylistCardMenu
             playlist={card}

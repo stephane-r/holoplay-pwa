@@ -70,8 +70,12 @@ const COLOR_EXTRACTION_TIMEOUT = 6000;
 const VOLUME_PERSIST_DELAY = 500;
 const POSITION_PERSIST_INTERVAL = 5000;
 
+export type PlaylistId = string | number;
+
 interface PlaybackSnapshot {
   queue: Video[];
+  // The playlist the queue comes from, if any.
+  playlistId: PlaylistId | null;
   currentVideoId: string | null;
   previousVideoId: string | null;
   nextVideoId: string | null;
@@ -94,6 +98,7 @@ interface PlaybackSnapshot {
 
 const EMPTY_SNAPSHOT: PlaybackSnapshot = {
   queue: [],
+  playlistId: null,
   currentVideoId: null,
   previousVideoId: null,
   nextVideoId: null,
@@ -166,8 +171,14 @@ export class PlaybackService {
    * one still in flight.
    *
    * `startAt` (seconds) resumes a video instead of starting it over.
+   * `playlistId` tells which playlist `queue` comes from.
    */
-  play = async (videoId: string, queue?: Video[], startAt = 0) => {
+  play = async (
+    videoId: string,
+    queue?: Video[],
+    startAt = 0,
+    playlistId?: PlaylistId,
+  ) => {
     const token = ++this.playToken;
     this.commit({ loadingVideoId: videoId });
     let settings: Awaited<ReturnType<typeof database.getSettings>> | undefined;
@@ -215,6 +226,7 @@ export class PlaybackService {
 
       this.commit({
         queue: resolvedQueue,
+        playlistId: this.resolvePlaylistId(resolvedQueue, playlistId),
         currentVideoId: videoId,
         loadingVideoId: null,
         video: {
@@ -237,7 +249,7 @@ export class PlaybackService {
     } catch (error) {
       if (token !== this.playToken) return;
       if (settings?.videoMode) {
-        this.fallbackToYoutube(videoId, queue, startAt);
+        this.fallbackToYoutube(videoId, queue, startAt, playlistId);
         return;
       }
       this.commit({ loadingVideoId: null });
@@ -339,7 +351,12 @@ export class PlaybackService {
    * stream failed): play it through the YouTube embed instead. The single
    * path for both cases.
    */
-  private fallbackToYoutube(videoId: string, queue?: Video[], startAt = 0) {
+  private fallbackToYoutube(
+    videoId: string,
+    queue?: Video[],
+    startAt = 0,
+    playlistId?: PlaylistId,
+  ) {
     audioController.stop();
 
     const current =
@@ -349,6 +366,7 @@ export class PlaybackService {
 
     this.commit({
       queue: knownQueue,
+      playlistId: this.resolvePlaylistId(knownQueue, playlistId),
       currentVideoId: videoId,
       loadingVideoId: null,
       video: current ?? this.placeholderVideo(videoId, knownQueue),
@@ -362,6 +380,15 @@ export class PlaybackService {
       title: t("player.fallback.youtube.title"),
       message: t("player.fallback.youtube.message"),
     });
+  }
+
+  // Moving within the current queue keeps its playlist; another queue only has
+  // one if it was given.
+  private resolvePlaylistId(queue: Video[], playlistId?: PlaylistId) {
+    return (
+      playlistId ??
+      (queue === this.snapshot.queue ? this.snapshot.playlistId : null)
+    );
   }
 
   // What the player shows (title, thumbnail…) when the API gave nothing:

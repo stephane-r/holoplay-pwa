@@ -103,6 +103,7 @@
   "navigation.collapse": "Collapse menu",
   "navigation.expand": "Expand menu",
   "navigation.more": "More",
+  "navigation.playing": "playing",
   "download.sound": "Download sound",
   "favorite.add.success.message": "Added to favorites",
   "favorite.remove.success.message": "Removed from favorites",
