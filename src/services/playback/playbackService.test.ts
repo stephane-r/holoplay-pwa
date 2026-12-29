@@ -44,9 +44,7 @@ vi.mock("../database", () => ({
   },
 }));
 vi.mock("../../utils/colorExtractor", () => ({
-  colorExtractor: {
-    extractColor: vi.fn(async () => [{ color: "#123", count: 1 }]),
-  },
+  extractMainColor: vi.fn(async () => "#112233"),
 }));
 vi.mock("../../utils/notify", () => ({ notifyError: vi.fn() }));
 vi.mock("@mantine/notifications", () => ({ notifications: { show: vi.fn() } }));

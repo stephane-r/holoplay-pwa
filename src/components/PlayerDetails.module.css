@@ -1,0 +1,64 @@
+.container {
+  width: 100%;
+  max-width: rem(480px);
+  margin-inline: auto;
+}
+
+/* Also used by the mobile player's flying copy, which must match it. */
+.title {
+  font-size: rem(22px);
+  font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.author {
+  margin-top: rem(4px);
+  color: var(--mantine-color-dimmed);
+  font-size: var(--mantine-font-size-md);
+
+  @media (hover: hover) {
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+}
+
+.progress {
+  margin-top: var(--mantine-spacing-lg);
+}
+
+.controls {
+  display: grid;
+  grid-template-columns: rem(40px) auto rem(40px);
+  align-items: center;
+  justify-content: space-between;
+  margin-top: var(--mantine-spacing-lg);
+  /* Icons are inset in their buttons: this lines them up with the text, and
+     gives small phones some room. */
+  margin-inline: rem(-10px);
+}
+
+/* Phones have volume buttons, and iOS ignores the page's volume anyway. */
+.volume {
+  display: none;
+
+  @media (hover: hover) and (pointer: fine) {
+    display: flex;
+    justify-content: center;
+    margin-top: var(--mantine-spacing-sm);
+  }
+}
+
+.secondary {
+  gap: var(--mantine-spacing-xs);
+  margin-top: var(--mantine-spacing-md);
+}
+
+.description {
+  width: 100%;
+  max-height: rem(240px);
+  margin-top: var(--mantine-spacing-md);
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+}

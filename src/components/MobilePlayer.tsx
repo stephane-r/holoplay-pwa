@@ -1,12 +1,4 @@
-import {
-  ActionIcon,
-  Box,
-  Divider,
-  Slider,
-  Space,
-  Text,
-  Title,
-} from "@mantine/core";
+import { ActionIcon, Box, Space, Text, Title } from "@mantine/core";
 import { IconChevronDown } from "@tabler/icons-react";
 import { memo, useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
@@ -17,26 +9,16 @@ import {
   useBottomSheet,
 } from "../hooks/useBottomSheet";
 import { useCloseOnBack } from "../hooks/useCloseOnBack";
+import { usePlayerSurface } from "../hooks/usePlayerSurface";
 import { usePlayerTime, usePlayerVideo } from "../providers/Player";
-import { usePlaybackService } from "../services/playback/usePlaybackService";
-import type { Video } from "../types/interfaces/Video";
-import { ChapterList } from "./ChapterList";
-import { DrawerPlayerVideo } from "./DrawerPlayer";
+import { getArtworkUrl } from "../utils/getArtworkUrl";
+import { ChapterMarks } from "./ChapterMarks";
 import classes from "./MobilePlayer.module.css";
 import { PlayerActions } from "./PlayerActions";
 import { PlayerBackground } from "./PlayerBackground";
-import {
-  type PlayerDrawerView,
-  PlayerDrawerViewToggle,
-} from "./PlayerDrawerViewToggle";
-import { VideoList } from "./VideoList";
-
-const getArtworkUrl = (video: Video) =>
-  (
-    video.videoThumbnails.find(
-      (thumbnail) => thumbnail.quality === "maxresdefault",
-    ) ?? video.videoThumbnails[0]
-  )?.url;
+import { PlayerDetails } from "./PlayerDetails";
+import detailsClasses from "./PlayerDetails.module.css";
+import { PlayerList } from "./PlayerList";
 
 // The mobile player is a single bottom sheet: collapsed it's the mini bar
 // above the nav, expanded it's the full-screen player, and in between it
@@ -52,6 +34,7 @@ export const MobilePlayer = memo(() => {
   // has been opened once.
   const [listMounted, setListMounted] = useState(false);
   const { video } = usePlayerVideo();
+  const surface = usePlayerSurface();
   const { t } = useTranslation();
 
   const handleSettle = useCallback((isExpanded: boolean) => {
@@ -85,8 +68,12 @@ export const MobilePlayer = memo(() => {
   const artworkUrl = video ? getArtworkUrl(video) : undefined;
 
   return createPortal(
-    <div ref={sheetRef} className={classes.sheet} data-expanded={expanded}>
-      <div className={classes.surface} />
+    <div
+      ref={sheetRef}
+      className={`${classes.sheet} ${surface.className}`}
+      style={surface.style}
+      data-expanded={expanded}
+    >
       <PlayerBackground />
 
       {/* Collapsed layout — its title and progress bar fly onto the full
@@ -107,14 +94,21 @@ export const MobilePlayer = memo(() => {
         aria-label={t("player.title")}
         aria-hidden={expanded}
       >
-        <div ref={miniProgressRef} className={classes.miniProgress}>
-          <MiniProgress />
-        </div>
         <div className={classes.miniContent}>
           <div ref={miniArtRef} className={classes.miniArtSlot} />
-          <div ref={miniTitleRef} className={classes.miniTitle}>
-            <Text size="sm" lineClamp={1}>
-              {video?.title}
+          <div className={classes.miniText}>
+            <div ref={miniTitleRef} className={classes.miniTitle}>
+              <Text inherit lineClamp={1}>
+                {video?.title}
+              </Text>
+            </div>
+            <Text
+              size="xs"
+              c="dimmed"
+              lineClamp={1}
+              className={classes.miniFade}
+            >
+              {video?.author}
             </Text>
           </div>
           {/* Its buttons shouldn't also open the player. */}
@@ -123,8 +117,25 @@ export const MobilePlayer = memo(() => {
             className={classes.miniPlay}
             onClick={(event) => event.stopPropagation()}
           >
-            <PlayerActions showTrackNext={false} showTrackPrevious={false} />
+            <PlayerActions
+              size="sm"
+              showTrackNext={false}
+              showTrackPrevious={false}
+            />
           </Box>
+          <Box
+            className={classes.miniFade}
+            onClick={(event) => event.stopPropagation()}
+          >
+            <PlayerActions
+              size="sm"
+              showPlayPause={false}
+              showTrackPrevious={false}
+            />
+          </Box>
+        </div>
+        <div ref={miniProgressRef} className={classes.miniProgress}>
+          <MiniProgress />
         </div>
       </div>
 
@@ -145,9 +156,7 @@ export const MobilePlayer = memo(() => {
               ) : null}
             </div>
             <div className={classes.belowArt}>
-              {video ? <DrawerPlayerVideo hideThumbnail /> : null}
-              <Space h="xl" />
-              <Divider />
+              <PlayerDetails />
               <Space h="xl" />
               {listMounted ? <PlayerList /> : null}
             </div>
@@ -177,8 +186,8 @@ export const MobilePlayer = memo(() => {
       {/* The full player's title flying in from the mini bar's one. */}
       {video ? (
         <div className={classes.morphTitle} aria-hidden>
-          <Text c="white">
-            <strong>{video.title}</strong>
+          <Text className={detailsClasses.title} lineClamp={3}>
+            {video.title}
           </Text>
         </div>
       ) : null}
@@ -192,53 +201,23 @@ export const MobilePlayer = memo(() => {
           className={`${classes.artImage} ${classes.morphArt}`}
         />
       ) : null}
+      {artworkUrl ? <div aria-hidden className={classes.morphFade} /> : null}
     </div>,
     document.body,
   );
 });
 
-const PlayerList = memo(() => {
-  const [view, setView] = useState<PlayerDrawerView>("queue");
-  const { queue: videos } = usePlaybackService();
-  const { video } = usePlayerVideo();
-  const { t } = useTranslation();
-
-  const chapters = video?.chapters ?? [];
-
-  return (
-    <>
-      {chapters.length > 0 ? (
-        <PlayerDrawerViewToggle value={view} onChange={setView} />
-      ) : (
-        <Title order={3}>{t("player.queue")}</Title>
-      )}
-      <Space h="xl" />
-      {view === "chapters" && chapters.length > 0 ? (
-        <ChapterList chapters={chapters} />
-      ) : (
-        <VideoList videos={videos} />
-      )}
-    </>
-  );
-});
-
-// Display only. Chapter loop and SponsorBlock run from the full player's
-// PlayerProgress, which is now always mounted (just invisible while
-// collapsed).
+// Display only: flies onto the full player's progress bar.
 const MiniProgress = memo(() => {
-  const playerTime = usePlayerTime();
+  const { percentage } = usePlayerTime();
 
   return (
-    <Slider
-      label={null}
-      value={playerTime.percentage as number}
-      mt="0"
-      mb="0"
-      size="xs"
-      radius={0}
-      styles={{
-        thumb: { display: "none" },
-      }}
-    />
+    <div className={classes.miniTrack}>
+      <div
+        className={classes.miniTrackBar}
+        style={{ width: `${percentage ?? 0}%` }}
+      />
+      <ChapterMarks />
+    </div>
   );
 });

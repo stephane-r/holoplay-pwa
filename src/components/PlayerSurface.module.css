@@ -1,0 +1,33 @@
+/* Registered as a colour so that it can be transitioned: everything using
+   it (background, artwork fade, chapter gaps) changes together. */
+@property --player-bg {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #212121;
+}
+
+/* Shared by every player layout (desktop bar, wide side panel, mobile
+   sheet). `--player-bg` is the artwork's colour, always dark enough for
+   white text (see getPlayerBackground), in both colour schemes. So
+   everything inside is styled "dark", even in the light scheme. */
+.surface {
+  --player-row-active: rgba(255, 255, 255, 0.14);
+  --player-row-hover: rgba(255, 255, 255, 0.08);
+  --mantine-color-dimmed: rgba(255, 255, 255, 0.78);
+
+  color: var(--mantine-color-white);
+  transition: --player-bg 400ms ease;
+}
+
+.surface :global(.mantine-SegmentedControl-root) {
+  background: rgba(0, 0, 0, 0.28);
+}
+
+.surface :global(.mantine-SegmentedControl-indicator) {
+  background: rgba(255, 255, 255, 0.2);
+  box-shadow: none;
+}
+
+.surface :global(.mantine-SegmentedControl-label) {
+  color: var(--mantine-color-white);
+}

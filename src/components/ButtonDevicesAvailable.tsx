@@ -1,4 +1,4 @@
-import { ActionIcon, Box, Button, Menu, Text } from "@mantine/core";
+import { Menu, Text } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import { IconDeviceDesktop } from "@tabler/icons-react";
 import { type FC, memo } from "react";
@@ -10,13 +10,14 @@ import { audioController } from "../services/playback/audioController";
 import { sendToRemoteDevice } from "../services/remotePlay";
 import type { RemoteDevice } from "../types/interfaces/Settings";
 import { DeviceIcon } from "./DeviceList";
+import { PlayerIconButton } from "./PlayerIconButton";
 
 interface ButtonDevicesAvailableProps {
-  variant: "icon" | "text";
+  withCaption?: boolean;
 }
 
 export const ButtonDevicesAvailable: FC<ButtonDevicesAvailableProps> = memo(
-  ({ variant }) => {
+  ({ withCaption = false }) => {
     const remoteDevices = useRemoteDevices();
     const { video } = usePlayerVideo();
     const { t } = useTranslation();
@@ -44,34 +45,31 @@ export const ButtonDevicesAvailable: FC<ButtonDevicesAvailableProps> = memo(
     };
 
     return (
-      <Box>
-        <Menu aria-label="Card menu" shadow="md" width={200}>
-          <Menu.Target>
-            {variant === "icon" ? (
-              <ActionIcon color="transparent">
-                <IconDeviceDesktop size={20} />
-              </ActionIcon>
-            ) : (
-              <Button variant="subtle">
-                {remoteDevices.length}{" "}
-                {t("remote.device.text", { count: remoteDevices.length })}
-              </Button>
-            )}
-          </Menu.Target>
-          <Menu.Dropdown>
-            {remoteDevices.map((device) => (
-              <Menu.Item
-                leftSection={<DeviceIcon type={device.type} size={16} />}
-                onClick={() => handleRemotePlay(device)}
-              >
-                <Text size="sm" lineClamp={1}>
-                  {device.name}
-                </Text>
-              </Menu.Item>
-            ))}
-          </Menu.Dropdown>
-        </Menu>
-      </Box>
+      <Menu aria-label="Card menu" shadow="md" width={200}>
+        <Menu.Target>
+          <PlayerIconButton
+            label={`${remoteDevices.length} ${t("remote.device.text", {
+              count: remoteDevices.length,
+            })}`}
+            caption={withCaption ? t("player.devices") : undefined}
+          >
+            <IconDeviceDesktop size={20} />
+          </PlayerIconButton>
+        </Menu.Target>
+        <Menu.Dropdown>
+          {remoteDevices.map((device) => (
+            <Menu.Item
+              key={device.id}
+              leftSection={<DeviceIcon type={device.type} size={16} />}
+              onClick={() => handleRemotePlay(device)}
+            >
+              <Text size="sm" lineClamp={1}>
+                {device.name}
+              </Text>
+            </Menu.Item>
+          ))}
+        </Menu.Dropdown>
+      </Menu>
     );
   },
 );

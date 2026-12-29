@@ -1,4 +1,4 @@
-import { ActionIcon, Menu } from "@mantine/core";
+import { Menu } from "@mantine/core";
 import { useClipboard } from "@mantine/hooks";
 import { notifications } from "@mantine/notifications";
 import {
@@ -7,20 +7,17 @@ import {
   IconPlayerPlay,
   IconShare,
 } from "@tabler/icons-react";
-import { type FC, memo } from "react";
+import { memo } from "react";
 import { useTranslation } from "react-i18next";
 
 import { usePlayerVideo } from "../providers/Player";
 import { useSettings } from "../providers/Settings";
 import type { Video } from "../types/interfaces/Video";
+import { PlayerIconButton } from "./PlayerIconButton";
 
 type ShareType = "holoplay" | "invidious" | "youtube";
 
-interface ButtonDownloadProps {
-  iconSize?: number;
-}
-
-export const ButtonShare: FC<ButtonDownloadProps> = memo(({ iconSize }) => {
+const ShareItems = memo(() => {
   const { video } = usePlayerVideo() as { video: Video };
   const clipboard = useClipboard();
   const settings = useSettings();
@@ -46,33 +43,63 @@ export const ButtonShare: FC<ButtonDownloadProps> = memo(({ iconSize }) => {
   };
 
   return (
+    <>
+      <Menu.Item
+        onClick={() => handleClick("holoplay")}
+        leftSection={<IconCopy size={18} />}
+      >
+        {t("share.holoplay.link")}
+      </Menu.Item>
+      <Menu.Item
+        onClick={() => handleClick("invidious")}
+        leftSection={<IconPlayerPlay size={18} />}
+      >
+        {t("share.invidious.link")}
+      </Menu.Item>
+      <Menu.Item
+        onClick={() => handleClick("youtube")}
+        leftSection={<IconBrandYoutube size={18} />}
+      >
+        {t("share.youtube.link")}
+      </Menu.Item>
+    </>
+  );
+});
+
+export const ButtonShare = memo(() => {
+  const { t } = useTranslation();
+
+  return (
     <Menu shadow="md" width={220}>
       <Menu.Target>
-        <ActionIcon color="transparent" title={t("button.share.video")}>
-          <IconShare size={iconSize} />
-        </ActionIcon>
+        <PlayerIconButton
+          label={t("button.share.video")}
+          caption={t("menu.video.share")}
+        >
+          <IconShare size={20} />
+        </PlayerIconButton>
       </Menu.Target>
       <Menu.Dropdown>
         <Menu.Label>{t("share.title")}</Menu.Label>
-        <Menu.Item
-          onClick={() => handleClick("holoplay")}
-          leftSection={<IconCopy size={18} />}
-        >
-          {t("share.holoplay.link")}
-        </Menu.Item>
-        <Menu.Item
-          onClick={() => handleClick("invidious")}
-          leftSection={<IconPlayerPlay size={18} />}
-        >
-          {t("share.invidious.link")}
-        </Menu.Item>
-        <Menu.Item
-          onClick={() => handleClick("youtube")}
-          leftSection={<IconBrandYoutube size={18} />}
-        >
-          {t("share.youtube.link")}
-        </Menu.Item>
+        <ShareItems />
       </Menu.Dropdown>
     </Menu>
+  );
+});
+
+export const ShareSubMenu = memo(() => {
+  const { t } = useTranslation();
+
+  return (
+    <Menu.Sub position="left-end">
+      <Menu.Sub.Target>
+        <Menu.Sub.Item leftSection={<IconShare size={18} />}>
+          {t("menu.video.share")}
+        </Menu.Sub.Item>
+      </Menu.Sub.Target>
+      <Menu.Sub.Dropdown>
+        <ShareItems />
+      </Menu.Sub.Dropdown>
+    </Menu.Sub>
   );
 });

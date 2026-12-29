@@ -8,9 +8,11 @@ import {
   useState,
 } from "react";
 
-import { usePlayerTime } from "../providers/Player";
+import { usePlayerTime, usePlayerVideo } from "../providers/Player";
 import { audioController } from "../services/playback/audioController";
 import { displayTimeBySeconds } from "../utils/displayTimeBySeconds";
+import { findChapter } from "../utils/findChapter";
+import { ChapterMarks } from "./ChapterMarks";
 import classes from "./PlayerProgress.module.css";
 import { SponsorBlockBar } from "./SponsorBlockBar";
 
@@ -45,6 +47,7 @@ const handleKeyDownCapture = (event: KeyboardEvent) => {
 export const PlayerProgress = memo(() => {
   const playerTime = usePlayerTime();
   const { audioDuration } = playerTime;
+  const { video } = usePlayerVideo();
 
   // Position being dragged to (null at rest): the thumb follows the pointer
   // instead of the playback, which only jumps on release.
@@ -90,9 +93,17 @@ export const PlayerProgress = memo(() => {
 
   // Nothing to aim at until the duration is known.
   const targetValue = audioDuration ? (dragValue ?? hoverValue) : null;
+  const targetSeconds =
+    targetValue !== null && audioDuration
+      ? (targetValue * audioDuration) / 100
+      : null;
+  const targetChapter =
+    targetSeconds !== null
+      ? findChapter(video?.chapters ?? [], targetSeconds)
+      : undefined;
 
   return (
-    <Flex align="center" gap="md" style={{ flex: 1 }}>
+    <Flex align="center" gap="md" style={{ flex: 1, minWidth: 0 }}>
       <Text size="sm" c="white" className={classes.time}>
         {String(playerTime.formatedCurrentTime ?? "00:00")}
       </Text>
@@ -121,16 +132,26 @@ export const PlayerProgress = memo(() => {
           onChangeEnd={handleChangeEnd}
           step={DRAG_STEP}
           size="sm"
+          color="white"
         />
         <SponsorBlockBar />
-        {targetValue !== null && audioDuration ? (
+        <div className={classes.chapterMarks}>
+          <ChapterMarks />
+        </div>
+        {targetSeconds !== null && audioDuration ? (
           <>
             {dragValue === null ? <div className={classes.preview} /> : null}
-            <div className={classes.targetTime} aria-hidden>
-              {displayTimeBySeconds(
-                (targetValue * audioDuration) / 100,
-                audioDuration,
-              )}
+            <div
+              className={classes.targetTime}
+              data-with-chapter={targetChapter ? true : undefined}
+              aria-hidden
+            >
+              {targetChapter ? (
+                <div className={classes.targetChapter}>
+                  {targetChapter.title}
+                </div>
+              ) : null}
+              {displayTimeBySeconds(targetSeconds, audioDuration)}
             </div>
           </>
         ) : null}

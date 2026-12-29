@@ -7,7 +7,7 @@ import type {
   Video,
   VideoThumbnail,
 } from "../../types/interfaces/Video";
-import { type ColorInfo, colorExtractor } from "../../utils/colorExtractor";
+import { extractMainColor } from "../../utils/colorExtractor";
 import { formatedCardVideo } from "../../utils/formatData";
 import { notifyError } from "../../utils/notify";
 import { database } from "../database";
@@ -51,7 +51,8 @@ export interface PlayerVideo {
   video: Video | null;
   sponsorBlockSegments: SponsorBlockSegment[] | null;
   thumbnailUrl: string | null;
-  primaryColor: ColorInfo | null;
+  // Null until extracted, or when the thumbnail has no colour.
+  primaryColor: string | null;
 }
 
 export const initialPlayerVideoState: PlayerVideo = {
@@ -61,15 +62,10 @@ export const initialPlayerVideoState: PlayerVideo = {
   primaryColor: null,
 };
 
-const DEFAULT_PRIMARY_COLOR = {
-  color: "#000",
-  count: 1,
-};
-
 // Past this many seconds into a track, "previous" restarts it instead of
 // going back to the previous track (like most players).
 const RESTART_THRESHOLD = 3;
-const COLOR_EXTRACTION_TIMEOUT = 3000;
+const COLOR_EXTRACTION_TIMEOUT = 6000;
 const VOLUME_PERSIST_DELAY = 500;
 
 interface PlaybackSnapshot {
@@ -213,7 +209,7 @@ export class PlaybackService {
           // Extracted in the background (see below): waiting for it used
           // to delay every track start, by up to 10s when the thumbnail
           // didn't load.
-          primaryColor: DEFAULT_PRIMARY_COLOR,
+          primaryColor: null,
           sponsorBlockSegments: sponsorBlockSegments.segments,
         },
         url: data.sources[0],
@@ -223,7 +219,7 @@ export class PlaybackService {
         embedStartTime: 0,
       });
 
-      this.extractPrimaryColor(token, thumbnailUrl);
+      this.extractPrimaryColor(token, videoId, thumbnailUrl);
     } catch (error) {
       if (token !== this.playToken) return;
       if (settings?.videoMode) {
@@ -381,7 +377,7 @@ export class PlaybackService {
     return {
       video,
       thumbnailUrl: pickThumbnail(thumbnails)?.url ?? null,
-      primaryColor: DEFAULT_PRIMARY_COLOR,
+      primaryColor: null,
       sponsorBlockSegments: null,
     };
   }
@@ -393,17 +389,19 @@ export class PlaybackService {
     }
   }
 
-  private async extractPrimaryColor(token: number, url: string | null) {
+  private async extractPrimaryColor(
+    token: number,
+    videoId: string,
+    url: string | null,
+  ) {
     if (!url) return;
-    // The extraction library only resolves on image load (no error
-    // handling), so a broken thumbnail would otherwise never settle.
-    const colors = await Promise.race([
-      colorExtractor.extractColor(url).catch(() => null),
+    const primaryColor = await Promise.race([
+      extractMainColor(videoId, url),
       timeout(COLOR_EXTRACTION_TIMEOUT),
     ]);
     const video = this.snapshot.video;
-    if (token !== this.playToken || !colors?.[0] || !video) return;
-    this.commit({ video: { ...video, primaryColor: colors[0] } });
+    if (token !== this.playToken || !primaryColor || !video) return;
+    this.commit({ video: { ...video, primaryColor } });
   }
 
   private persistVolume(volume: number) {
