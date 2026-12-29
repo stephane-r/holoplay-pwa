@@ -3,9 +3,16 @@ import { expect, test } from "@playwright/test";
 test("default blocks are visible", async ({ page }) => {
   await page.goto("localhost:3000");
 
-  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
-  await expect(page.getByTestId("recently-play-empty")).toBeVisible();
-  await expect(page.getByTestId("recent-favorites")).toBeVisible();
+  await expect(
+    page.getByRole("heading", { level: 1, name: /^Good / }),
+  ).toBeVisible();
+  // Nothing played or liked yet: these sections are left out.
+  await expect(
+    page.getByRole("heading", { name: "Recently Play" }),
+  ).not.toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Recent favorites" }),
+  ).not.toBeVisible();
   await expect(
     page.getByRole("list", { name: "Moods" }).getByRole("listitem"),
   ).toHaveCount(10);

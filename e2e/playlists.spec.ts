@@ -66,7 +66,7 @@ test.describe.serial("playlists", () => {
     await page
       .getByRole("listitem")
       .first()
-      .getByRole("button", { name: "Card menu" })
+      .getByRole("button", { name: "More actions" })
       .click();
 
     await expect(page.getByRole("menu")).toBeVisible();

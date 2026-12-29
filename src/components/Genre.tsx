@@ -1,4 +1,4 @@
-import { Box, Flex, Space, Title, UnstyledButton } from "@mantine/core";
+import { Box, Title, UnstyledButton } from "@mantine/core";
 import { type FC, type PropsWithChildren, memo } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
@@ -11,9 +11,9 @@ import {
   featuredGenres,
 } from "../utils/genres";
 import { buildSearchUrl } from "../utils/routeParams";
+import { DashboardSection } from "./DashboardSection";
 import classes from "./Genre.module.css";
 import { GenreMotif } from "./GenreMotif";
-import { LinkSeeAll } from "./LinkSeeAll";
 
 interface GenreLinkProps {
   name: string;
@@ -46,9 +46,7 @@ export const MoodList = memo(() => {
   const getLabel = useGenreLabel();
 
   return (
-    <>
-      <Title order={2}>{t("genre.moods.title")}</Title>
-      <Space h="lg" />
+    <DashboardSection title={t("genre.moods.title")}>
       <div
         role="list"
         aria-label={t("genre.moods.title")}
@@ -62,7 +60,7 @@ export const MoodList = memo(() => {
           </Box>
         ))}
       </div>
-    </>
+    </DashboardSection>
   );
 });
 
@@ -71,12 +69,7 @@ export const FeaturedGenreList = memo(() => {
   const getLabel = useGenreLabel();
 
   return (
-    <>
-      <Flex align="baseline" gap={12}>
-        <Title order={2}>{t("genre.genres.title")}</Title>
-        <LinkSeeAll to="/genres" />
-      </Flex>
-      <Space h="lg" />
+    <DashboardSection title={t("genre.genres.title")} seeAll="/genres">
       <div
         role="list"
         aria-label={t("genre.genres.title")}
@@ -91,7 +84,7 @@ export const FeaturedGenreList = memo(() => {
           </Box>
         ))}
       </div>
-    </>
+    </DashboardSection>
   );
 });
 

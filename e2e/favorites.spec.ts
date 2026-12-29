@@ -18,10 +18,13 @@ test("save card in favorites", async ({ page }) => {
     .getByRole("listitem")
     .first();
   await expect(card).toBeVisible();
-  await card.getByRole("button", { name: "Add to favorite" }).click();
+  await card.getByRole("button", { name: "More actions" }).click();
+  await page.getByRole("menuitem", { name: "Add to favorite" }).click();
+  await card.getByRole("button", { name: "More actions" }).click();
   await expect(
-    page.getByRole("button", { name: "Remove from favorite" }),
+    page.getByRole("menuitem", { name: "Remove from favorite" }),
   ).toBeVisible();
+  await page.keyboard.press("Escape");
 
   // Go to Favorites page
   await navigateTo(page, "Favorites", "Favorites");
@@ -39,9 +42,6 @@ test("save card in favorites", async ({ page }) => {
   await expect(
     page.getByRole("list", { name: "Favorites list" }).getByRole("listitem"),
   ).toHaveCount(1);
-  await expect(
-    page.getByRole("button", { name: "Remove from favorite" }),
-  ).toBeVisible();
 
   // Switch tab to Videos
   await page.getByRole("tablist").getByRole("tab", { name: "Videos" }).click();
@@ -57,7 +57,4 @@ test("save card in favorites", async ({ page }) => {
       .getByRole("list", { name: "Favorites videos list" })
       .getByRole("listitem"),
   ).toHaveCount(1);
-  await expect(
-    page.getByRole("button", { name: "Remove from favorite" }),
-  ).toBeVisible();
 });

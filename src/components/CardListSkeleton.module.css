@@ -1,0 +1,7 @@
+.row {
+  overflow: hidden;
+}
+
+.cover {
+  aspect-ratio: 16 / 9;
+}

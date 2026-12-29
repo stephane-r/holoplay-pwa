@@ -44,7 +44,7 @@ test("sync playlists and favorites to another device via backup code", async ({
   await pageA
     .getByRole("listitem")
     .first()
-    .getByRole("button", { name: "Card menu" })
+    .getByRole("button", { name: "More actions" })
     .click();
   await pageA
     .getByRole("menu")
@@ -72,10 +72,13 @@ test("sync playlists and favorites to another device via backup code", async ({
     .getByRole("listitem")
     .first();
   await expect(favoriteCard).toBeVisible({ timeout: 10000 });
-  await favoriteCard.getByRole("button", { name: "Add to favorite" }).click();
+  await favoriteCard.getByRole("button", { name: "More actions" }).click();
+  await pageA.getByRole("menuitem", { name: "Add to favorite" }).click();
+  await favoriteCard.getByRole("button", { name: "More actions" }).click();
   await expect(
-    pageA.getByRole("button", { name: "Remove from favorite" }),
+    pageA.getByRole("menuitem", { name: "Remove from favorite" }),
   ).toBeVisible();
+  await pageA.keyboard.press("Escape");
 
   // --- Save data and get the backup code ---
   await navigateTo(pageA, "Settings", "Settings");
@@ -176,7 +179,7 @@ test("importing a playlist with an existing name merges videos instead of duplic
   await pageA
     .getByRole("listitem")
     .first()
-    .getByRole("button", { name: "Card menu" })
+    .getByRole("button", { name: "More actions" })
     .click();
   await pageA
     .getByRole("menu")
@@ -239,7 +242,7 @@ test("importing a playlist with an existing name merges videos instead of duplic
     .getByRole("listitem")
     .first();
   await expect(searchCard).toBeVisible({ timeout: 10000 });
-  await searchCard.getByRole("button", { name: "Card menu" }).click();
+  await searchCard.getByRole("button", { name: "More actions" }).click();
   await pageB
     .getByRole("menu")
     .getByRole("menuitem", { name: "Add to playlist" })
@@ -308,10 +311,13 @@ test("imported favorite appears without navigating away or reloading", async ({
     .getByRole("listitem")
     .first();
   await expect(favoriteCard).toBeVisible({ timeout: 10000 });
-  await favoriteCard.getByRole("button", { name: "Add to favorite" }).click();
+  await favoriteCard.getByRole("button", { name: "More actions" }).click();
+  await pageA.getByRole("menuitem", { name: "Add to favorite" }).click();
+  await favoriteCard.getByRole("button", { name: "More actions" }).click();
   await expect(
-    pageA.getByRole("button", { name: "Remove from favorite" }),
+    pageA.getByRole("menuitem", { name: "Remove from favorite" }),
   ).toBeVisible();
+  await pageA.keyboard.press("Escape");
 
   await navigateTo(pageA, "Settings", "Settings");
   await pageA
