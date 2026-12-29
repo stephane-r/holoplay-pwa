@@ -30,8 +30,9 @@ interface VideoCardProps {
   playlistId?: PlaylistId;
 }
 
-export const isLiveStream = (video: CardVideo) =>
-  video.type === "livestream" || video.liveNow || video.lengthSeconds === 0;
+export const isLiveStream = (
+  video: Pick<Video, "type" | "liveNow" | "lengthSeconds">,
+) => video.type === "livestream" || video.liveNow || video.lengthSeconds === 0;
 
 export const VideoCard: FC<VideoCardProps> = memo(
   ({ video, currentInstanceUri, queue, playlistId }) => {

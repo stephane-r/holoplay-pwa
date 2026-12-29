@@ -1,0 +1,22 @@
+/* The same as on the cards (see Card.module.css), smaller. */
+.badge {
+  position: absolute;
+  left: rem(4px);
+  bottom: rem(4px);
+  max-width: calc(100% - rem(8px));
+  padding: 0 rem(5px);
+  border-radius: rem(4px);
+  overflow: hidden;
+  background: rgba(0, 0, 0, 0.75);
+  color: var(--mantine-color-white);
+  font-size: rem(11px);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  &[data-live] {
+    background: var(--mantine-color-red-8);
+    font-weight: 600;
+  }
+}

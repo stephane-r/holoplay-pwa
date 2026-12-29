@@ -54,13 +54,14 @@
 }
 
 .thumbnail {
+  position: relative;
   flex-shrink: 0;
   width: rem(100px);
   height: rem(60px);
 
   @media (max-width: $mantine-breakpoint-sm) {
-    width: rem(52px);
-    height: rem(52px);
+    width: rem(72px);
+    height: rem(44px);
   }
 }
 
@@ -72,12 +73,8 @@
   object-fit: cover;
 }
 
-.duration {
-  flex-shrink: 0;
-}
-
-/* Take the duration's place when the row is hovered or reached with the
-   keyboard; always there on touch screens. */
+/* Only there when the row is hovered or reached with the keyboard; always on
+   touch screens. */
 .actions {
   position: relative;
   z-index: 2;
@@ -91,18 +88,10 @@
   .row:not(:hover, [data-dragging], :has(:focus-visible)) .actions {
     position: absolute;
     right: 0;
+    /* Out of the row, it would make the list scroll sideways. */
+    margin-right: 0;
     opacity: 0;
     pointer-events: none;
-  }
-
-  .row:is(:hover, [data-dragging], :has(:focus-visible)) .duration {
-    display: none;
-  }
-}
-
-@media (hover: none) {
-  .duration {
-    display: none;
   }
 }
 

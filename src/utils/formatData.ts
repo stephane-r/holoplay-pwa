@@ -63,7 +63,8 @@ export const formatedCardChannel = (
   channel: CardChannel | Channel,
 ): CardChannel => {
   return {
-    type: channel.type,
+    // Only search results have it, not the channel's own API response.
+    type: "channel",
     author: channel.author,
     authorId: channel.authorId,
     description: channel.description,

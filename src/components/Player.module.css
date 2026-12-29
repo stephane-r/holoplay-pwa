@@ -97,6 +97,38 @@
   }
 }
 
+/* The queue: only its list scrolls, under the title. */
+.drawer {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.drawerHeader {
+  flex: none;
+  background: transparent;
+}
+
+.drawerBody {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.drawerList {
+  flex: 1;
+  min-height: 0;
+}
+
+.drawerClose {
+  color: inherit;
+
+  @mixin hover {
+    background: rgba(255, 255, 255, 0.12);
+  }
+}
+
 /* Room for the player at the end of scrolled content. */
 .spacer {
   height: 0;

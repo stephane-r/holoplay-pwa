@@ -9,9 +9,9 @@ import { playbackService } from "../services/playback";
 import { usePlaybackService } from "../services/playback/usePlaybackService";
 import type { Video } from "../types/interfaces/Video";
 import { resolveImageUrl } from "../utils/cardImages";
-import { displayTimeBySeconds } from "../utils/displayTimeBySeconds";
 import { getThumbnailQuality } from "../utils/formatData";
 import { getTrackIds } from "../utils/trackIds";
+import { DurationBadge } from "./DurationBadge";
 import { Equalizer } from "./Equalizer";
 import { Image } from "./Image";
 import classes from "./QueueList.module.css";
@@ -97,6 +97,7 @@ const QueueRow: FC<QueueRowProps> = ({
           className={classes.image}
           loading="lazy"
         />
+        <DurationBadge video={video} />
       </span>
       <span className={classes.text}>
         <Text span size="sm" fw={isCurrent ? 700 : 500} lineClamp={1}>
@@ -109,11 +110,6 @@ const QueueRow: FC<QueueRowProps> = ({
         ) : null}
       </span>
       {isCurrent ? <Equalizer /> : null}
-      {video.lengthSeconds ? (
-        <Text span size="xs" c="dimmed" className={classes.duration}>
-          {displayTimeBySeconds(video.lengthSeconds)}
-        </Text>
-      ) : null}
       <div className={classes.actions}>
         {isCurrent ? null : (
           <UnstyledButton

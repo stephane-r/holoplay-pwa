@@ -17,6 +17,7 @@ import {
   formatedCardPlaylist,
   formatedCardVideo,
 } from "../utils/formatData";
+import { notifyError } from "../utils/notify";
 import { PlayerIconButton } from "./PlayerIconButton";
 
 interface ButtonFavoriteProps extends ActionIconProps {
@@ -69,11 +70,21 @@ export const ButtonFavorite: FC<ButtonFavoriteProps> = memo(
       await database.removeFavorite(card);
     };
 
-    const handleClick = () => {
-      if (isFavorite) {
-        return handleDelete();
+    const handleClick = async () => {
+      try {
+        await (isFavorite ? handleDelete() : handleAdd());
+      } catch (error) {
+        // Still logged: the notification doesn't say what went wrong.
+        console.error(error);
+        notifyError({
+          title: t("error"),
+          message: t(
+            isFavorite
+              ? "button.favorite.remove.error"
+              : "button.favorite.add.error",
+          ),
+        });
       }
-      return handleAdd();
     };
 
     const Icon = isFavorite ? IconHeartFilled : IconHeart;
