@@ -5,3 +5,17 @@
 .cover {
   aspect-ratio: 16 / 9;
 }
+
+/* CardList has one grid per row; here a single one holds them all. */
+.grid {
+  row-gap: var(--mantine-spacing-lg);
+
+  @media (max-width: $mantine-breakpoint-sm) {
+    row-gap: var(--mantine-spacing-sm);
+  }
+}
+
+/* Nothing to hover yet. */
+.card {
+  pointer-events: none;
+}

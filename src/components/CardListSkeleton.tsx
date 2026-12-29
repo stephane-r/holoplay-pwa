@@ -26,7 +26,7 @@ export const CardListSkeleton: FC<CardListSkeletonProps> = memo(
         className={
           horizontal
             ? `${listClasses.flexGrid} ${classes.row}`
-            : listClasses.gridRow
+            : `${listClasses.gridRow} ${classes.grid}`
         }
         style={
           horizontal
@@ -41,7 +41,7 @@ export const CardListSkeleton: FC<CardListSkeletonProps> = memo(
               key={index}
               className={horizontal ? listClasses.flexColumn : undefined}
             >
-              <div className={cardClasses.card}>
+              <div className={`${cardClasses.card} ${classes.card}`}>
                 <Skeleton radius={10} className={classes.cover} />
                 <Skeleton height={14} mt={12} radius="sm" />
                 <Skeleton height={12} mt={8} width="60%" radius="sm" />
