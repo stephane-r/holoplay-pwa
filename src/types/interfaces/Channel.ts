@@ -1,7 +1,6 @@
 import type { VideoThumbnail } from "./Video";
 
 export interface Channel {
-  type: "channel";
   author: string;
   authorId: string;
   authorUrl: string;
