@@ -5,8 +5,8 @@ import { IconSearch } from "@tabler/icons-react";
 import { memo, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { database } from "../services/database";
 import { useSearchValues, useSetSearchValues } from "../providers/Search";
+import { database } from "../services/database";
 import { Form } from "./Form";
 import classes from "./SearchBar.module.css";
 import { SearcHistoryMenu } from "./SearchHistoryMenu";
@@ -68,9 +68,10 @@ export const SearchBar = memo(() => {
             <TextInput
               id="js-search-bar-input"
               ref={inputRef}
-              leftSection={<IconSearch size={15} />}
+              leftSection={<IconSearch size={18} stroke={1.5} />}
               placeholder={t("search.bar.placeholder") as string}
-              radius="md"
+              radius="xl"
+              size="md"
               {...form.getInputProps("q")}
               autoComplete="off"
               rightSectionWidth={isMacos ? 63 : 83}

@@ -1,0 +1,19 @@
+.artwork {
+  display: grid;
+  place-items: center;
+  width: rem(28px);
+  height: rem(28px);
+  overflow: hidden;
+  border-radius: rem(6px);
+  background: light-dark(
+    var(--mantine-color-gray-2),
+    var(--mantine-color-dark-4)
+  );
+}
+
+.image {
+  display: block;
+  width: rem(28px);
+  height: rem(28px);
+  object-fit: cover;
+}

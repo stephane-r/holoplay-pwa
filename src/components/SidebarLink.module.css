@@ -1,0 +1,67 @@
+.link {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: rem(12px);
+  height: rem(44px);
+  /* Centres the icon in the folded menu, so it stays put as the menu folds. */
+  padding-inline: rem(12px);
+  overflow: hidden;
+  border-radius: var(--mantine-radius-md);
+  color: light-dark(var(--mantine-color-gray-7), var(--mantine-color-dark-0));
+  font-size: rem(15px);
+  text-decoration: none;
+  transition:
+    background-color 150ms ease,
+    color 150ms ease;
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+
+  @mixin hover {
+    background: light-dark(
+      var(--mantine-color-gray-2),
+      var(--mantine-color-dark-5)
+    );
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mantine-primary-color-filled);
+    outline-offset: rem(-2px);
+  }
+
+  &[aria-current="page"] {
+    &,
+    &:hover {
+      background: var(--mantine-primary-color-light);
+      color: var(--mantine-primary-color-light-color);
+      font-weight: 600;
+    }
+  }
+}
+
+/* Same width for the icons and the playlists' artwork, so names line up. */
+.icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: rem(28px);
+  height: rem(28px);
+}
+
+.label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: opacity 150ms ease;
+
+  [data-collapsed="true"] > & {
+    opacity: 0;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}

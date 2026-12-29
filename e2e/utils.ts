@@ -7,13 +7,13 @@ export const navigateTo = async (
 ) => {
   await page
     .getByRole("navigation", { name: "App navigation" })
-    .getByRole("button", { name: label })
+    .getByRole("link", { name: label, exact: true })
     .click();
   await expect(
     page
       .getByRole("navigation", { name: "App navigation" })
-      .getByRole("button", { name: label }),
-  ).toHaveAttribute("aria-selected", "true");
+      .getByRole("link", { name: label, exact: true }),
+  ).toHaveAttribute("aria-current", "page");
   await expect(page.getByRole("heading", { name: heading })).toBeVisible();
 };
 

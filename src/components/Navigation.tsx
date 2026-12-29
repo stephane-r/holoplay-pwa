@@ -1,81 +1,102 @@
-import { AppShell, Center, Stack } from "@mantine/core";
+import { ActionIcon, AppShell, Tooltip } from "@mantine/core";
+import { useLocalStorage } from "@mantine/hooks";
+import {
+  IconLayoutSidebarLeftCollapse,
+  IconLayoutSidebarLeftExpand,
+} from "@tabler/icons-react";
 import { memo } from "react";
 import { useTranslation } from "react-i18next";
 
-import { getNavigationItemsForSurface } from "../config/navigationItems";
-import { useStableNavigate } from "../providers/Navigate";
+import {
+  type NavigationSection,
+  getNavigationItemsForSurface,
+} from "../config/navigationItems";
 import { useSearchUrl } from "../providers/Search";
 import { useTrendingUrl } from "../providers/TrendingFilters";
-import { AppVersion } from "./AppVersion";
-import { ButtonSyncData } from "./ButtonSyncData";
 import { Logo } from "./Logo";
-import { NavbarLink } from "./NavbarLink";
 import classes from "./Navigation.module.css";
 import { PlayerSpace } from "./Player";
+import { SidebarGroup } from "./SidebarGroup";
+import { SidebarLink } from "./SidebarLink";
+import { SidebarPlaylists } from "./SidebarPlaylists";
 
-const NAVIGATION_WIDTH = 88;
+const WIDTH = 236;
+const COLLAPSED_WIDTH = 76;
 
 const DESKTOP_ITEMS = getNavigationItemsForSurface("desktop");
 
 export const Navigation = memo(() => {
   const { t } = useTranslation();
-  const navigate = useStableNavigate();
-  // Search and Trending navigate to a URL that carries the current
-  // query/filters rather than their bare `activePath` — called
-  // unconditionally here (not per-item) to keep every item's rendering
-  // uniform regardless of which one needs an override.
-  const searchUrl = useSearchUrl();
-  const trendingUrl = useTrendingUrl();
+  const [collapsed, setCollapsed] = useLocalStorage({
+    key: "navigation-collapsed",
+    defaultValue: false,
+    // Read synchronously, or a folded menu would open then fold on load.
+    getInitialValueInEffect: false,
+  });
+  // Search and Trending lead to a URL that carries the current query/filters
+  // rather than to their bare `activePath`.
   const urlOverrides: Partial<Record<string, string>> = {
-    search: searchUrl,
-    trending: trendingUrl,
+    search: useSearchUrl(),
+    trending: useTrendingUrl(),
   };
+
+  const renderLinks = (section: NavigationSection) =>
+    DESKTOP_ITEMS.filter((item) => item.section === section).map(
+      ({ id, icon: Icon, translationKey, activePath }) => (
+        <SidebarLink
+          key={id}
+          icon={<Icon stroke={1.5} />}
+          label={t(translationKey)}
+          path={activePath}
+          url={urlOverrides[id]}
+          collapsed={collapsed}
+        />
+      ),
+    );
+
+  const toggleLabel = t(
+    collapsed ? "navigation.expand" : "navigation.collapse",
+  );
 
   return (
     <AppShell.Navbar
       aria-label="App navigation"
-      w={{ base: NAVIGATION_WIDTH }}
+      w={collapsed ? COLLAPSED_WIDTH : WIDTH}
       className={classes.navbar}
     >
-      <Center>
-        <Logo />
-      </Center>
-      <AppShell.Section grow mt={24}>
-        <Stack justify="center" gap="sm">
-          {DESKTOP_ITEMS.filter((item) => item.section === "primary").map(
-            (item) => (
-              <NavbarLink
-                key={item.id}
-                icon={item.icon}
-                label={t(item.translationKey)}
-                activePath={item.activePath}
-                onClick={
-                  urlOverrides[item.id]
-                    ? () => navigate(urlOverrides[item.id] as string)
-                    : undefined
-                }
-              />
-            ),
-          )}
-        </Stack>
-      </AppShell.Section>
-      <AppShell.Section>
-        <Stack justify="center" gap="sm">
-          <ButtonSyncData />
-          {DESKTOP_ITEMS.filter((item) => item.section === "secondary").map(
-            (item) => (
-              <NavbarLink
-                key={item.id}
-                icon={item.icon}
-                label={t(item.translationKey)}
-                activePath={item.activePath}
-              />
-            ),
-          )}
-          <AppVersion align="center" />
-        </Stack>
-        <PlayerSpace />
-      </AppShell.Section>
+      <div className={classes.top} data-collapsed={collapsed}>
+        <Logo nameHidden={collapsed} />
+        <Tooltip label={toggleLabel} position="right">
+          <ActionIcon
+            variant="subtle"
+            color="gray"
+            size={40}
+            radius="md"
+            className={classes.toggle}
+            onClick={() => setCollapsed((state) => !state)}
+            aria-label={toggleLabel}
+            aria-expanded={!collapsed}
+          >
+            {collapsed ? (
+              <IconLayoutSidebarLeftExpand size={20} stroke={1.5} />
+            ) : (
+              <IconLayoutSidebarLeftCollapse size={20} stroke={1.5} />
+            )}
+          </ActionIcon>
+        </Tooltip>
+      </div>
+      {/* Scrolls on its own when the window is too short. */}
+      <div className={classes.groups}>
+        <SidebarGroup title={t("navigation.discover")} collapsed={collapsed}>
+          {renderLinks("discover")}
+        </SidebarGroup>
+        <SidebarGroup title={t("navigation.library")} collapsed={collapsed}>
+          {renderLinks("library")}
+        </SidebarGroup>
+        <SidebarPlaylists collapsed={collapsed} />
+      </div>
+      <div className={classes.bottom}>{renderLinks("secondary")}</div>
+      <PlayerSpace />
     </AppShell.Navbar>
   );
 });

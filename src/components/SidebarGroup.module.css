@@ -1,0 +1,51 @@
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: rem(2px);
+
+  & + & {
+    margin-top: rem(12px);
+  }
+}
+
+/* Keeps its height in the folded menu, where a line replaces the text: the
+   links below don't move. */
+.title {
+  position: relative;
+  height: rem(28px);
+  padding-inline: rem(12px);
+  overflow: hidden;
+  color: var(--mantine-color-dimmed);
+  font-size: rem(13px);
+  line-height: rem(24px);
+  white-space: nowrap;
+
+  &::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    right: rem(12px);
+    left: rem(12px);
+    border-top: 1px solid
+      light-dark(var(--mantine-color-gray-3), var(--mantine-color-dark-4));
+    opacity: 0;
+  }
+
+  & > span,
+  &::after {
+    transition: opacity 150ms ease;
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
+  }
+
+  [data-collapsed="true"] > & > span {
+    opacity: 0;
+  }
+
+  /* Nothing to separate above the first group. */
+  .group + [data-collapsed="true"] > &::after {
+    opacity: 1;
+  }
+}

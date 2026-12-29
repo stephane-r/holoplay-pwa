@@ -109,10 +109,7 @@ test("sync playlists and favorites to another device via backup code", async ({
   await pageB.goto("localhost:3000");
   await selectedInstance(pageB);
 
-  await pageB
-    .getByRole("navigation", { name: "App navigation" })
-    .getByRole("button", { name: "Sync data" })
-    .click();
+  await pageB.getByRole("button", { name: "Sync data" }).click();
   const dialog = pageB.getByRole("dialog", { name: "Sync data" });
   await expect(dialog).toBeVisible();
 
@@ -265,10 +262,7 @@ test("importing a playlist with an existing name merges videos instead of duplic
   await expect(pageB.getByRole("listitem")).toContainText("1 video");
 
   // --- Sync device A's playlist of the same name into device B ---
-  await pageB
-    .getByRole("navigation", { name: "App navigation" })
-    .getByRole("button", { name: "Sync data" })
-    .click();
+  await pageB.getByRole("button", { name: "Sync data" }).click();
   const dialog = pageB.getByRole("dialog", { name: "Sync data" });
   const boxes = dialog.getByRole("textbox");
   for (let i = 0; i < 6; i++) {
@@ -350,10 +344,7 @@ test("imported favorite appears without navigating away or reloading", async ({
     .getByRole("listitem");
   await expect(favoritesList).toHaveCount(0);
 
-  await pageB
-    .getByRole("navigation", { name: "App navigation" })
-    .getByRole("button", { name: "Sync data" })
-    .click();
+  await pageB.getByRole("button", { name: "Sync data" }).click();
   const dialog = pageB.getByRole("dialog", { name: "Sync data" });
   const boxes = dialog.getByRole("textbox");
   for (let i = 0; i < 6; i++) {

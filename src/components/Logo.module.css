@@ -1,0 +1,23 @@
+.logo {
+  display: flex;
+  width: max-content;
+  height: rem(40px);
+  align-items: center;
+  gap: rem(10px);
+  color: var(--mantine-color-text);
+  font-size: rem(19px);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.name {
+  transition: opacity 150ms ease;
+
+  &[data-hidden="true"] {
+    opacity: 0;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
