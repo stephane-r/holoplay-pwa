@@ -11,8 +11,6 @@
   align-items: center;
   justify-content: space-between;
   gap: rem(8px);
-  max-width: var(--content-max-width);
-  margin-inline: auto;
   padding: rem(16px) rem(20px);
 
   @media (max-width: $mantine-breakpoint-md) {
