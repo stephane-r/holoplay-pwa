@@ -3,7 +3,7 @@ import {
   IconHistory,
   IconHome2,
   IconInfoCircle,
-  IconMusic,
+  IconPlaylist,
   IconSearch,
   IconSettings,
   IconTrendingUp,
@@ -15,15 +15,17 @@ import type { RoutePath } from "../components/NavbarLink";
 
 export type NavigationSurface = "desktop" | "mobile";
 
+export type NavigationSection = "discover" | "library" | "secondary";
+
 export interface NavigationItem {
   id: string;
   icon: ComponentType<{ stroke?: number }>;
   translationKey: string;
   activePath: RoutePath;
-  // "primary" items appear above the divider (desktop's main section,
-  // mobile's bottom bar / top of the "More" drawer); "secondary" ones
-  // appear below it (desktop's footer, the bottom of the drawer).
-  section: "primary" | "secondary";
+  // "discover" and "library" are the two titled groups of the desktop menu
+  // (on mobile: bottom bar / top of the "More" drawer); "secondary" items
+  // go below (bottom of the menu, bottom of the drawer).
+  section: NavigationSection;
   surfaces: NavigationSurface[];
   // Mobile only: order in which items earn a slot in the bottom bar when
   // there's room (lowest first) — whatever doesn't fit goes in the "More"
@@ -44,7 +46,7 @@ export const NAVIGATION_ITEMS: NavigationItem[] = [
     icon: IconHome2,
     translationKey: "navigation.dashboard",
     activePath: "/",
-    section: "primary",
+    section: "discover",
     surfaces: ["desktop", "mobile"],
     mobileBarPriority: 1,
   },
@@ -53,7 +55,7 @@ export const NAVIGATION_ITEMS: NavigationItem[] = [
     icon: IconSearch,
     translationKey: "navigation.search",
     activePath: "/search",
-    section: "primary",
+    section: "discover",
     surfaces: ["desktop", "mobile"],
     mobileBarPriority: 2,
   },
@@ -62,7 +64,7 @@ export const NAVIGATION_ITEMS: NavigationItem[] = [
     icon: IconTrendingUp,
     translationKey: "navigation.trending",
     activePath: "/trending",
-    section: "primary",
+    section: "discover",
     surfaces: ["desktop", "mobile"],
     mobileBarPriority: 6,
   },
@@ -71,7 +73,7 @@ export const NAVIGATION_ITEMS: NavigationItem[] = [
     icon: IconUsers,
     translationKey: "navigation.most-popular",
     activePath: "/most-popular",
-    section: "primary",
+    section: "discover",
     surfaces: ["desktop", "mobile"],
     mobileBarPriority: 7,
   },
@@ -80,16 +82,16 @@ export const NAVIGATION_ITEMS: NavigationItem[] = [
     icon: IconHeart,
     translationKey: "navigation.favorites",
     activePath: "/favorites",
-    section: "primary",
+    section: "library",
     surfaces: ["desktop", "mobile"],
     mobileBarPriority: 3,
   },
   {
     id: "playlists",
-    icon: IconMusic,
+    icon: IconPlaylist,
     translationKey: "navigation.playlists",
     activePath: "/playlists",
-    section: "primary",
+    section: "library",
     surfaces: ["desktop", "mobile"],
     mobileBarPriority: 4,
   },
@@ -98,7 +100,7 @@ export const NAVIGATION_ITEMS: NavigationItem[] = [
     icon: IconHistory,
     translationKey: "navigation.history",
     activePath: "/history",
-    section: "primary",
+    section: "library",
     surfaces: ["desktop", "mobile"],
     mobileBarPriority: 5,
   },

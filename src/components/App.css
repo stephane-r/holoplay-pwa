@@ -1,6 +1,8 @@
 :root {
   /* Desktop player bar (see Player.module.css). */
   --player-bar-height: 100px;
+  /* Header and page, side padding included: 1600px of content. */
+  --content-max-width: 1656px;
 }
 
 body {

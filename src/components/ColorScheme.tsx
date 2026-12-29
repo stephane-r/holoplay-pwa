@@ -17,18 +17,18 @@ export const ColorScheme = memo(() => {
 
   return (
     <ActionIcon
-      variant="filled"
-      radius="md"
+      variant="subtle"
+      radius="xl"
       color="gray"
-      style={{ height: 36, width: 36 }}
+      size={40}
       onClick={() => toggleColorScheme()}
       title="Toggle color scheme"
       aria-label="Toggle color scheme"
     >
       {colorScheme === "dark" ? (
-        <IconSun size={18} />
+        <IconSun size={20} stroke={1.5} />
       ) : (
-        <IconMoonStars size={18} />
+        <IconMoonStars size={20} stroke={1.5} />
       )}
     </ActionIcon>
   );

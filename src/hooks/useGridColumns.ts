@@ -23,8 +23,11 @@ export const useGridColumns = () => {
     undefined,
     OPTIONS,
   );
+  // The page stops growing past 1600px of content (see App.css).
+  const xxl = useMediaQuery("(min-width: 105em)", undefined, OPTIONS);
 
-  if (xl) return 6;
+  if (xxl) return 6;
+  if (xl) return 5;
   if (lg) return 4;
   if (md) return 3;
   return 2;

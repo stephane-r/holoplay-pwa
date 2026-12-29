@@ -1,8 +1,7 @@
-import { Box, Flex, Space } from "@mantine/core";
+import { Box, Flex } from "@mantine/core";
 import { memo } from "react";
 
 import { ColorScheme } from "./ColorScheme";
-import { GithubActionIcon } from "./GithubActionIcon";
 import classes from "./Header.module.css";
 import { SearchBar } from "./SearchBar";
 import { SyncActionIcon } from "./SyncActionIcon";
@@ -10,19 +9,15 @@ import { SyncActionIcon } from "./SyncActionIcon";
 export const Header = memo(() => {
   return (
     <header className={classes.container}>
-      <SearchBar />
-      <Space w={8} />
-      <Flex gap={8}>
-        <Box hiddenFrom="md">
+      <div className={classes.content}>
+        <SearchBar />
+        <Flex gap={4}>
           <SyncActionIcon />
-        </Box>
-        <Box visibleFrom="md">
-          <GithubActionIcon />
-        </Box>
-        <Box visibleFrom="sm">
-          <ColorScheme />
-        </Box>
-      </Flex>
+          <Box visibleFrom="sm">
+            <ColorScheme />
+          </Box>
+        </Flex>
+      </div>
     </header>
   );
 });

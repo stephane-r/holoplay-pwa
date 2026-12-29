@@ -17,7 +17,7 @@ interface MobileNavigationProps {
 export const MobileNavigation: FC<MobileNavigationProps> = memo(
   ({ items, urlOverrides, onClose }) => {
     const { t } = useTranslation();
-    const primaryItems = items.filter((item) => item.section === "primary");
+    const primaryItems = items.filter((item) => item.section !== "secondary");
     const secondaryItems = items.filter((item) => item.section === "secondary");
 
     return (
