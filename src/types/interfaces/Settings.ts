@@ -18,6 +18,9 @@ export interface Settings {
   videoMode: boolean;
   deviceId: string;
   devices: RemoteDevice[];
+  // Whether other devices can start a video here. Undefined in
+  // databases older than this setting: see `isReceivingRemotePlay`.
+  receiveRemotePlay?: boolean;
   sponsorBlock: boolean;
   sponsorBlockCategories: string[];
   analytics: boolean;

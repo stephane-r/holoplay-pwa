@@ -1,10 +1,12 @@
-import { ActionIcon, Button, Group, Menu } from "@mantine/core";
+import { ActionIcon, Button, Group, Menu, Switch } from "@mantine/core";
 import { useClipboard } from "@mantine/hooks";
 import { IconDots, IconEdit, IconTrash } from "@tabler/icons-react";
 import { type FC, memo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useSettings } from "../providers/Settings";
+import { database } from "../services/database";
+import { isReceivingRemotePlay } from "../services/remotePlay";
 import type { RemoteDevice } from "../types/interfaces/Settings";
 import { DeviceIcon } from "./DeviceIcon";
 import { ModalDeleteDevice } from "./ModalDeleteDevice";
@@ -18,12 +20,35 @@ export const SettingsDevices = memo(() => {
 
   return (
     <SettingsGroup title={t("settings.devices.title")}>
+      <ReceiveRemotePlay />
       <CurrentDevice />
       {(devices ?? []).map((device) => (
         <DeviceRow key={device.id} device={device} />
       ))}
       <AddDevice />
     </SettingsGroup>
+  );
+});
+
+const ReceiveRemotePlay = memo(() => {
+  const isReceiving = isReceivingRemotePlay(useSettings());
+  const { t } = useTranslation();
+
+  return (
+    <SettingsRow
+      title={t("settings.devices.receive.title")}
+      description={t("settings.devices.receive.description")}
+      control={
+        <Switch
+          size="md"
+          checked={isReceiving}
+          aria-label={t("settings.devices.receive.title")}
+          onChange={() =>
+            database.updateSettings({ receiveRemotePlay: !isReceiving })
+          }
+        />
+      }
+    />
   );
 });
 
@@ -40,7 +65,11 @@ const CurrentDevice = memo(() => {
         <Button
           variant="default"
           radius="xl"
-          onClick={() => clipboard.copy(deviceId)}
+          onClick={() => {
+            clipboard.copy(deviceId);
+            // Copied to be entered on another device, to play from there.
+            database.updateSettings({ receiveRemotePlay: true });
+          }}
         >
           {t(
             clipboard.copied

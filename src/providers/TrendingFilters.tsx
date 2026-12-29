@@ -1,4 +1,3 @@
-import { useQuery } from "@tanstack/react-query";
 import {
   type FC,
   type PropsWithChildren,
@@ -11,25 +10,15 @@ import {
 import { useLocation } from "react-router-dom";
 
 import type { TrendingFilters } from "../types/interfaces/Trending";
-import { fetchJson } from "../utils/fetchJson";
+import { getBrowserRegion } from "../utils/browserRegion";
 import { buildTrendingUrl, parseTrendingParams } from "../utils/routeParams";
 import { useStableNavigate } from "./Navigate";
-
-interface GeoLocation {
-  city: string;
-  country: string;
-  countryRegion: string;
-  region: string;
-}
 
 const DEFAULT_TRENDING: TrendingFilters = { type: "music", region: null };
 
 const TrendingFiltersValuesContext =
   createContext<TrendingFilters>(DEFAULT_TRENDING);
 const TrendingUrlContext = createContext(buildTrendingUrl(DEFAULT_TRENDING));
-
-const getCountryCode = () =>
-  fetchJson<GeoLocation>(`${process.env.REACT_APP_API_URL}/api/countryCode`);
 
 // Same model as SearchProvider: the URL is the state on /trending, the last
 // filters are remembered elsewhere (for the dashboard row and the nav link).
@@ -52,14 +41,7 @@ export const TrendingFiltersProvider: FC<PropsWithChildren> = ({
   }
   const filters = urlFilters ?? lastFilters;
 
-  const { data: geoLocation } = useQuery({
-    queryKey: ["country-code"],
-    queryFn: getCountryCode,
-    enabled: !filters.region,
-    staleTime: Infinity,
-    retry: false,
-  });
-  const fallbackRegion = geoLocation?.country?.toUpperCase() ?? null;
+  const fallbackRegion = getBrowserRegion(navigator.languages);
 
   const value = useMemo(
     () => ({ ...filters, region: filters.region ?? fallbackRegion }),

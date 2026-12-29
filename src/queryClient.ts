@@ -9,7 +9,6 @@ export const queryClient = new QueryClient({
       // Browsing data (videos, channels, playlists) can't meaningfully
       // change within a few minutes: without this every query is stale
       // immediately and navigating back refetches from the instance.
-      // useRemotePlay polls on its own refetchInterval regardless.
       staleTime: FIVE_MINUTES,
     },
   },

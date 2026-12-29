@@ -35,7 +35,11 @@ describe("setup", () => {
   it("creates the settings row on a fresh database", async () => {
     const settings = await db.getSettings();
 
-    expect(settings).toMatchObject({ currentInstance: null, devices: [] });
+    expect(settings).toMatchObject({
+      currentInstance: null,
+      devices: [],
+      receiveRemotePlay: false,
+    });
     expect(settings?.deviceId).toBeTruthy();
   });
 
