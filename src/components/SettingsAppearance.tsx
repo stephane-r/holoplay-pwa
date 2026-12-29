@@ -31,7 +31,7 @@ export const SettingsAppearance = memo(() => {
           <SegmentedControl
             aria-label={t("settings.theme.title")}
             radius="xl"
-            color="blue"
+            color="brand"
             value={colorScheme}
             onChange={(value) => setColorScheme(value as MantineColorScheme)}
             data={COLOR_SCHEMES.map((value) => ({

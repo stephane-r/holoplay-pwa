@@ -52,7 +52,8 @@
   }
 
   &:focus-visible::after {
-    outline: 2px solid var(--mantine-primary-color-filled);
+    outline: 2px solid
+      light-dark(var(--mantine-primary-color-6), var(--mantine-primary-color-4));
     outline-offset: rem(-2px);
   }
 }
@@ -64,7 +65,8 @@
   border-radius: rem(16px);
 
   &:focus-visible {
-    outline: 2px solid var(--mantine-primary-color-filled);
+    outline: 2px solid
+      light-dark(var(--mantine-primary-color-6), var(--mantine-primary-color-4));
     outline-offset: rem(-2px);
   }
 }
@@ -182,7 +184,10 @@
   overflow-wrap: anywhere;
 
   &[data-current="true"] {
-    color: light-dark(var(--mantine-color-blue-7), var(--mantine-color-blue-4));
+    color: light-dark(
+      var(--mantine-primary-color-7),
+      var(--mantine-primary-color-4)
+    );
   }
 }
 
