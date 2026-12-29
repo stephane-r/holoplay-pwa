@@ -1,26 +1,19 @@
-import { Box } from "@mantine/core";
 import { memo } from "react";
+import { useLocation } from "react-router-dom";
 
 import { Header } from "../components/Header";
-import { useIsDesktop, useIsMobile } from "../hooks/useIsMobile";
+import type { RoutePath } from "../components/NavbarLink";
+import { useIsMobile } from "../hooks/useIsMobile";
 
-export const HeaderMobileContainer = memo(() => {
+// On mobile, the search bar only takes up room where it's useful; elsewhere,
+// the bottom bar leads to the search page.
+const MOBILE_PATHS: RoutePath[] = ["/", "/search"];
+
+export const HeaderContainer = memo(() => {
   const isMobile = useIsMobile();
+  const { pathname } = useLocation();
 
-  if (!isMobile) return null;
-
-  return (
-    // TODO: move inline CSS to CSS module on upgrade to Mantine v7
-    <Box style={{ position: "absolute", top: 0, left: 0, right: 0 }}>
-      <Header />
-    </Box>
-  );
-});
-
-export const HeaderDesktopContainer = memo(() => {
-  const isDesktop = useIsDesktop();
-
-  if (!isDesktop) return null;
+  if (isMobile && !(MOBILE_PATHS as string[]).includes(pathname)) return null;
 
   return <Header />;
 });

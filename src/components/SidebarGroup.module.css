@@ -2,9 +2,11 @@
   display: flex;
   flex-direction: column;
   gap: rem(2px);
+  margin-top: rem(18px);
 
-  & + & {
-    margin-top: rem(12px);
+  /* The logo above already leaves some room. */
+  &:first-child {
+    margin-top: rem(6px);
   }
 }
 
@@ -23,7 +25,7 @@
   &::after {
     content: "";
     position: absolute;
-    top: 50%;
+    top: 0;
     right: rem(12px);
     left: rem(12px);
     border-top: 1px solid

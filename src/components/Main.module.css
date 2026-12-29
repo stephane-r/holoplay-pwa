@@ -1,6 +1,7 @@
 .main {
   flex: 1;
-  padding: rem(80px) rem(20px);
+  /* Bottom: room for the mobile bottom bar. */
+  padding: rem(16px) rem(20px) rem(84px);
 
   @media (max-width: $mantine-breakpoint-xs) {
     min-height: calc(100vh - rem(128px));
