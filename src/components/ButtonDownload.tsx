@@ -1,4 +1,4 @@
-import { Menu } from "@mantine/core";
+import { Box, Menu } from "@mantine/core";
 import { IconDownload } from "@tabler/icons-react";
 import { memo } from "react";
 import { useTranslation } from "react-i18next";
@@ -14,11 +14,15 @@ const DownloadItems = memo(() => {
     window.open(playerUrl as string, "_blank");
   };
 
-  return video?.adaptiveFormats.map((format) => (
-    <Menu.Item key={format.type} onClick={handleDownload}>
-      {format.type.replace(";", ",").replace('="', ": ").replace('"', "")}
-    </Menu.Item>
-  ));
+  return (
+    <Box mah={400} style={{ overflow: "auto" }}>
+      {video?.adaptiveFormats.map((format) => (
+        <Menu.Item key={format.type} onClick={handleDownload}>
+          {format.type.replace(";", ",").replace('="', ": ").replace('"', "")}
+        </Menu.Item>
+      ))}
+    </Box>
+  );
 });
 
 export const ButtonDownload = memo(() => {
@@ -37,7 +41,7 @@ export const ButtonDownload = memo(() => {
           <IconDownload size={20} />
         </PlayerIconButton>
       </Menu.Target>
-      <Menu.Dropdown mah={400} style={{ overflow: "auto" }}>
+      <Menu.Dropdown>
         <DownloadItems />
       </Menu.Dropdown>
     </Menu>
@@ -54,7 +58,7 @@ export const DownloadSubMenu = memo(() => {
           {t("menu.video.download")}
         </Menu.Sub.Item>
       </Menu.Sub.Target>
-      <Menu.Sub.Dropdown mah={400} style={{ overflow: "auto" }}>
+      <Menu.Sub.Dropdown>
         <DownloadItems />
       </Menu.Sub.Dropdown>
     </Menu.Sub>
