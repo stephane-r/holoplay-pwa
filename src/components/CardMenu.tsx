@@ -4,11 +4,11 @@ import { type FC, memo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useIsLocalPlaylist } from "../hooks/useIsLocalPlaylist";
+import { useRemoveFromPlaylist } from "../hooks/useRemoveFromPlaylist";
 import type { CardVideo } from "../types/interfaces/Card";
 import { ButtonFavorite } from "./ButtonFavorite";
 import { ShareItems } from "./ButtonShare";
 import { ModalAddToPlaylist } from "./ModalAddToPlaylist";
-import { ModalDeleteFromPlaylist } from "./ModalDeleteFromPlaylist";
 
 interface CardMenuProps {
   card: CardVideo;
@@ -17,9 +17,9 @@ interface CardMenuProps {
 export const CardMenu: FC<CardMenuProps> = memo(({ card }) => {
   const [addToPlaylistModalOpened, setAddToPlaylistModalOpened] =
     useState(false);
-  const [deleteFromPlaylistModalOpened, setDeleteFromPlaylistModalOpened] =
-    useState(false);
-  const { isRemotePlaylistDetail, isLocalPlaylist } = useIsLocalPlaylist();
+  const { playlistId, isRemotePlaylistDetail, isLocalPlaylist } =
+    useIsLocalPlaylist();
+  const removeFromPlaylist = useRemoveFromPlaylist();
   const { t } = useTranslation();
 
   return (
@@ -40,7 +40,7 @@ export const CardMenu: FC<CardMenuProps> = memo(({ card }) => {
           <ButtonFavorite card={card} render="menu" iconSize={16} />
           {isRemotePlaylistDetail ? null : isLocalPlaylist ? (
             <Menu.Item
-              onClick={() => setDeleteFromPlaylistModalOpened(true)}
+              onClick={() => removeFromPlaylist(Number(playlistId), card)}
               color="red"
               leftSection={<IconTrash size={16} />}
             >
@@ -62,11 +62,6 @@ export const CardMenu: FC<CardMenuProps> = memo(({ card }) => {
       <ModalAddToPlaylist
         opened={addToPlaylistModalOpened}
         onClose={() => setAddToPlaylistModalOpened(false)}
-        video={card}
-      />
-      <ModalDeleteFromPlaylist
-        opened={deleteFromPlaylistModalOpened}
-        onClose={() => setDeleteFromPlaylistModalOpened(false)}
         video={card}
       />
     </>

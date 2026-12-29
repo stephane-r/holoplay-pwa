@@ -253,14 +253,42 @@ export class DatabaseService extends Dexie {
     });
   }
 
+  // Resolves with what `restoreVideoToPlaylist` needs to undo it, or null
+  // when there was nothing to remove.
   removeVideoFromPlaylist(ID: number, videoId: string) {
     return this.transaction("rw", this.playlists, async () => {
       const playlist = await this.playlists.get(ID);
-      if (!playlist) return;
-      const videos = (playlist.videos as CardVideo[]).filter(
-        (video) => video.videoId !== videoId,
-      );
-      await this.playlists.update(ID, { videos, videoCount: videos.length });
+      if (!playlist) return null;
+      const videos = playlist.videos as CardVideo[];
+      const index = videos.findIndex((video) => video.videoId === videoId);
+      if (index === -1) return null;
+      const updated = videos.filter((video) => video.videoId !== videoId);
+      await this.playlists.update(ID, {
+        videos: updated,
+        videoCount: updated.length,
+      });
+      return { video: videos[index], index };
+    });
+  }
+
+  // Puts a removed video back in its place. False if the playlist is gone.
+  restoreVideoToPlaylist(ID: number, video: CardVideo, index: number) {
+    return this.transaction("rw", this.playlists, async () => {
+      const playlist = await this.playlists.get(ID);
+      if (!playlist) return false;
+      const videos = playlist.videos as CardVideo[];
+      // Added again by hand since then.
+      if (videos.some(({ videoId }) => videoId === video.videoId)) return true;
+      const updated = [
+        ...videos.slice(0, index),
+        video,
+        ...videos.slice(index),
+      ];
+      await this.playlists.update(ID, {
+        videos: updated,
+        videoCount: updated.length,
+      });
+      return true;
     });
   }
 

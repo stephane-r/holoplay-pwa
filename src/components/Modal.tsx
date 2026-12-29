@@ -22,7 +22,8 @@ export const Modal: FC<AppModalProps> = ({ children, ...props }) => {
           colorScheme === "dark" ? theme.colors.dark[9] : theme.colors.gray[2],
         blur: 5,
       }}
-      radius="md"
+      radius="lg"
+      styles={{ title: { fontWeight: 600 } }}
       {...props}
     >
       {children}

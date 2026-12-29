@@ -176,6 +176,24 @@ describe("playlists", () => {
     });
   });
 
+  it("puts a removed video back in its place", async () => {
+    const videos = [video("a"), video("b"), video("c")];
+    const ID = await db.createPlaylist("Rock", videos);
+
+    const removed = await db.removeVideoFromPlaylist(ID, "b");
+    expect(removed).toEqual({ video: video("b"), index: 1 });
+    if (!removed) return;
+
+    await db.restoreVideoToPlaylist(ID, removed.video, removed.index);
+    // A second undo must not duplicate it.
+    await db.restoreVideoToPlaylist(ID, removed.video, removed.index);
+    expect(await db.getPlaylist(ID)).toMatchObject({ videoCount: 3, videos });
+
+    expect(await db.removeVideoFromPlaylist(ID, "z")).toBeNull();
+    await db.deletePlaylist(ID);
+    expect(await db.restoreVideoToPlaylist(ID, video("b"), 1)).toBe(false);
+  });
+
   it("removes a deleted playlist from favorites", async () => {
     const ID = await db.createPlaylist("Rock");
     await db.addFavorite({

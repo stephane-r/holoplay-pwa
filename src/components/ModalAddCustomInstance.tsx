@@ -1,11 +1,4 @@
-import {
-  Button,
-  Checkbox,
-  Flex,
-  Select,
-  Space,
-  TextInput,
-} from "@mantine/core";
+import { Checkbox, Select, Space, TextInput } from "@mantine/core";
 import { useForm } from "@mantine/form";
 import { notifications } from "@mantine/notifications";
 import { type FC, memo } from "react";
@@ -15,6 +8,7 @@ import { database } from "../services/database";
 import type { Instance } from "../types/interfaces/Instance";
 import { Form } from "./Form";
 import { Modal } from "./Modal";
+import { ModalActions } from "./ModalActions";
 
 // The domain-name alternative deliberately has no TLD requirement (unlike a
 // typical "URL validator" regex) — a self-hosted/internal instance is
@@ -117,14 +111,11 @@ export const ModalAddCustomInstance: FC<ModalAddCustomInstanceProps> = memo(
             label={t("modal.instance.add.default")}
             {...form.getInputProps("isDefault")}
           />
-          <Flex gap={8} justify="flex-end" mt="xl">
-            <Button onClick={onClose} color="gray">
-              {t("modal.instance.add.button.cancel")}
-            </Button>
-            <Button type="submit" disabled={!form.isValid()}>
-              {t("modal.instance.add.button.submit")}
-            </Button>
-          </Flex>
+          <ModalActions
+            onCancel={onClose}
+            submitLabel={t("modal.instance.add.button.submit")}
+            disabled={!form.isValid()}
+          />
         </Form>
       </Modal>
     );

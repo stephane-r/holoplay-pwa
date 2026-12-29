@@ -1,4 +1,4 @@
-import { Button, Flex, Text } from "@mantine/core";
+import { Text } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import { type FC, memo } from "react";
 import { useTranslation } from "react-i18next";
@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { database } from "../services/database";
 import type { Instance } from "../types/interfaces/Instance";
 import { Modal } from "./Modal";
+import { ModalActions } from "./ModalActions";
 
 interface ModalDeleteCustomInstanceProps {
   opened: boolean;
@@ -43,20 +44,18 @@ export const ModalDeleteCustomInstance: FC<ModalDeleteCustomInstanceProps> =
         onClose={onClose}
         stackId={stackId}
         centered
-        size="lg"
+        size="md"
         title={t("title")}
       >
         <Text>
           {t("text")} <strong>{instance?.domain}</strong> ?
         </Text>
-        <Flex gap={8} justify="flex-end" mt="xl">
-          <Button onClick={onClose} color="gray">
-            {t("button.cancel")}
-          </Button>
-          <Button onClick={handleDelete} color="red">
-            {t("button.submit")}
-          </Button>
-        </Flex>
+        <ModalActions
+          danger
+          onCancel={onClose}
+          submitLabel={t("button.submit")}
+          onSubmit={handleDelete}
+        />
       </Modal>
     );
   });

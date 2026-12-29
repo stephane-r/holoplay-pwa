@@ -184,7 +184,7 @@ test.describe.serial("playlists", () => {
     ).toBeVisible();
     await expect(
       page.getByRole("form", { name: "Delete playlist" }),
-    ).toContainText(/Do you want deleted Awesome playlist playlist ?/);
+    ).toContainText(/Delete the playlist “Awesome playlist”\?/);
     await page
       .getByRole("form", { name: "Delete playlist" })
       .getByRole("button", { name: "Delete playlist" })
