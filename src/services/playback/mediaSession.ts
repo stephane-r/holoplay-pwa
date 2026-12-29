@@ -108,3 +108,12 @@ export const setMediaSessionPosition = (position: number, duration: number) => {
     // Invalid values (e.g. a live stream's infinite duration).
   }
 };
+
+// Replaces the previous track's progress bar.
+export const setMediaSessionLive = () => {
+  try {
+    getSession()?.setPositionState({ duration: Infinity });
+  } catch {
+    // Not supported by this browser.
+  }
+};

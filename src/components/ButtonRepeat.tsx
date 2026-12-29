@@ -24,7 +24,8 @@ export const ButtonRepeat: FC<ButtonRepeatProps> = memo(
       <PlayerIconButton
         label={t("player.repeat")}
         caption={withCaption ? t("player.repeat") : undefined}
-        active={playerState.repeat}
+        active={playerState.repeat && !playerState.live}
+        disabled={playerState.live}
         onClick={handleClick}
       >
         {playerState.repeat ? (

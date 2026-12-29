@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { SponsorBlockSegment } from "../../types/interfaces/SponsorBlock";
 import { AudioController, type AudioElementLike } from "./audioController";
+import type { OpenLiveStream } from "./liveStream";
 
 class FakeAudio extends EventTarget {
   currentTime = 0;
@@ -264,5 +265,70 @@ describe("errors", () => {
     audio.fire("error");
 
     expect(onError).not.toHaveBeenCalled();
+  });
+});
+
+describe("live streams", () => {
+  const setup = () => {
+    const close = vi.fn();
+    const open = vi.fn<OpenLiveStream>(() => ({ close, handlesErrors: true }));
+    controller = new AudioController(
+      audio as unknown as AudioElementLike,
+      open,
+    );
+    const getCallbacks = () => open.mock.lastCall![2];
+    return { open, close, getCallbacks };
+  };
+
+  it("connects, then plays once ready", () => {
+    const { open, getCallbacks } = setup();
+    controller.load("https://a.test/live", { autoplay: true, live: true });
+
+    expect(open).toHaveBeenCalledTimes(1);
+    expect(controller.getState()).toMatchObject({
+      live: true,
+      loading: true,
+      paused: false,
+    });
+    expect(audio.play).not.toHaveBeenCalled();
+
+    getCallbacks().onReady();
+    expect(audio.play).toHaveBeenCalled();
+  });
+
+  it("disconnects on pause and reconnects on play", () => {
+    const { open, close, getCallbacks } = setup();
+    controller.load("https://a.test/live", { autoplay: true, live: true });
+    getCallbacks().onReady();
+
+    controller.toggle();
+    expect(close).toHaveBeenCalledTimes(1);
+    expect(controller.getState().paused).toBe(true);
+
+    controller.toggle();
+    expect(open).toHaveBeenCalledTimes(2);
+    expect(controller.getState().paused).toBe(false);
+  });
+
+  it("can't be moved within", () => {
+    setup();
+    controller.load("https://a.test/live", { autoplay: true, live: true });
+    controller.seek(50);
+    expect(audio.currentTime).toBe(0);
+  });
+
+  it("reports a failure, and leaves live mode for the next track", () => {
+    const { close, getCallbacks } = setup();
+    const onError = vi.fn();
+    controller.hooks = { onError };
+    controller.load("https://a.test/live", { autoplay: true, live: true });
+    getCallbacks().onError();
+    expect(onError).toHaveBeenCalledWith(0);
+    expect(close).toHaveBeenCalled();
+
+    controller.load("https://a.test/1", { autoplay: true });
+    expect(controller.getState().live).toBe(false);
+    controller.seek(50);
+    expect(audio.currentTime).toBe(50);
   });
 });

@@ -127,3 +127,38 @@
 .time {
   font-variant-numeric: tabular-nums;
 }
+
+/* A live: always at its end. */
+.live {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--mantine-spacing-md);
+  min-width: 0;
+  min-height: rem(24px);
+}
+
+.liveBar {
+  flex: 1;
+  height: rem(4px);
+  border-radius: rem(2px);
+  background: var(--mantine-color-white);
+}
+
+.liveBadge {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: rem(6px);
+  color: var(--mantine-color-white);
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
+
+  &::before {
+    content: "";
+    width: rem(8px);
+    height: rem(8px);
+    border-radius: 50%;
+    background: var(--mantine-color-red-6);
+  }
+}

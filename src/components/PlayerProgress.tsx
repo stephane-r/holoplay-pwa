@@ -7,8 +7,13 @@ import {
   useRef,
   useState,
 } from "react";
+import { useTranslation } from "react-i18next";
 
-import { usePlayerTime, usePlayerVideo } from "../providers/Player";
+import {
+  usePlayerState,
+  usePlayerTime,
+  usePlayerVideo,
+} from "../providers/Player";
 import { audioController } from "../services/playback/audioController";
 import { displayTimeBySeconds } from "../utils/displayTimeBySeconds";
 import { findChapter } from "../utils/findChapter";
@@ -45,6 +50,22 @@ const handleKeyDownCapture = (event: KeyboardEvent) => {
 };
 
 export const PlayerProgress = memo(() => {
+  const { live } = usePlayerState();
+  return live ? <LiveProgress /> : <TrackProgress />;
+});
+
+const LiveProgress = memo(() => {
+  const { t } = useTranslation();
+
+  return (
+    <div className={classes.live}>
+      <span className={classes.liveBar} aria-hidden />
+      <span className={classes.liveBadge}>{t("player.live")}</span>
+    </div>
+  );
+});
+
+const TrackProgress = memo(() => {
   const playerTime = usePlayerTime();
   const { audioDuration } = playerTime;
   const { video } = usePlayerVideo();

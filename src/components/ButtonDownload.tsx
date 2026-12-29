@@ -37,6 +37,8 @@ export const ButtonDownload = memo(() => {
         <PlayerIconButton
           label={t("download.sound")}
           caption={t("menu.video.download")}
+          // A live isn't a file.
+          disabled={video.liveNow}
         >
           <IconDownload size={20} />
         </PlayerIconButton>
@@ -49,12 +51,16 @@ export const ButtonDownload = memo(() => {
 });
 
 export const DownloadSubMenu = memo(() => {
+  const { video } = usePlayerVideo();
   const { t } = useTranslation();
 
   return (
     <Menu.Sub position="left-end">
       <Menu.Sub.Target>
-        <Menu.Sub.Item leftSection={<IconDownload size={18} />}>
+        <Menu.Sub.Item
+          leftSection={<IconDownload size={18} />}
+          disabled={video?.liveNow}
+        >
           {t("menu.video.download")}
         </Menu.Sub.Item>
       </Menu.Sub.Target>

@@ -3,6 +3,7 @@ import { t } from "i18next";
 import type { Video } from "../types/interfaces/Video";
 import { parseChapters } from "../utils/chapters";
 import { fetchJson } from "../utils/fetchJson";
+import { getAudioPlaylists } from "../utils/hlsPlaylist";
 import { withInstanceFailover } from "./invidious";
 
 // Audio itags, best first: Opus (webm) then AAC (m4a), high to low bitrate.
@@ -91,6 +92,26 @@ const getLatestVersionSources = (instanceUri: string, videoId: string) =>
 const toAbsolute = (url: string, instanceUri: string) =>
   url.startsWith("/") ? `${instanceUri}${url}` : url;
 
+// A live is an HLS playlist. `local` makes the instance relay it: YouTube
+// doesn't let other sites read it. The other URLs of the API response are
+// pieces of the live, not something to play.
+const getLiveSources = async (hlsUrl: string) => {
+  const url = new URL(hlsUrl);
+  url.searchParams.set("local", "true");
+  try {
+    const request = await fetch(url, {
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT),
+    });
+    const audio = request.ok
+      ? getAudioPlaylists(await request.text(), url.href)
+      : [];
+    if (audio.length > 0) return audio;
+  } catch {
+    // Timeout or network error: the player tries it, then falls back.
+  }
+  return [url.href];
+};
+
 export interface VideoWithSources {
   video: Video;
   // Playable URLs, best first: the player moves on to the next one when
@@ -115,6 +136,14 @@ export const getVideo = async (videoId: string): Promise<VideoWithSources> => {
   );
 
   const video = data as Video;
+  if (video.liveNow && video.hlsUrl) {
+    video.chapters = [];
+    return {
+      video,
+      sources: await getLiveSources(toAbsolute(video.hlsUrl, instanceUri)),
+    };
+  }
+
   video.chapters = parseChapters(
     video.description,
     video.descriptionHtml,

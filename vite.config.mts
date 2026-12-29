@@ -23,6 +23,8 @@ export default defineConfig(({ mode }) => {
         manifest: false,
         injectManifest: {
           globPatterns: ["**/*.{js,css,html,ico,png,svg,json,woff,woff2}"],
+          // Only needed for lives, which need the network anyway.
+          globIgnores: ["**/hls.light-*.js"],
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         },
         devOptions: {
