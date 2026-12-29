@@ -10,7 +10,7 @@ import type {
 import { extractMainColor } from "../../utils/colorExtractor";
 import { formatedCardVideo } from "../../utils/formatData";
 import { notifyError } from "../../utils/notify";
-import { followOrder } from "../../utils/reorder";
+import { followOrder, moveItem } from "../../utils/reorder";
 import { saveResumePosition } from "../../utils/resumePosition";
 import { database } from "../database";
 import { getSponsorBlockSegments } from "../sponsor-block";
@@ -124,6 +124,10 @@ export class PlaybackService {
   private snapshot: PlaybackSnapshot = EMPTY_SNAPSHOT;
   private listeners = new Set<Listener>();
   private playToken = 0;
+  // The queue is what the instance recommends, not something the user chose.
+  private isSuggestedQueue = false;
+  // Put in the queue by the user, one by one.
+  private addedVideoIds = new Set<string>();
   private getEmbedPosition: (() => number | null) | null = null;
   private volumeTimer: ReturnType<typeof setTimeout> | null = null;
   private positionSavedAt = 0;
@@ -225,6 +229,7 @@ export class PlaybackService {
         resumeAt: startAt > 0 ? startAt : undefined,
       });
 
+      this.trackQueueOrigin(resolvedQueue, !queue);
       this.commit({
         queue: resolvedQueue,
         playlistId: this.resolvePlaylistId(resolvedQueue, playlistId),
@@ -261,6 +266,47 @@ export class PlaybackService {
   next = () => {
     const { nextVideoId } = this.snapshot;
     if (nextVideoId) this.play(nextVideoId);
+  };
+
+  /**
+   * Puts a video right after the current one, or at the end of the queue. The
+   * end comes before the recommendations: what the user picked goes first.
+   * Plays it (and returns false) if there's nothing to wait for.
+   */
+  addToQueue(video: Video, position: "next" | "last"): boolean {
+    const { currentVideoId } = this.snapshot;
+    if (!currentVideoId) {
+      this.play(video.videoId, [video]);
+      return false;
+    }
+    if (video.videoId === currentVideoId) return false;
+
+    const queue = this.snapshot.queue.filter(
+      ({ videoId }) => videoId !== video.videoId,
+    );
+    // 0 when the current video isn't in the queue (recommendations): the
+    // first one plays next.
+    let index =
+      queue.findIndex(({ videoId }) => videoId === currentVideoId) + 1;
+    if (position === "last") {
+      if (this.isSuggestedQueue) {
+        while (this.addedVideoIds.has(queue[index]?.videoId)) index += 1;
+      } else {
+        index = queue.length;
+      }
+    }
+    queue.splice(index, 0, video);
+    this.addedVideoIds.add(video.videoId);
+    this.commit({ queue });
+    return true;
+  }
+
+  removeFromQueue = (index: number) => {
+    this.commit({ queue: this.snapshot.queue.filter((_, i) => i !== index) });
+  };
+
+  moveInQueue = (from: number, to: number) => {
+    this.commit({ queue: moveItem(this.snapshot.queue, from, to) });
   };
 
   // The playlist being played was reordered: what comes next follows, without
@@ -377,6 +423,7 @@ export class PlaybackService {
     const knownQueue =
       queue ?? (this.isInQueue(videoId) ? this.snapshot.queue : []);
 
+    this.trackQueueOrigin(knownQueue, false);
     this.commit({
       queue: knownQueue,
       playlistId: this.resolvePlaylistId(knownQueue, playlistId),
@@ -393,6 +440,13 @@ export class PlaybackService {
       title: t("player.fallback.youtube.title"),
       message: t("player.fallback.youtube.message"),
     });
+  }
+
+  // To call before committing a queue that may be another one.
+  private trackQueueOrigin(queue: Video[], isSuggested: boolean) {
+    if (queue === this.snapshot.queue) return;
+    this.isSuggestedQueue = isSuggested;
+    this.addedVideoIds.clear();
   }
 
   // Moving within the current queue keeps its playlist; another queue only has
