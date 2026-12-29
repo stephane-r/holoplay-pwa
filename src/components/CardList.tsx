@@ -23,7 +23,7 @@ export const CardList: FC<CardListProps> = memo(
   ({ label, data, scrollable = false }) => {
     const { currentInstance } = useSettings();
     const scrollParent = useScrollParent();
-    const gridColumns = useGridColumns();
+    const columns = useGridColumns();
 
     if (!data.length) {
       return null;
@@ -32,11 +32,6 @@ export const CardList: FC<CardListProps> = memo(
     const videoQueue = data.filter(
       (card) => card.type !== "playlist" && card.type !== "channel",
     ) as unknown as Video[];
-
-    // Video cards are compact enough for two columns on phones; playlists
-    // and channels aren't.
-    const onlyVideos = videoQueue.length === data.length;
-    const columns = onlyVideos ? Math.max(gridColumns, 2) : gridColumns;
 
     const renderCard = (card: CardType) => {
       switch (card.type) {
@@ -73,9 +68,6 @@ export const CardList: FC<CardListProps> = memo(
               key={`${document.location.pathname}—${getCardTitle(card)}-${index}`}
               role="listitem"
               className={classes.flexColumn}
-              data-wide={
-                card.type === "playlist" || card.type === "channel" || undefined
-              }
             >
               {renderCard(card)}
             </Box>
