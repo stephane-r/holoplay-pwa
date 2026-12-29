@@ -24,6 +24,9 @@ const DashboardPage = lazy(() =>
 const FavoritesPage = lazy(() =>
   import("../pages/Favorites").then((m) => ({ default: m.FavoritesPage })),
 );
+const GenresPage = lazy(() =>
+  import("../pages/Genres").then((m) => ({ default: m.GenresPage })),
+);
 const HistoryPage = lazy(() =>
   import("../pages/History").then((m) => ({ default: m.HistoryPage })),
 );
@@ -75,6 +78,10 @@ const router = createBrowserRouter(
             {
               path: "most-popular",
               element: <PopularPage />,
+            },
+            {
+              path: "genres",
+              element: <GenresPage />,
             },
             {
               path: "favorites",
