@@ -1,0 +1,32 @@
+.row {
+  padding: rem(14px) rem(18px);
+
+  @media (max-width: $mantine-breakpoint-sm) {
+    padding-inline: rem(14px);
+  }
+}
+
+.main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: rem(12px) rem(18px);
+
+  @media (max-width: $mantine-breakpoint-sm) {
+    &[data-stacked] {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+  }
+}
+
+.text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.control {
+  display: flex;
+  flex: none;
+  align-items: center;
+}

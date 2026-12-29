@@ -51,10 +51,3 @@ export interface Instance {
   uri: string;
   custom: boolean;
 }
-
-export interface CustomInstance {
-  domain: string;
-  type: InstanceTypes;
-  uri: string;
-  custom: boolean;
-}

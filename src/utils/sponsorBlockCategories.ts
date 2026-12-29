@@ -1,34 +1,11 @@
-export const sponsorBlockCategoriesValues = [
-  {
-    value: "sponsor",
-    label: "Sponsor",
-  },
-  {
-    value: "intro",
-    label: "Intro",
-  },
-  {
-    value: "outro",
-    label: "Outro",
-  },
-  {
-    value: "interaction",
-    label: "Interaction",
-  },
-  {
-    value: "selfpromo",
-    label: "Self Promotion",
-  },
-  {
-    value: "music_offtopic",
-    label: "Music/Offtopic",
-  },
-  {
-    value: "preview",
-    label: "Preview",
-  },
-  {
-    value: "filler",
-    label: "Filler",
-  },
+// SponsorBlock's own category names.
+export const sponsorBlockCategories = [
+  "sponsor",
+  "intro",
+  "outro",
+  "interaction",
+  "selfpromo",
+  "music_offtopic",
+  "preview",
+  "filler",
 ];

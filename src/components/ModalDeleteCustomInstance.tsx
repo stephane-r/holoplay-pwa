@@ -1,21 +1,28 @@
 import { Button, Flex, Text } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
-import { memo, useState } from "react";
+import { type FC, memo } from "react";
 import { useTranslation } from "react-i18next";
 
 import { database } from "../services/database";
-import type { CustomInstance } from "../types/interfaces/Instance";
-import { ButtonDeleteCustomInstance } from "./ButtonDeleteustomInstance";
+import type { Instance } from "../types/interfaces/Instance";
 import { Modal } from "./Modal";
 
-export const ModalDeleteCustomInstance = memo(
-  ({ disabled, instance }: { disabled: boolean; instance: CustomInstance }) => {
-    const [opened, setOpened] = useState(false);
+interface ModalDeleteCustomInstanceProps {
+  opened: boolean;
+  onClose: () => void;
+  stackId: string;
+  instance: Instance | null;
+}
+
+export const ModalDeleteCustomInstance: FC<ModalDeleteCustomInstanceProps> =
+  memo(({ opened, onClose, stackId, instance }) => {
     const { t } = useTranslation("translation", {
       keyPrefix: "modal.instance.delete",
     });
 
-    const handleDeletePlaylist = async () => {
+    const handleDelete = async () => {
+      if (!instance) return;
+
       await database.updateSettingsWith(({ customInstances }) => ({
         customInstances: (customInstances ?? []).filter(
           (customInstance) => customInstance.domain !== instance.domain,
@@ -27,35 +34,29 @@ export const ModalDeleteCustomInstance = memo(
         message: `${instance.domain} ${t("notification.message")}`,
       });
 
-      setOpened(false);
+      onClose();
     };
 
     return (
-      <>
-        <Modal
-          opened={opened}
-          onClose={() => setOpened(false)}
-          centered
-          size="lg"
-          title={t("title")}
-        >
-          <Text>
-            {t("text")} <strong>{instance.domain}</strong> ?
-          </Text>
-          <Flex gap={8} justify="flex-end" mt="xl">
-            <Button onClick={() => setOpened(false)} color="gray">
-              {t("button.cancel")}
-            </Button>
-            <Button onClick={handleDeletePlaylist} color="red">
-              {t("button.submit")}
-            </Button>
-          </Flex>
-        </Modal>
-        <ButtonDeleteCustomInstance
-          disabled={disabled}
-          onClick={() => setOpened(true)}
-        />
-      </>
+      <Modal
+        opened={opened}
+        onClose={onClose}
+        stackId={stackId}
+        centered
+        size="lg"
+        title={t("title")}
+      >
+        <Text>
+          {t("text")} <strong>{instance?.domain}</strong> ?
+        </Text>
+        <Flex gap={8} justify="flex-end" mt="xl">
+          <Button onClick={onClose} color="gray">
+            {t("button.cancel")}
+          </Button>
+          <Button onClick={handleDelete} color="red">
+            {t("button.submit")}
+          </Button>
+        </Flex>
+      </Modal>
     );
-  },
-);
+  });
