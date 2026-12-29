@@ -1,4 +1,4 @@
-import { Button, Flex, Select, Space, TextInput } from "@mantine/core";
+import { Select, Space, TextInput } from "@mantine/core";
 import { useForm } from "@mantine/form";
 import { type FC, memo } from "react";
 import { useTranslation } from "react-i18next";
@@ -11,6 +11,7 @@ import type {
 import { notifySuccess } from "../utils/notify";
 import { Form } from "./Form";
 import { Modal } from "./Modal";
+import { ModalActions } from "./ModalActions";
 
 interface ModalDeviceProps {
   opened: boolean;
@@ -132,14 +133,11 @@ export const ModalDevice: FC<ModalDeviceProps> = memo(
             data={REMOTE_DEVICES_ICONS_LABEL}
             {...form.getInputProps("type")}
           />
-          <Flex gap={8} justify="flex-end" mt="xl">
-            <Button onClick={onClose} color="gray">
-              {t("cancel")}
-            </Button>
-            <Button type="submit" disabled={!form.isValid()}>
-              {t(isNewDevice ? "add" : "edit")}
-            </Button>
-          </Flex>
+          <ModalActions
+            onCancel={onClose}
+            submitLabel={t(isNewDevice ? "add" : "edit")}
+            disabled={!form.isValid()}
+          />
         </Form>
       </Modal>
     );

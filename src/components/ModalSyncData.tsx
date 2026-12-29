@@ -1,10 +1,11 @@
-import { Box, Button, Flex, Text, TextInput } from "@mantine/core";
+import { Box, Flex, Text, TextInput } from "@mantine/core";
 import { type FC, memo } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useSyncData } from "../hooks/useSyncData";
 import { Form } from "./Form";
 import { Modal } from "./Modal";
+import { ModalActions } from "./ModalActions";
 import classes from "./ModalSyncData.module.css";
 
 interface ModalSyncDataProps {
@@ -78,20 +79,12 @@ export const ModalSyncData: FC<ModalSyncDataProps> = memo(
               />
             </Box>
           </Flex>
-          <Flex gap={8} justify="flex-end" mt="xl">
-            <Box hiddenFrom="xs">
-              <Button onClick={() => onClose()} color="gray">
-                {t("button.cancel")}
-              </Button>
-            </Box>
-            <Button
-              type="submit"
-              loading={isLoading}
-              disabled={digits.some(({ value }) => value === "")}
-            >
-              {t("modal.sync.button.submit")}
-            </Button>
-          </Flex>
+          <ModalActions
+            onCancel={onClose}
+            submitLabel={t("modal.sync.button.submit")}
+            loading={isLoading}
+            disabled={digits.some(({ value }) => value === "")}
+          />
         </Form>
       </Modal>
     );

@@ -1,4 +1,4 @@
-import { Button, Flex, Text } from "@mantine/core";
+import { Text } from "@mantine/core";
 import { type FC, memo } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -6,6 +6,7 @@ import { database } from "../services/database";
 import type { RemoteDevice } from "../types/interfaces/Settings";
 import { notifySuccess } from "../utils/notify";
 import { Modal } from "./Modal";
+import { ModalActions } from "./ModalActions";
 
 interface ModalDeleteDeviceProps {
   opened: boolean;
@@ -36,7 +37,7 @@ export const ModalDeleteDevice: FC<ModalDeleteDeviceProps> = memo(
         opened={opened}
         onClose={onClose}
         centered
-        size="lg"
+        size="md"
         title={t("modal.device.delete.title")}
       >
         <Text>
@@ -46,14 +47,12 @@ export const ModalDeleteDevice: FC<ModalDeleteDeviceProps> = memo(
           </strong>{" "}
           ?
         </Text>
-        <Flex gap={8} justify="flex-end" mt="xl">
-          <Button onClick={onClose} color="gray">
-            {t("button.cancel")}
-          </Button>
-          <Button onClick={handleDelete} color="red">
-            {t("delete")}
-          </Button>
-        </Flex>
+        <ModalActions
+          danger
+          onCancel={onClose}
+          submitLabel={t("delete")}
+          onSubmit={handleDelete}
+        />
       </Modal>
     );
   },

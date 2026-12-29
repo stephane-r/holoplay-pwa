@@ -1,4 +1,4 @@
-import { Button, Flex, TextInput } from "@mantine/core";
+import { TextInput } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import { type FC, memo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -8,6 +8,7 @@ import type { CardPlaylist } from "../types/interfaces/Card";
 import { getPlaylistTitleErrorMessage } from "../utils/playlistTitleError";
 import { Form } from "./Form";
 import { Modal } from "./Modal";
+import { ModalActions } from "./ModalActions";
 
 interface ModalUpdatePlaylistProps {
   opened: boolean;
@@ -58,9 +59,6 @@ export const ModalUpdatePlaylist: FC<ModalUpdatePlaylistProps> = memo(
         centered
         size="lg"
         title={t("modal.playlist.update.title")}
-        overlayProps={{
-          blur: 3,
-        }}
       >
         <Form
           label="Form update playlist"
@@ -77,14 +75,11 @@ export const ModalUpdatePlaylist: FC<ModalUpdatePlaylistProps> = memo(
               setError(null);
             }}
           />
-          <Flex gap={8} justify="flex-end" mt="xl">
-            <Button onClick={() => onClose()} color="gray">
-              {t("button.cancel")}
-            </Button>
-            <Button type="submit" disabled={playlistTitle.trim().length === 0}>
-              {t("modal.playlist.update.button.submit")}
-            </Button>
-          </Flex>
+          <ModalActions
+            onCancel={onClose}
+            submitLabel={t("modal.playlist.update.button.submit")}
+            disabled={playlistTitle.trim().length === 0}
+          />
         </Form>
       </Modal>
     );
