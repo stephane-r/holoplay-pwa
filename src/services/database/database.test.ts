@@ -318,6 +318,32 @@ describe("history", () => {
   });
 });
 
+describe("search history", () => {
+  const terms = async (limit?: number) =>
+    (await db.getSearchHistory(limit)).map(({ term }) => term);
+
+  it("lists each term once, latest first", async () => {
+    for (const term of ["jazz", "rock", "Jazz"]) await db.addSearchTerm(term);
+
+    expect(await terms()).toEqual(["Jazz", "rock"]);
+    expect(await terms(1)).toEqual(["Jazz"]);
+  });
+
+  it("removes a term, clears everything and restores it", async () => {
+    for (const term of ["jazz", "rock", "pop"]) await db.addSearchTerm(term);
+
+    await db.removeSearchTerm("rock");
+    expect(await terms()).toEqual(["pop", "jazz"]);
+
+    const removed = await db.clearSearchHistory();
+    expect(await terms()).toEqual([]);
+
+    await db.addSearchTerm("folk");
+    await db.restoreSearchHistory(removed);
+    expect(await terms()).toEqual(["folk", "pop", "jazz"]);
+  });
+});
+
 describe("updateSettingsWith", () => {
   it("applies concurrent list updates without losing any", async () => {
     const addDevice = (id: string) =>

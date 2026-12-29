@@ -68,7 +68,7 @@ const removeDuplicateVideoId = (cards: Card[]): Card[] => {
   );
 };
 
-const sameTitle = (a: string, b: string) =>
+const sameText = (a: string, b: string) =>
   a.trim().toLowerCase() === b.trim().toLowerCase();
 
 const defaultSettings = (): SettingsRow => ({
@@ -198,13 +198,13 @@ export class DatabaseService extends Dexie {
     if (!trimmed) throw new PlaylistTitleError("empty");
     // Reserved: favorites travel as a playlist with this title in export
     // files and sync backups.
-    if (sameTitle(trimmed, FAVORITES_TITLE)) {
+    if (sameText(trimmed, FAVORITES_TITLE)) {
       throw new PlaylistTitleError("reserved");
     }
     const taken = await this.playlists
       .filter(
         (playlist) =>
-          playlist.ID !== exceptID && sameTitle(playlist.title, trimmed),
+          playlist.ID !== exceptID && sameText(playlist.title, trimmed),
       )
       .count();
     if (taken > 0) throw new PlaylistTitleError("duplicate");
@@ -353,7 +353,7 @@ export class DatabaseService extends Dexie {
       const local = await this.playlists.toArray();
       for (const playlist of playlists) {
         const existing = local.find((row) =>
-          sameTitle(row.title, playlist.title),
+          sameText(row.title, playlist.title),
         );
 
         if (existing) {
@@ -438,14 +438,39 @@ export class DatabaseService extends Dexie {
 
   // --- search history ---
 
-  getSearchHistory() {
-    return this.searchHistory.orderBy("ID").reverse().limit(5).toArray();
+  // Latest first. The same term may be stored several times by older versions.
+  async getSearchHistory(limit = 5) {
+    const rows = await this.searchHistory.orderBy("ID").reverse().toArray();
+    return rows
+      .filter(
+        ({ term }, index) =>
+          index === rows.findIndex((row) => sameText(row.term, term)),
+      )
+      .slice(0, limit);
+  }
+
+  removeSearchTerm(term: string) {
+    return this.searchHistory
+      .filter((row) => sameText(row.term, term))
+      .delete();
+  }
+
+  // Resolves with what `restoreSearchHistory` needs to undo it.
+  clearSearchHistory() {
+    return this.transaction("rw", this.searchHistory, async () => {
+      const rows = await this.searchHistory.toArray();
+      await this.searchHistory.clear();
+      return rows;
+    });
+  }
+
+  async restoreSearchHistory(rows: SearchHistoryRow[]) {
+    await this.searchHistory.bulkPut(rows);
   }
 
   async addSearchTerm(term: string) {
-    const lastTerm = await this.searchHistory.orderBy("ID").last();
-    if (lastTerm?.term === term) return;
-
+    // Searched again: moves to the top.
+    await this.removeSearchTerm(term);
     await this.searchHistory.add({
       term,
       createdAt: new Date().toISOString(),
