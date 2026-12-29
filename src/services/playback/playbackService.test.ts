@@ -5,6 +5,7 @@ import type { Video } from "../../types/interfaces/Video";
 const mocks = vi.hoisted(() => ({
   settings: { videoMode: true, sponsorBlock: true, currentInstance: null },
   position: 0,
+  paused: false,
 }));
 
 vi.mock("./audioController", () => ({
@@ -19,6 +20,7 @@ vi.mock("./audioController", () => ({
     setLoopingChapter: vi.fn(),
     setSponsorBlockSegments: vi.fn(),
     getPosition: vi.fn(() => mocks.position),
+    getState: vi.fn(() => ({ paused: mocks.paused })),
   },
 }));
 vi.mock("./mediaSession", () => ({
@@ -46,6 +48,7 @@ vi.mock("../database", () => ({
 vi.mock("../../utils/colorExtractor", () => ({
   extractMainColor: vi.fn(async () => "#112233"),
 }));
+vi.mock("../../utils/resumePosition", () => ({ saveResumePosition: vi.fn() }));
 vi.mock("../../utils/notify", () => ({ notifyError: vi.fn() }));
 vi.mock("@mantine/notifications", () => ({ notifications: { show: vi.fn() } }));
 vi.mock("i18next", () => ({ t: (key: string) => key }));
@@ -55,6 +58,7 @@ const { getVideo } = await import("../video");
 const { getSponsorBlockSegments } = await import("../sponsor-block");
 const { notifyError } = await import("../../utils/notify");
 const { notifications } = await import("@mantine/notifications");
+const { saveResumePosition } = await import("../../utils/resumePosition");
 const { PlaybackService } = await import("./index");
 
 const video = (videoId: string) =>
@@ -87,6 +91,7 @@ beforeEach(() => {
     currentInstance: null,
   };
   mocks.position = 0;
+  mocks.paused = false;
   service = new PlaybackService();
 });
 
@@ -105,6 +110,35 @@ describe("play", () => {
       nextVideoId: "c",
       loadingVideoId: null,
       mode: "audio",
+    });
+  });
+
+  it("resumes at the given position", async () => {
+    resolveVideo("a");
+
+    await service.play("a", queue, 42);
+
+    expect(audioController.load).toHaveBeenCalledWith("https://s.test/a", {
+      autoplay: true,
+      resumeAt: 42,
+    });
+  });
+
+  it("saves the position now and then, and on every pause", async () => {
+    resolveVideo("a");
+    await service.play("a", queue);
+    const { onPositionChange } = audioController.hooks;
+
+    onPositionChange?.(10, 600);
+    onPositionChange?.(11, 600);
+    expect(saveResumePosition).toHaveBeenCalledTimes(1);
+
+    mocks.paused = true;
+    onPositionChange?.(12, 600);
+    expect(saveResumePosition).toHaveBeenLastCalledWith({
+      videoId: "a",
+      position: 12,
+      duration: 600,
     });
   });
 

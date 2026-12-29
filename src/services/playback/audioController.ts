@@ -238,7 +238,9 @@ export class AudioController {
   private handleError() {
     // Clearing the source (stop()) can fire an error too.
     if (!this.element?.src) return;
-    const position = this.element.currentTime;
+    // Failed before it could seek to where it had to resume: keep that
+    // position for the next source.
+    const position = this.resumeAt ?? this.element.currentTime;
     this.setState({ loading: false });
     this.hooks.onError?.(position);
   }

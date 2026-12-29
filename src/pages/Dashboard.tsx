@@ -8,6 +8,7 @@ import { PageHeader } from "../components/PageHeader";
 import { Popular } from "../components/Popular";
 import { RecentFavorites } from "../components/RecentFavorites";
 import { RecentlyPlay } from "../components/RecentlyPlay";
+import { ResumePlayback } from "../components/ResumePlayback";
 import { Trending } from "../components/Trending";
 import { useVideoShareListener } from "../hooks/useVideoShareListener";
 
@@ -20,13 +21,14 @@ export const DashboardPage = memo(() => {
     <div>
       <PageHeader title={t("page.dashboard.title")} />
       <Space h={20} />
-      <RecentlyPlay />
-      <Space h={60} />
-      <RecentFavorites />
-      <Space h={60} />
+      <ResumePlayback />
       <MoodList />
       <Space h={40} />
       <FeaturedGenreList />
+      <Space h={60} />
+      <RecentlyPlay />
+      <Space h={60} />
+      <RecentFavorites />
       <Space h={60} />
       <Flex align="baseline" gap={12}>
         <Title order={2}>{t("page.trending.title")}</Title>

@@ -10,6 +10,7 @@ import type {
 import { extractMainColor } from "../../utils/colorExtractor";
 import { formatedCardVideo } from "../../utils/formatData";
 import { notifyError } from "../../utils/notify";
+import { saveResumePosition } from "../../utils/resumePosition";
 import { database } from "../database";
 import { getSponsorBlockSegments } from "../sponsor-block";
 import { NO_STREAM_ERROR, getVideo } from "../video";
@@ -67,6 +68,7 @@ export const initialPlayerVideoState: PlayerVideo = {
 const RESTART_THRESHOLD = 3;
 const COLOR_EXTRACTION_TIMEOUT = 6000;
 const VOLUME_PERSIST_DELAY = 500;
+const POSITION_PERSIST_INTERVAL = 5000;
 
 interface PlaybackSnapshot {
   queue: Video[];
@@ -118,6 +120,7 @@ export class PlaybackService {
   private playToken = 0;
   private getEmbedPosition: (() => number | null) | null = null;
   private volumeTimer: ReturnType<typeof setTimeout> | null = null;
+  private positionSavedAt = 0;
 
   constructor() {
     audioController.hooks = {
@@ -125,7 +128,10 @@ export class PlaybackService {
       onError: (position) => this.handleAudioError(position),
       onStateChange: (state) =>
         setMediaSessionPlaybackState(state.paused ? "paused" : "playing"),
-      onPositionChange: setMediaSessionPosition,
+      onPositionChange: (position, duration) => {
+        setMediaSessionPosition(position, duration);
+        this.persistPosition(position, duration);
+      },
       onVolumeChange: (volume) => this.persistVolume(volume),
     };
     setupMediaSession({
@@ -134,6 +140,9 @@ export class PlaybackService {
       seekTo: (seconds) => audioController.seek(seconds),
       getPosition: () => audioController.getPosition(),
     });
+    if (typeof window !== "undefined") {
+      window.addEventListener("pagehide", this.persistPositionOnLeave);
+    }
   }
 
   subscribe = (listener: Listener) => {
@@ -155,8 +164,10 @@ export class PlaybackService {
    *
    * A monotonic token ensures a newer call always wins over a slower, older
    * one still in flight.
+   *
+   * `startAt` (seconds) resumes a video instead of starting it over.
    */
-  play = async (videoId: string, queue?: Video[]) => {
+  play = async (videoId: string, queue?: Video[], startAt = 0) => {
     const token = ++this.playToken;
     this.commit({ loadingVideoId: videoId });
     let settings: Awaited<ReturnType<typeof database.getSettings>> | undefined;
@@ -197,7 +208,10 @@ export class PlaybackService {
         audioController.setLoopingChapter(null);
       }
       audioController.setSponsorBlockSegments(sponsorBlockSegments.segments);
-      audioController.load(data.sources[0], { autoplay: mode === "audio" });
+      audioController.load(data.sources[0], {
+        autoplay: mode === "audio",
+        resumeAt: startAt > 0 ? startAt : undefined,
+      });
 
       this.commit({
         queue: resolvedQueue,
@@ -216,14 +230,14 @@ export class PlaybackService {
         sources: data.sources,
         fallback: null,
         mode,
-        embedStartTime: 0,
+        embedStartTime: Math.floor(startAt),
       });
 
       this.extractPrimaryColor(token, videoId, thumbnailUrl);
     } catch (error) {
       if (token !== this.playToken) return;
       if (settings?.videoMode) {
-        this.fallbackToYoutube(videoId, queue);
+        this.fallbackToYoutube(videoId, queue, startAt);
         return;
       }
       this.commit({ loadingVideoId: null });
@@ -414,6 +428,33 @@ export class PlaybackService {
       VOLUME_PERSIST_DELAY,
     );
   }
+
+  // Called on every tick while playing, so throttled; a pause is always
+  // saved, as nothing else will be until playback resumes.
+  private persistPosition(position: number, duration: number) {
+    const videoId = this.snapshot.currentVideoId;
+    const now = Date.now();
+    if (
+      !videoId ||
+      (!audioController.getState().paused &&
+        now - this.positionSavedAt < POSITION_PERSIST_INTERVAL)
+    ) {
+      return;
+    }
+    this.positionSavedAt = now;
+    saveResumePosition({ videoId, position, duration });
+  }
+
+  private persistPositionOnLeave = () => {
+    const { currentVideoId, mode, video } = this.snapshot;
+    const position =
+      mode === "video"
+        ? this.getEmbedPosition?.()
+        : audioController.getPosition();
+    const duration = video?.video?.lengthSeconds;
+    if (!currentVideoId || !position || !duration) return;
+    saveResumePosition({ videoId: currentVideoId, position, duration });
+  };
 
   private commit(partial: Partial<PlaybackSnapshot>) {
     const previous = this.snapshot;

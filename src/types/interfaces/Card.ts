@@ -6,6 +6,8 @@ export interface CardVideo {
   type: CardVideoTypes;
   videoId: string;
   title: string;
+  // Missing from cards saved before it was added.
+  author?: string;
   thumbnail: string;
   liveNow: boolean;
   lengthSeconds: number;
