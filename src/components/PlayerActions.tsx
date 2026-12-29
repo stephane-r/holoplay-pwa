@@ -28,12 +28,12 @@ const SIZES: Record<
 > = {
   sm: { button: 40, playIcon: 18, trackIcon: 18, gap: 4 },
   md: { button: 44, playIcon: 20, trackIcon: 18, gap: 10 },
-  // Fluid gap: seven buttons share the row on phones.
+  // Fluid gap, which the layout can override.
   lg: {
     button: 68,
     playIcon: 30,
     trackIcon: 26,
-    gap: "clamp(2px, 3vw - 8px, 14px)",
+    gap: "var(--player-actions-gap, clamp(2px, 3vw - 8px, 14px))",
   },
 };
 
@@ -59,8 +59,7 @@ export const PlayerActions: FC<PlayerActionsProps> = memo(
     return (
       <Flex
         align="center"
-        gap={gap}
-        style={{ pointerEvents: playerMode === "video" ? "none" : "all" }}
+        style={{ gap, pointerEvents: playerMode === "video" ? "none" : "all" }}
       >
         {showTrackPrevious ? (
           <ButtonPreviousVideo iconSize={trackIcon} />

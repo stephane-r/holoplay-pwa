@@ -4,6 +4,11 @@
   margin-inline: auto;
 }
 
+.heading {
+  flex: 1;
+  min-width: 0;
+}
+
 /* Also used by the mobile player's flying copy, which must match it. */
 .title {
   font-size: rem(22px);
@@ -39,6 +44,15 @@
   margin-inline: rem(-10px);
 }
 
+.compactControls {
+  --player-actions-gap: clamp(8px, 4.5vw, 24px);
+
+  display: flex;
+  justify-content: center;
+  margin-top: var(--mantine-spacing-lg);
+  margin-inline: rem(-10px);
+}
+
 /* Phones have volume buttons, and iOS ignores the page's volume anyway. */
 .volume {
   display: none;
@@ -51,8 +65,9 @@
 }
 
 .secondary {
-  gap: var(--mantine-spacing-xs);
-  margin-top: var(--mantine-spacing-md);
+  /* Up to five captioned buttons on a phone. */
+  gap: rem(6px);
+  margin-top: rem(28px);
 }
 
 .description {
