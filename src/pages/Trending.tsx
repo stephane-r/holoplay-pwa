@@ -1,4 +1,3 @@
-import { Flex } from "@mantine/core";
 import { memo } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -11,11 +10,8 @@ export const TrendingPage = memo(() => {
 
   return (
     <div>
-      <PageHeader title={t("page.trending.title")}>
-        <Flex align="center" ml="auto" gap="md">
-          <TrendingFilters />
-        </Flex>
-      </PageHeader>
+      <PageHeader title={t("page.trending.title")} />
+      <TrendingFilters />
       <Trending />
     </div>
   );
