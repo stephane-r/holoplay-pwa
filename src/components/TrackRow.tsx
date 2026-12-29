@@ -13,13 +13,12 @@ import { type PlaylistId, playbackService } from "../services/playback";
 import type { CardVideo } from "../types/interfaces/Card";
 import type { Video } from "../types/interfaces/Video";
 import { resolveImageUrl } from "../utils/cardImages";
-import { displayTimeBySeconds } from "../utils/displayTimeBySeconds";
 import { getThumbnailQuality } from "../utils/formatData";
 import { CardMenu } from "./CardMenu";
+import { DurationBadge } from "./DurationBadge";
 import { Equalizer } from "./Equalizer";
 import { Image } from "./Image";
 import classes from "./TrackRow.module.css";
-import { isLiveStream } from "./VideoCard";
 
 export interface TrackRowProps {
   video: CardVideo;
@@ -53,10 +52,6 @@ export const TrackRow: FC<TrackRowProps> = memo(
     const { t } = useTranslation();
 
     const isCurrent = currentVideo?.videoId === video.videoId;
-    const isLive = isLiveStream(video);
-    const duration = isLive
-      ? t("live")
-      : displayTimeBySeconds(video.lengthSeconds);
     const image =
       video.thumbnail ??
       getThumbnailQuality(video.videoThumbnails ?? [], "medium");
@@ -107,20 +102,18 @@ export const TrackRow: FC<TrackRowProps> = memo(
             className={classes.image}
             loading="lazy"
           />
+          <DurationBadge video={video} />
         </span>
         <span className={classes.text}>
           <Text span className={classes.title} title={video.title}>
             {video.title}
           </Text>
           <Text span className={classes.subtitle}>
-            {[video.author, duration].filter(Boolean).join(" · ")}
+            {video.author}
           </Text>
         </span>
         <Text span className={classes.author}>
           {video.author}
-        </Text>
-        <Text span className={classes.duration}>
-          {duration}
         </Text>
         <div className={classes.menu}>
           <CardMenu card={video} onMoveUp={onMoveUp} onMoveDown={onMoveDown} />
