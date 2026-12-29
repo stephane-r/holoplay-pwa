@@ -10,5 +10,5 @@
   bottom: 0;
   width: rem(3px);
   transform: translateX(-50%);
-  background: var(--player-bg);
+  background: var(--player-mark, var(--player-bg));
 }

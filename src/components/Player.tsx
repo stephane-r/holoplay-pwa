@@ -8,24 +8,27 @@ import {
   Text,
   UnstyledButton,
 } from "@mantine/core";
-import { useMediaQuery } from "@mantine/hooks";
-import { IconDots, IconPlaylist } from "@tabler/icons-react";
-import { memo, useState } from "react";
+import { useDisclosure, useMediaQuery } from "@mantine/hooks";
+import { IconChevronUp, IconDots, IconPlaylist } from "@tabler/icons-react";
+import { type FC, memo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { usePlayerSurface } from "../hooks/usePlayerSurface";
 import { useStableNavigate } from "../providers/Navigate";
 import { usePlayerUrl, usePlayerVideo } from "../providers/Player";
+import { usePlayerMode } from "../providers/PlayerMode";
 import { useSettings } from "../providers/Settings";
 import { usePlaybackService } from "../services/playback/usePlaybackService";
 import { getSmallArtworkUrl } from "../utils/getArtworkUrl";
 import { ButtonDevicesAvailable } from "./ButtonDevicesAvailable";
 import { DownloadSubMenu } from "./ButtonDownload";
+import { ButtonExpandPlayer } from "./ButtonExpandPlayer";
 import { ButtonFavorite } from "./ButtonFavorite";
 import { ButtonPlayerModeVideo } from "./ButtonPlayerModeVideo";
 import { ButtonRepeat } from "./ButtonRepeat";
 import { ShareSubMenu } from "./ButtonShare";
 import { ChapterList } from "./ChapterList";
+import { NowPlaying } from "./NowPlaying";
 import classes from "./Player.module.css";
 import { PlayerActions } from "./PlayerActions";
 import { PlayerBackground } from "./PlayerBackground";
@@ -44,6 +47,7 @@ import { VolumeControl } from "./VolumeControl";
 export const Player = memo(() => {
   const showPlayerBar = useMediaQuery("(max-width: 2140px)");
   const surface = usePlayerSurface();
+  const [expanded, { open, close }] = useDisclosure(false);
 
   return (
     <Box
@@ -58,7 +62,7 @@ export const Player = memo(() => {
         <>
           <PlayerBackground />
           <div className={classes.content}>
-            <VideoInformations />
+            <VideoInformations onExpand={open} />
             <div className={classes.center}>
               <div className={classes.controls}>
                 <ButtonRepeat />
@@ -72,33 +76,53 @@ export const Player = memo(() => {
               <PlayerPlaylist />
               <VolumeControl />
               <MoreMenu />
+              <ButtonExpandPlayer onClick={open} />
             </Flex>
           </div>
+          <NowPlaying opened={expanded} onClose={close} />
         </>
       ) : null}
     </Box>
   );
 });
 
-const VideoInformations = memo(() => {
+interface VideoInformationsProps {
+  onExpand: () => void;
+}
+
+const VideoInformations: FC<VideoInformationsProps> = memo(({ onExpand }) => {
   const { video, thumbnailUrl } = usePlayerVideo();
   const { currentInstance } = useSettings();
+  const playerMode = usePlayerMode();
   const navigate = useStableNavigate();
+  const { t } = useTranslation();
 
   // Keeps the grid's first column.
   if (!video) return <div />;
 
   return (
     <Flex align="center" gap="sm" miw={0}>
-      <img
-        src={
-          getSmallArtworkUrl(video, currentInstance?.uri) ??
-          thumbnailUrl ??
-          undefined
-        }
-        alt=""
-        className={classes.thumbnail}
-      />
+      <UnstyledButton
+        className={classes.expand}
+        // The full-screen view would cover the floating video.
+        disabled={playerMode === "video"}
+        onClick={onExpand}
+        title={t("player.expand")}
+        aria-label={t("player.expand")}
+      >
+        <img
+          src={
+            getSmallArtworkUrl(video, currentInstance?.uri) ??
+            thumbnailUrl ??
+            undefined
+          }
+          alt=""
+          className={classes.thumbnail}
+        />
+        <span className={classes.expandIcon} aria-hidden>
+          <IconChevronUp size={24} />
+        </span>
+      </UnstyledButton>
       <Box miw={0}>
         <Text size="sm" fw={600} lineClamp={1} title={video.title}>
           {video.title}

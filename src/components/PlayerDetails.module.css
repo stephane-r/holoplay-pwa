@@ -1,6 +1,6 @@
 .container {
   width: 100%;
-  max-width: rem(480px);
+  max-width: var(--player-details-width, rem(480px));
   margin-inline: auto;
 }
 

@@ -130,6 +130,8 @@
   "player.volume": "Lautstärke",
   "player.more": "Weitere Aktionen",
   "player.repeat": "Wiederholen",
+  "player.expand": "Player vergrößern",
+  "player.collapse": "Player verkleinern",
   "player.skip.backward": "{{seconds}} s zurück",
   "player.skip.forward": "{{seconds}} s vor",
   "error": "Fehler",

@@ -130,6 +130,8 @@
   "player.volume": "Volume",
   "player.more": "More actions",
   "player.repeat": "Repeat",
+  "player.expand": "Expand player",
+  "player.collapse": "Collapse player",
   "player.skip.backward": "Back {{seconds}} s",
   "player.skip.forward": "Forward {{seconds}} s",
   "error": "Error",

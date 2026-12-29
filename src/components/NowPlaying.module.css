@@ -1,0 +1,58 @@
+.content {
+  --player-bg-end: color-mix(in srgb, var(--player-bg) 55%, #0d0d13);
+  /* The chapter gaps sit about half-way down the gradient. */
+  --player-mark: color-mix(in srgb, var(--player-bg) 72%, #0d0d13);
+
+  background: linear-gradient(var(--player-bg), var(--player-bg-end));
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+}
+
+.header {
+  flex-shrink: 0;
+  padding: var(--mantine-spacing-md) var(--mantine-spacing-xl) 0;
+}
+
+.columns {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: clamp(rem(32px), 5vw, rem(80px));
+  width: 100%;
+  max-width: rem(1320px);
+  min-height: 0;
+  margin-inline: auto;
+  padding: var(--mantine-spacing-md) var(--mantine-spacing-xl)
+    var(--mantine-spacing-xl);
+}
+
+/* Each column scrolls on its own, should the window be too short. */
+.player {
+  --player-details-width: rem(560px);
+
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding-inline: rem(12px);
+  overflow-y: auto;
+}
+
+/* Takes the height the controls leave, within reason. */
+.artwork {
+  display: block;
+  flex-shrink: 0;
+  width: 100%;
+  max-width: var(--player-details-width);
+  height: clamp(rem(160px), 100dvh - rem(560px), rem(315px));
+  margin: 0 auto var(--mantine-spacing-lg);
+  border-radius: var(--mantine-radius-lg);
+  object-fit: cover;
+}
+
+.list {
+  min-height: 0;
+}
