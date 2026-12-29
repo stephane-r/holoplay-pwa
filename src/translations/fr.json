@@ -160,6 +160,7 @@
   "history.empty.title": "Rien dans l'historique",
   "history.empty.message": "Les titres que vous écoutez apparaîtront ici.",
   "player.title": "En cours de lecture",
+  "player.live": "En direct",
   "player.queue": "File d'attente",
   "player.chapters": "Chapitres",
   "player.chapters.repeat": "Répéter ce chapitre",

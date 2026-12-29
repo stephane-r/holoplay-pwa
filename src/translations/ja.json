@@ -160,6 +160,7 @@
   "history.empty.title": "履歴はまだありません",
   "history.empty.message": "再生した曲がここに表示されます。",
   "player.title": "再生中",
+  "player.live": "ライブ",
   "player.queue": "再生キュー",
   "player.chapters": "チャプター",
   "player.chapters.repeat": "このチャプターをリピート",

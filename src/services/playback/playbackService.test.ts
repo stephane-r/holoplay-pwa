@@ -25,6 +25,7 @@ vi.mock("./audioController", () => ({
 }));
 vi.mock("./mediaSession", () => ({
   setupMediaSession: vi.fn(),
+  setMediaSessionLive: vi.fn(),
   setMediaSessionMetadata: vi.fn(),
   setMediaSessionPlaybackState: vi.fn(),
   setMediaSessionPosition: vi.fn(),
@@ -482,5 +483,57 @@ describe("queue edits", () => {
     service.removeFromQueue(1);
     expect(ids()).toBe("ab");
     expect(service.getSnapshot().nextVideoId).toBe("b");
+  });
+});
+
+describe("live streams", () => {
+  const playLive = async () => {
+    vi.mocked(getVideo).mockResolvedValueOnce({
+      video: { ...video("a"), liveNow: true },
+      sources: ["https://s.test/live.m3u8"],
+    });
+    await service.play("a", queue, 30);
+  };
+
+  it("starts at the latest moment and never restarts it", async () => {
+    await playLive();
+    expect(audioController.load).toHaveBeenCalledWith(
+      "https://s.test/live.m3u8",
+      { autoplay: true, live: true },
+    );
+
+    mocks.position = 3000;
+    service.previous();
+    expect(audioController.seek).not.toHaveBeenCalled();
+
+    service.setMode("video");
+    expect(service.getSnapshot().embedStartTime).toBe(0);
+  });
+
+  it("gets a new URL when a live that was playing fails", async () => {
+    vi.mocked(getVideo).mockReset();
+    await playLive();
+    const now = vi.spyOn(Date, "now").mockReturnValue(Date.now() + 120_000);
+    vi.mocked(getVideo).mockResolvedValueOnce({
+      video: { ...video("a"), liveNow: true },
+      sources: ["https://s.test/new.m3u8"],
+    });
+
+    audioController.hooks.onError?.(0);
+    await flush();
+    await flush();
+    now.mockRestore();
+
+    expect(service.getSnapshot()).toMatchObject({
+      url: "https://s.test/new.m3u8",
+      fallback: null,
+    });
+  });
+
+  it("falls back to YouTube when a live never starts", async () => {
+    await playLive();
+    audioController.hooks.onError?.(0);
+    await flush();
+    expect(service.getSnapshot().fallback).toBe("youtube");
   });
 });

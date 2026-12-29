@@ -17,6 +17,7 @@ import { getSponsorBlockSegments } from "../sponsor-block";
 import { NO_STREAM_ERROR, getVideo } from "../video";
 import { audioController } from "./audioController";
 import {
+  setMediaSessionLive,
   setMediaSessionMetadata,
   setMediaSessionPlaybackState,
   setMediaSessionPosition,
@@ -70,6 +71,8 @@ const RESTART_THRESHOLD = 3;
 const COLOR_EXTRACTION_TIMEOUT = 6000;
 const VOLUME_PERSIST_DELAY = 500;
 const POSITION_PERSIST_INTERVAL = 5000;
+// A live failing sooner than this never really played.
+const LIVE_RETRY_DELAY = 60_000;
 
 export type PlaylistId = string | number;
 
@@ -131,6 +134,7 @@ export class PlaybackService {
   private getEmbedPosition: (() => number | null) | null = null;
   private volumeTimer: ReturnType<typeof setTimeout> | null = null;
   private positionSavedAt = 0;
+  private liveLoadedAt = 0;
 
   constructor() {
     audioController.hooks = {
@@ -224,9 +228,15 @@ export class PlaybackService {
         audioController.setLoopingChapter(null);
       }
       audioController.setSponsorBlockSegments(sponsorBlockSegments.segments);
+      const live = Boolean(data.video.liveNow);
+      if (live) {
+        this.liveLoadedAt = Date.now();
+        setMediaSessionLive();
+      }
       audioController.load(data.sources[0], {
         autoplay: mode === "audio",
-        resumeAt: startAt > 0 ? startAt : undefined,
+        resumeAt: startAt > 0 && !live ? startAt : undefined,
+        live: live || undefined,
       });
 
       this.trackQueueOrigin(resolvedQueue, !queue);
@@ -248,7 +258,7 @@ export class PlaybackService {
         sources: data.sources,
         fallback: null,
         mode,
-        embedStartTime: Math.floor(startAt),
+        embedStartTime: live ? 0 : Math.floor(startAt),
       });
 
       this.extractPrimaryColor(token, videoId, thumbnailUrl);
@@ -326,6 +336,7 @@ export class PlaybackService {
     if (
       mode === "audio" &&
       url &&
+      !this.isLive() &&
       audioController.getPosition() > RESTART_THRESHOLD
     ) {
       audioController.seek(0);
@@ -344,7 +355,9 @@ export class PlaybackService {
     if (mode === this.snapshot.mode) return;
 
     if (mode === "video") {
-      const embedStartTime = Math.floor(audioController.getPosition());
+      const embedStartTime = this.isLive()
+        ? 0
+        : Math.floor(audioController.getPosition());
       audioController.pause();
       this.commit({ mode, embedStartTime });
       return;
@@ -374,6 +387,10 @@ export class PlaybackService {
     this.play(nextVideoId);
   };
 
+  private isLive() {
+    return Boolean(this.snapshot.video?.video?.liveNow);
+  }
+
   private resume() {
     if (this.snapshot.mode === "audio") audioController.play();
   }
@@ -387,11 +404,24 @@ export class PlaybackService {
   private async handleAudioError(position: number) {
     const { sources, url, currentVideoId, mode } = this.snapshot;
     const next = sources[sources.indexOf(url ?? "") + 1];
+    const live = this.isLive();
+
+    // It was playing: its URL expired (they last a few hours) or the
+    // connection dropped. Start over with a new one.
+    if (
+      live &&
+      currentVideoId &&
+      Date.now() - this.liveLoadedAt > LIVE_RETRY_DELAY
+    ) {
+      this.play(currentVideoId);
+      return;
+    }
 
     if (next) {
       audioController.load(next, {
         autoplay: mode === "audio",
         resumeAt: position > 0 ? position : undefined,
+        live: live || undefined,
       });
       this.commit({ url: next });
       return;

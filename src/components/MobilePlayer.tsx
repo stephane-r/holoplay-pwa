@@ -18,7 +18,11 @@ import {
 } from "../hooks/useBottomSheet";
 import { useCloseOnBack } from "../hooks/useCloseOnBack";
 import { usePlayerSurface } from "../hooks/usePlayerSurface";
-import { usePlayerTime, usePlayerVideo } from "../providers/Player";
+import {
+  usePlayerState,
+  usePlayerTime,
+  usePlayerVideo,
+} from "../providers/Player";
 import { playbackService } from "../services/playback";
 import { usePlaybackService } from "../services/playback/usePlaybackService";
 import type { Video } from "../types/interfaces/Video";
@@ -282,12 +286,13 @@ const SwipePreview: FC<SwipePreviewProps> = memo(({ direction, video }) =>
 // Display only: flies onto the full player's progress bar.
 const MiniProgress = memo(() => {
   const { percentage } = usePlayerTime();
+  const { live } = usePlayerState();
 
   return (
     <div className={classes.miniTrack}>
       <div
         className={classes.miniTrackBar}
-        style={{ width: `${percentage ?? 0}%` }}
+        style={{ width: `${live ? 100 : (percentage ?? 0)}%` }}
       />
       <ChapterMarks />
     </div>

@@ -155,6 +155,7 @@ interface ButtonSkipProps extends ButtonTrackProps {
 }
 
 const ButtonSkip: FC<ButtonSkipProps> = memo(({ direction, iconSize }) => {
+  const { live } = usePlayerState();
   const { t } = useTranslation();
   const isForward = direction === "forward";
   const Icon = isForward ? IconRewindForward30 : IconRewindBackward30;
@@ -171,6 +172,7 @@ const ButtonSkip: FC<ButtonSkipProps> = memo(({ direction, iconSize }) => {
       label={t(isForward ? "player.skip.forward" : "player.skip.backward", {
         seconds: SKIP_SECONDS,
       })}
+      disabled={live}
       onClick={handleClick}
     >
       {/* Line icon with a number in it: needs a bit more room than the

@@ -160,6 +160,7 @@
   "history.empty.title": "Your history is empty",
   "history.empty.message": "The tracks you listen to will show up here.",
   "player.title": "Now playing",
+  "player.live": "Live",
   "player.queue": "Your queue",
   "player.chapters": "Chapters",
   "player.chapters.repeat": "Repeat this chapter",

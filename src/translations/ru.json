@@ -160,6 +160,7 @@
   "history.empty.title": "История пуста",
   "history.empty.message": "Здесь появятся треки, которые вы слушаете.",
   "player.title": "Сейчас играет",
+  "player.live": "Прямой эфир",
   "player.queue": "Ваша очередь",
   "player.chapters": "Главы",
   "player.chapters.repeat": "Повторять эту главу",

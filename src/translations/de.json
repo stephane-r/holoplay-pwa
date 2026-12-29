@@ -160,6 +160,7 @@
   "history.empty.title": "Dein Verlauf ist leer",
   "history.empty.message": "Die Titel, die du hörst, erscheinen hier.",
   "player.title": "Jetzt spielt",
+  "player.live": "Live",
   "player.queue": "Deine Warteschlange",
   "player.chapters": "Kapitel",
   "player.chapters.repeat": "Dieses Kapitel wiederholen",

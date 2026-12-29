@@ -47,6 +47,12 @@
     background: rgba(255, 255, 255, 0.2);
   }
 
+  &:disabled {
+    background: rgba(255, 255, 255, 0.09);
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
+
   /* On: inverted, like the play button. */
   &[aria-pressed="true"] {
     background: var(--mantine-color-white);
