@@ -35,7 +35,11 @@ describe("setup", () => {
   it("creates the settings row on a fresh database", async () => {
     const settings = await db.getSettings();
 
-    expect(settings).toMatchObject({ currentInstance: null, devices: [] });
+    expect(settings).toMatchObject({
+      currentInstance: null,
+      devices: [],
+      receiveRemotePlay: false,
+    });
     expect(settings?.deviceId).toBeTruthy();
   });
 
@@ -176,6 +180,35 @@ describe("playlists", () => {
     });
   });
 
+  it("puts a removed video back in its place", async () => {
+    const videos = [video("a"), video("b"), video("c")];
+    const ID = await db.createPlaylist("Rock", videos);
+
+    const removed = await db.removeVideoFromPlaylist(ID, "b");
+    expect(removed).toEqual({ video: video("b"), index: 1 });
+    if (!removed) return;
+
+    await db.restoreVideoToPlaylist(ID, removed.video, removed.index);
+    // A second undo must not duplicate it.
+    await db.restoreVideoToPlaylist(ID, removed.video, removed.index);
+    expect(await db.getPlaylist(ID)).toMatchObject({ videoCount: 3, videos });
+
+    expect(await db.removeVideoFromPlaylist(ID, "z")).toBeNull();
+    await db.deletePlaylist(ID);
+    expect(await db.restoreVideoToPlaylist(ID, video("b"), 1)).toBe(false);
+  });
+
+  it("moves a video within a playlist", async () => {
+    const ID = await db.createPlaylist("Rock", ["a", "b", "c"].map(video));
+
+    await db.movePlaylistVideo(ID, "a", 2);
+
+    expect((await db.getPlaylist(ID))?.videos).toEqual(
+      ["b", "c", "a"].map(video),
+    );
+    await expect(db.movePlaylistVideo(ID, "z", 0)).rejects.toThrow();
+  });
+
   it("removes a deleted playlist from favorites", async () => {
     const ID = await db.createPlaylist("Rock");
     await db.addFavorite({
@@ -297,6 +330,32 @@ describe("history", () => {
     const history = await db.getVideosHistory();
     expect(history).toHaveLength(200);
     expect(history[0].videoId).toBe("204");
+  });
+});
+
+describe("search history", () => {
+  const terms = async (limit?: number) =>
+    (await db.getSearchHistory(limit)).map(({ term }) => term);
+
+  it("lists each term once, latest first", async () => {
+    for (const term of ["jazz", "rock", "Jazz"]) await db.addSearchTerm(term);
+
+    expect(await terms()).toEqual(["Jazz", "rock"]);
+    expect(await terms(1)).toEqual(["Jazz"]);
+  });
+
+  it("removes a term, clears everything and restores it", async () => {
+    for (const term of ["jazz", "rock", "pop"]) await db.addSearchTerm(term);
+
+    await db.removeSearchTerm("rock");
+    expect(await terms()).toEqual(["pop", "jazz"]);
+
+    const removed = await db.clearSearchHistory();
+    expect(await terms()).toEqual([]);
+
+    await db.addSearchTerm("folk");
+    await db.restoreSearchHistory(removed);
+    expect(await terms()).toEqual(["folk", "pop", "jazz"]);
   });
 });
 

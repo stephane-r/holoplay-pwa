@@ -1,0 +1,8 @@
+/* Padding rather than margin: Virtuoso's measurements don't include them. */
+.item {
+  padding-bottom: rem(2px);
+}
+
+.sortable[data-dragging] {
+  opacity: 0.3;
+}

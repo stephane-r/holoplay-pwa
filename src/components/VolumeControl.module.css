@@ -1,0 +1,10 @@
+.container .slider {
+  --slider-track-bg: rgba(255, 255, 255, 0.28);
+
+  width: var(--volume-width, rem(96px));
+}
+
+.container .thumb {
+  border-color: var(--mantine-color-white);
+  background: var(--mantine-color-white);
+}

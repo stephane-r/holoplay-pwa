@@ -1,0 +1,14 @@
+.container {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.mark {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: rem(3px);
+  transform: translateX(-50%);
+  background: var(--player-mark, var(--player-bg));
+}

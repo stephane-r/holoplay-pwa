@@ -1,33 +1,31 @@
-import { Box, Drawer, Flex } from "@mantine/core";
-import { useDisclosure, useViewportSize } from "@mantine/hooks";
-import { IconDotsVertical } from "@tabler/icons-react";
+import { Box, Drawer } from "@mantine/core";
+import { useDisclosure } from "@mantine/hooks";
+import { IconDots } from "@tabler/icons-react";
 import { memo } from "react";
 import { useTranslation } from "react-i18next";
+import { useLocation } from "react-router-dom";
 
 import { MobileNavigation } from "../components/MobileNavigation";
-import { NavbarLink } from "../components/NavbarLink";
+import { MobileTab } from "../components/MobileTab";
 import {
   type NavigationItem,
-  getMobileNavigationItems,
+  getNavigationItemsForSurface,
 } from "../config/navigationItems";
 import { MOBILE_NAV_ATTRIBUTE } from "../hooks/useBottomSheet";
 import { useCloseOnBack } from "../hooks/useCloseOnBack";
 import { useIsMobile } from "../hooks/useIsMobile";
-import { useStableNavigate } from "../providers/Navigate";
 import { useSearchUrl } from "../providers/Search";
 import { useTrendingUrl } from "../providers/TrendingFilters";
 import classes from "./MobileNavigation.module.css";
 
-// Narrowest a bar slot may get while staying comfortable to tap (the
-// icon button itself is 44px). The bar fits as many items as the screen
-// width allows at this size, one slot being kept for "More".
-const MIN_SLOT_WIDTH = 68;
+const ITEMS = getNavigationItemsForSurface("mobile");
+const BAR_ITEMS = ITEMS.filter((item) => item.inMobileBar);
+const DRAWER_ITEMS = ITEMS.filter((item) => !item.inMobileBar);
 
 export const MobileNavigationContainer = memo(() => {
   const isMobile = useIsMobile();
   const { t } = useTranslation();
-  const navigate = useStableNavigate();
-  const { width } = useViewportSize();
+  const { pathname } = useLocation();
   // Same reasoning as the desktop Navigation: Search and Trending should
   // preserve the current query/filters instead of resetting them.
   const searchUrl = useSearchUrl();
@@ -39,28 +37,27 @@ export const MobileNavigationContainer = memo(() => {
 
   if (!isMobile) return null;
 
-  // `width` is 0 on the very first render, before it's measured.
-  const barSlots = width ? Math.floor(width / MIN_SLOT_WIDTH) - 1 : 4;
-  const { bar, drawer } = getMobileNavigationItems(barSlots);
-
   return (
-    <Box className={classes.container} {...{ [MOBILE_NAV_ATTRIBUTE]: true }}>
-      <Flex h={60}>
-        {bar.map((item) => (
-          <NavbarLink
-            key={item.id}
-            label={t(item.translationKey)}
-            icon={item.icon}
-            activePath={item.activePath}
-            onClick={
-              urlOverrides[item.id]
-                ? () => navigate(urlOverrides[item.id] as string)
-                : undefined
-            }
-          />
-        ))}
-        <NavigationDrawer items={drawer} urlOverrides={urlOverrides} />
-      </Flex>
+    <Box
+      component="nav"
+      aria-label="Mobile navigation"
+      className={classes.container}
+      {...{ [MOBILE_NAV_ATTRIBUTE]: true }}
+    >
+      {BAR_ITEMS.map((item) => (
+        <MobileTab
+          key={item.id}
+          label={t(item.translationKey)}
+          icon={item.icon}
+          active={pathname === item.activePath}
+          url={urlOverrides[item.id] ?? item.activePath}
+        />
+      ))}
+      <NavigationDrawer
+        items={DRAWER_ITEMS}
+        urlOverrides={urlOverrides}
+        active={DRAWER_ITEMS.some((item) => item.activePath === pathname)}
+      />
     </Box>
   );
 });
@@ -68,10 +65,13 @@ export const MobileNavigationContainer = memo(() => {
 interface NavigationDrawerProps {
   items: NavigationItem[];
   urlOverrides: Partial<Record<string, string>>;
+  // The current page is one of its items.
+  active: boolean;
 }
 
 const NavigationDrawer = memo(
-  ({ items, urlOverrides }: NavigationDrawerProps) => {
+  ({ items, urlOverrides, active }: NavigationDrawerProps) => {
+    const { t } = useTranslation();
     const [opened, { open, close }] = useDisclosure(false);
     useCloseOnBack(opened, close);
 
@@ -92,7 +92,12 @@ const NavigationDrawer = memo(
             onClose={close}
           />
         </Drawer>
-        <NavbarLink label="More" icon={IconDotsVertical} onClick={open} />
+        <MobileTab
+          label={t("navigation.more")}
+          icon={IconDots}
+          active={active}
+          onClick={open}
+        />
       </>
     );
   },

@@ -1,0 +1,14 @@
+.reset {
+  display: flex;
+  align-items: center;
+  gap: rem(6px);
+  height: rem(38px);
+  padding-inline: rem(8px);
+  color: var(--mantine-color-dimmed);
+  font-size: rem(14px);
+  white-space: nowrap;
+
+  @mixin hover {
+    color: var(--mantine-color-text);
+  }
+}

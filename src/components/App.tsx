@@ -10,10 +10,7 @@ import { I18nextProvider } from "react-i18next";
 import { Outlet } from "react-router-dom";
 
 import { DrawerPlayerContainer } from "../containers/DrawerPlayer";
-import {
-  HeaderDesktopContainer,
-  HeaderMobileContainer,
-} from "../containers/Header";
+import { HeaderContainer } from "../containers/Header";
 import { MobileNavigationContainer } from "../containers/MobileNavigation";
 import { NavigationContainer } from "../containers/Navigation";
 import { PlayerContainer } from "../containers/Player";
@@ -35,6 +32,7 @@ import { queryClient } from "../queryClient";
 import { userAgent } from "../utils/userAgent";
 import "./App.css";
 import { AppUpdate } from "./AppUpdate";
+import { KeyboardShortcuts } from "./KeyboardShortcuts";
 import { Main } from "./Main";
 import { Scripts } from "./Script";
 
@@ -54,12 +52,12 @@ export const App = () => {
                           <Notifications />
                           <AppShell>
                             <SpotlightProvider />
+                            <KeyboardShortcuts />
                             <ScrollParentProvider>
                               <Flex className={`App ${userAgent.os.name}`}>
                                 <NavigationContainer />
-                                <HeaderMobileContainer />
                                 <AppContent>
-                                  <HeaderDesktopContainer />
+                                  <HeaderContainer />
                                   <Main>
                                     <Box pos="relative" mih={200}>
                                       <Suspense

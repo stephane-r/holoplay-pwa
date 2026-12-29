@@ -1,4 +1,4 @@
-import type { Card } from "../types/interfaces/Card";
+import type { Card, CardVideo } from "../types/interfaces/Card";
 import { getPlaylistIdentity } from "./playlistIdentity";
 
 export const getCardId = (item: Card) => {
@@ -20,3 +20,8 @@ export const getCardTitle = (item: Card) => {
       return item.title;
   }
 };
+
+// A video to watch any time, unlike a live stream.
+export const isPlainVideo = (card: Card): card is CardVideo =>
+  (card.type === "video" || card.type === "scheduled") &&
+  card.lengthSeconds > 0;

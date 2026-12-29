@@ -1,4 +1,4 @@
-import { Alert, LoadingOverlay, Paper } from "@mantine/core";
+import { IconSearchOff } from "@tabler/icons-react";
 import { memo } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -7,6 +7,10 @@ import { useSearchValues } from "../providers/Search";
 import { search } from "../services/search";
 import type { Card } from "../types/interfaces/Card";
 import { CardList } from "./CardList";
+import { CardListSkeleton } from "./CardListSkeleton";
+import { EmptyState } from "./EmptyState";
+import { ErrorState } from "./ErrorState";
+import { SearchSuggestions } from "./SearchSuggestions";
 
 export const SearchResult = memo(() => {
   const searchValues = useSearchValues();
@@ -18,6 +22,7 @@ export const SearchResult = memo(() => {
     isFetching,
     isLoadingMore,
     sentinelRef,
+    retry,
   } = useInfiniteList<Card, number>({
     queryKey: ["search", searchValues],
     enabled: searchValues.q.length > 0,
@@ -30,54 +35,34 @@ export const SearchResult = memo(() => {
   });
 
   if (searchValues.q.length === 0) {
-    return (
-      <Alert title={t("search.result.alert.title")} color="blue" radius="md">
-        {t("search.result.alert.message")}
-      </Alert>
-    );
+    return <SearchSuggestions />;
   }
 
   if (cards.length === 0 && error) {
-    return (
-      <Alert title="Error" color="red" radius="md">
-        {error.message}
-      </Alert>
-    );
+    return <ErrorState onRetry={retry} detail={error.message} />;
   }
 
   // The search itself succeeded but turned up nothing — distinct from
-  // still loading the first page, which the branch below already covers.
+  // still loading the first page, which the branch below covers.
   if (cards.length === 0 && !isFetching) {
     return (
-      <Alert title={t("list.empty.title")} color="blue" radius="md">
-        {t("list.empty.message")}
-      </Alert>
+      <EmptyState
+        icon={IconSearchOff}
+        title={t("search.empty.title")}
+        message={t("search.empty.message")}
+      />
     );
   }
 
+  if (cards.length === 0) {
+    return <CardListSkeleton />;
+  }
+
   return (
-    <Paper
-      pos="relative"
-      mih={cards.length === 0 ? 300 : undefined}
-      radius="md"
-      style={{ overflow: "hidden" }}
-    >
-      {cards.length > 0 ? (
-        <CardList label={`Search result list ${searchValues.q}`} data={cards} />
-      ) : (
-        <LoadingOverlay visible />
-      )}
+    <>
+      <CardList label={`Search result list ${searchValues.q}`} data={cards} />
       <button ref={sentinelRef} style={{ opacity: 0 }} />
-      {isLoadingMore ? (
-        <Paper
-          h={100}
-          pos="relative"
-          radius="md"
-          style={{ overflow: "hidden" }}
-        >
-          <LoadingOverlay visible />
-        </Paper>
-      ) : null}
-    </Paper>
+      {isLoadingMore ? <CardListSkeleton rows={1} /> : null}
+    </>
   );
 });

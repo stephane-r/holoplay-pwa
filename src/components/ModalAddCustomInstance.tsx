@@ -1,21 +1,14 @@
-import {
-  Button,
-  Checkbox,
-  Flex,
-  Select,
-  Space,
-  TextInput,
-} from "@mantine/core";
+import { Checkbox, Select, Space, TextInput } from "@mantine/core";
 import { useForm } from "@mantine/form";
 import { notifications } from "@mantine/notifications";
-import { memo, useState } from "react";
+import { type FC, memo } from "react";
 import { useTranslation } from "react-i18next";
 
 import { database } from "../services/database";
 import type { Instance } from "../types/interfaces/Instance";
-import { ButtonAddCustomInstance } from "./ButtonAddCustomInstance";
 import { Form } from "./Form";
 import { Modal } from "./Modal";
+import { ModalActions } from "./ModalActions";
 
 // The domain-name alternative deliberately has no TLD requirement (unlike a
 // typical "URL validator" regex) — a self-hosted/internal instance is
@@ -32,59 +25,66 @@ const URL_REGEX = new RegExp(
   "i",
 );
 
-export const ModalAddCustomInstance = memo(() => {
-  const [opened, setOpened] = useState(false);
-  const { t } = useTranslation("translation");
-  const form = useForm({
-    initialValues: {
-      domain: "",
-      type: "https",
-      isDefault: false,
-    },
-    validate: {
-      domain: (value) => !value.match(URL_REGEX),
-    },
-  });
+interface ModalAddCustomInstanceProps {
+  opened: boolean;
+  onClose: () => void;
+  stackId: string;
+}
 
-  const handleSubmit = async (instance: {
-    domain: string;
-    type: string;
-    isDefault: boolean;
-  }) => {
-    const customInstance = {
-      domain: instance.domain,
-      type: instance.type,
-      uri: `${instance.type}://${instance.domain}`,
-      custom: true,
-    } as Instance;
-    await database.updateSettingsWith((settings) => ({
-      defaultInstance: instance.isDefault
-        ? customInstance
-        : settings.defaultInstance,
-      currentInstance: customInstance,
-      customInstances: [
-        customInstance,
-        ...(settings.customInstances ?? []).filter(
-          ({ domain }) => domain !== customInstance.domain,
-        ),
-      ],
-    }));
-
-    notifications.show({
-      title: t("modal.instance.add.notification.title"),
-      message: `${instance.domain} ${t(
-        "modal.instance.add.notification.message",
-      )}`,
+export const ModalAddCustomInstance: FC<ModalAddCustomInstanceProps> = memo(
+  ({ opened, onClose, stackId }) => {
+    const { t } = useTranslation("translation");
+    const form = useForm({
+      initialValues: {
+        domain: "",
+        type: "https",
+        isDefault: false,
+      },
+      validate: {
+        domain: (value) => !value.match(URL_REGEX),
+      },
     });
 
-    setOpened(false);
-  };
+    const handleSubmit = async (instance: {
+      domain: string;
+      type: string;
+      isDefault: boolean;
+    }) => {
+      const customInstance = {
+        domain: instance.domain,
+        type: instance.type,
+        uri: `${instance.type}://${instance.domain}`,
+        custom: true,
+      } as Instance;
+      await database.updateSettingsWith((settings) => ({
+        defaultInstance: instance.isDefault
+          ? customInstance
+          : settings.defaultInstance,
+        currentInstance: customInstance,
+        customInstances: [
+          customInstance,
+          ...(settings.customInstances ?? []).filter(
+            ({ domain }) => domain !== customInstance.domain,
+          ),
+        ],
+      }));
 
-  return (
-    <>
+      notifications.show({
+        title: t("modal.instance.add.notification.title"),
+        message: `${instance.domain} ${t(
+          "modal.instance.add.notification.message",
+        )}`,
+      });
+
+      form.reset();
+      onClose();
+    };
+
+    return (
       <Modal
         opened={opened}
-        onClose={() => setOpened(false)}
+        onClose={onClose}
+        stackId={stackId}
         centered
         size="lg"
         title={t("modal.instance.add.title")}
@@ -99,7 +99,7 @@ export const ModalAddCustomInstance = memo(() => {
           />
           <Space h="sm" />
           <Select
-            label={t("settings.general.invidious.type")}
+            label={t("modal.instance.add.type")}
             {...form.getInputProps("type")}
             data={[
               { label: "https", value: "https" },
@@ -111,17 +111,13 @@ export const ModalAddCustomInstance = memo(() => {
             label={t("modal.instance.add.default")}
             {...form.getInputProps("isDefault")}
           />
-          <Flex gap={8} justify="flex-end" mt="xl">
-            <Button onClick={() => setOpened(false)} color="gray">
-              {t("modal.instance.add.button.cancel")}
-            </Button>
-            <Button type="submit" disabled={!form.isValid()}>
-              {t("modal.instance.add.button.submit")}
-            </Button>
-          </Flex>
+          <ModalActions
+            onCancel={onClose}
+            submitLabel={t("modal.instance.add.button.submit")}
+            disabled={!form.isValid()}
+          />
         </Form>
       </Modal>
-      <ButtonAddCustomInstance onClick={() => setOpened(true)} />
-    </>
-  );
-});
+    );
+  },
+);

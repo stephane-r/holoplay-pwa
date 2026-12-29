@@ -50,7 +50,7 @@ test.describe.serial("search", () => {
     await page.goto("localhost:3000");
 
     await search(page, "Defqon 2018");
-    await selectSearchType(page, "playlist");
+    await selectSearchType(page, "Playlists");
     await listVisibility(page, "Defqon 2018");
   });
 });

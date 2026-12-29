@@ -1,0 +1,47 @@
+.list {
+  overflow: hidden;
+  border: 1px solid
+    light-dark(var(--mantine-color-gray-3), var(--mantine-color-dark-4));
+  border-radius: rem(16px);
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: rem(8px);
+  padding-right: rem(10px);
+
+  & + & {
+    border-top: 1px solid
+      light-dark(var(--mantine-color-gray-3), var(--mantine-color-dark-4));
+  }
+
+  &[aria-current="true"] {
+    background: var(--mantine-primary-color-light);
+  }
+}
+
+.radio {
+  flex: 1;
+  min-width: 0;
+}
+
+.radioBody {
+  align-items: center;
+  padding-left: rem(16px);
+}
+
+/* The whole row can be clicked. */
+.label {
+  flex: 1;
+  min-width: 0;
+
+  & > label {
+    display: block;
+    padding-block: rem(16px);
+  }
+}
+
+.domain {
+  overflow-wrap: anywhere;
+}

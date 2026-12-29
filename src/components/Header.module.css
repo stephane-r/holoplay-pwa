@@ -1,9 +1,23 @@
 .container {
-  display: flex;
-  justify-content: flex-end;
   position: sticky;
   top: 0;
   backdrop-filter: blur(8px);
   z-index: 5;
-  padding: rem(16px);
+}
+
+/* Lines up with the page (see Main.module.css). */
+.content {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: rem(8px);
+  padding: rem(16px) rem(20px);
+
+  @media (max-width: $mantine-breakpoint-md) {
+    padding-block: rem(12px);
+  }
+
+  @media (min-width: $mantine-breakpoint-md) {
+    padding-inline: rem(28px);
+  }
 }

@@ -1,4 +1,18 @@
 .container {
+  /* Frosted glass: the page shows through, blurred, as it scrolls under.
+     Darkened, or a white page or artwork would wash out the white text. */
+  --player-opacity: 72%;
+  --player-backdrop: blur(24px) saturate(1.6) brightness(0.5);
+
+  /* Room for every button of the right column on narrower windows. */
+  @media (max-width: $mantine-breakpoint-lg) {
+    --volume-width: rem(48px);
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    --player-opacity: 100%;
+  }
+
   display: block;
   position: absolute;
   z-index: 3;
@@ -12,71 +26,92 @@
   }
 }
 
+/* Equal side columns: the controls stay centred whatever is around them. */
 .content {
-  padding: var(--mantine-spacing-sm);
-
-  @media (min-width: $mantine-breakpoint-lg) {
-    padding: var(--mantine-spacing-lg);
-  }
-
-  @media (min-width: $mantine-breakpoint-xl) {
-    padding: var(--mantine-spacing-lg);
-  }
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--mantine-spacing-lg);
+  height: var(--player-bar-height);
+  padding-inline: var(--mantine-spacing-lg);
 }
 
-.videoInformationsContainer {
-  max-width: rem(100px);
+.center {
+  display: flex;
+  flex-direction: column;
+  gap: rem(4px);
+}
 
-  @media (min-width: $mantine-breakpoint-sm) {
-    max-width: rem(320px);
-    overflow: hidden;
-  }
+.controls {
+  display: grid;
+  grid-template-columns: rem(40px) auto rem(40px);
+  justify-content: center;
+  align-items: center;
+  gap: rem(10px);
+}
 
-  @media (min-width: $mantine-breakpoint-md) {
-    max-width: rem(260px);
-  }
+/* The artwork: opens the full-screen view. */
+.expand {
+  position: relative;
+  flex-shrink: 0;
+  overflow: hidden;
+  border-radius: var(--mantine-radius-md);
+}
 
-  @media (min-width: $mantine-breakpoint-lg) {
-    max-width: rem(320px);
-  }
+.expandIcon {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(0, 0, 0, 0.55);
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
 
-  @media (min-width: 2100px) {
-    max-width: rem(440px);
-  }
+.expand:not(:disabled):is(:hover, :focus-visible) .expandIcon {
+  opacity: 1;
 }
 
 .thumbnail {
-  flex: 0 0 50px;
-  height: rem(50px);
+  display: block;
+  width: rem(56px);
+  height: rem(56px);
+  background: rgba(255, 255, 255, 0.12);
+  object-fit: cover;
   border-radius: var(--mantine-radius-md);
+}
 
-  @media (max-width: $mantine-breakpoint-lg) {
-    display: none;
+.author {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--mantine-color-dimmed);
+  font-size: var(--mantine-font-size-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  @media (hover: hover) {
+    &:hover {
+      text-decoration: underline;
+    }
   }
 }
 
+/* Room for the player at the end of scrolled content. */
 .spacer {
   height: 0;
 
-  @media (min-width: $mantine-breakpoint-md) {
-    &[data-visible="true"] {
-      height: rem(78px);
-    }
-  }
+  &[data-visible="true"] {
+    /* The floating mini player. */
+    height: rem(72px);
 
-  @media (min-width: $mantine-breakpoint-lg) {
-    &[data-visible="true"] {
-      height: rem(98px);
+    @media (min-width: $mantine-breakpoint-md) {
+      height: var(--player-bar-height);
     }
-  }
 
-  @media (min-width: $mantine-breakpoint-xl) {
-    &[data-visible="true"] {
-      height: rem(128px);
+    /* Replaced by the side panel. */
+    @media (min-width: rem(2140)) {
+      height: 0;
     }
-  }
-
-  @media (min-width: rem(2140)) {
-    display: none;
   }
 }

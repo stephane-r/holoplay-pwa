@@ -1,8 +1,11 @@
 .container {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   position: absolute;
   bottom: 0;
   width: 100%;
-  background: light-dark(rgba(231, 245, 255, 0.8), rgba(25, 113, 194, 0.2));
+  height: rem(64px);
+  background: light-dark(rgba(248, 249, 250, 0.9), rgba(46, 46, 46, 0.9));
   backdrop-filter: blur(8px);
   /* Above the mobile player sheet (150, portaled to <body>), so the
      collapsed mini bar tucks under the nav instead of covering its top

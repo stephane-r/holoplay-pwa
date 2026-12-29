@@ -1,9 +1,67 @@
 .navbar {
   position: relative;
+  flex: none;
   background: light-dark(
     var(--mantine-color-gray-0),
     var(--mantine-color-dark-6)
   );
-  padding: var(--mantine-spacing-md);
   z-index: 1;
+  overflow: hidden;
+  transition: width 200ms ease;
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+.top {
+  position: relative;
+  flex: none;
+  height: rem(72px);
+  padding: rem(16px) rem(20px);
+  transition: height 200ms ease;
+
+  &[data-collapsed="true"] {
+    height: rem(104px);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+/* Next to the logo; slides under it when the menu folds. */
+.toggle {
+  position: absolute;
+  top: rem(16px);
+  right: rem(12px);
+  transition:
+    top 200ms ease,
+    right 200ms ease,
+    background-color 150ms ease;
+
+  [data-collapsed="true"] > & {
+    top: rem(64px);
+    right: rem(18px);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+.groups {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden auto;
+  padding: 0 rem(12px) rem(12px);
+  scrollbar-width: thin;
+}
+
+.bottom {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: rem(2px);
+  padding: rem(8px) rem(12px) rem(12px);
 }

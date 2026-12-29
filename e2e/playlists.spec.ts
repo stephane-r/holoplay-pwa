@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 
 import {
   checkNotification,
+  listVisibility,
   navigateTo,
   search,
   selectSearchType,
@@ -13,9 +14,7 @@ const createPlaylist = async (page, title: string) => {
   await navigateTo(page, "Playlists", "Playlists");
 
   // Open modal to create playlist
-  await page
-    .getByRole("button", { name: "Open modal to create playlist" })
-    .click();
+  await page.getByRole("button", { name: "Create new playlist" }).click();
 
   // Fill form to create playlist
   await page
@@ -43,13 +42,11 @@ test.describe.serial("playlists", () => {
     await expect(page.getByRole("listitem")).toContainText("0 videos");
 
     // Go to playlist detail
-    await page.getByRole("heading", { name: "My first playlist" }).click();
+    await page.getByRole("link", { name: "My first playlist" }).click();
     await expect(
       page.getByRole("heading", { name: "My first playlist" }),
     ).toBeVisible();
-    await expect(page.getByRole("alert")).toContainText(
-      /My first playlist is empty/,
-    );
+    await expect(page.getByTestId("playlist-empty")).toBeVisible();
 
     // Go back to playlists
     await page.getByRole("button", { name: "Back to previous page" }).click();
@@ -66,7 +63,7 @@ test.describe.serial("playlists", () => {
     await page
       .getByRole("listitem")
       .first()
-      .getByRole("button", { name: "Card menu" })
+      .getByRole("button", { name: "More actions" })
       .click();
 
     await expect(page.getByRole("menu")).toBeVisible();
@@ -75,49 +72,34 @@ test.describe.serial("playlists", () => {
       .getByRole("menuitem", { name: "Add to playlist" })
       .click();
 
-    await expect(
-      page.getByRole("form", { name: "Form add to playlist" }),
-    ).toBeVisible();
-    await expect(
-      page
-        .getByRole("form", { name: "Form add to playlist" })
-        .getByRole("button", { name: "Add to playlist" }),
-    ).not.toBeEnabled();
-    await page
-      .getByRole("form", { name: "Form add to playlist" })
-      .getByPlaceholder("Your playlist")
-      .click();
-    await page.locator('[value="My first playlist"]').click();
-    await expect(
-      page
-        .getByRole("form", { name: "Form add to playlist" })
-        .getByRole("button", { name: "Add to playlist" }),
-    ).toBeEnabled();
-    await page
-      .getByRole("form", { name: "Form add to playlist" })
-      .getByRole("button", { name: "Add to playlist" })
-      .click();
+    const playlistButton = page
+      .getByRole("dialog", { name: "Add video to playlist" })
+      .getByRole("button", { name: "My first playlist" });
+    await expect(playlistButton).toHaveAttribute("aria-pressed", "false");
+    await playlistButton.click();
+    await expect(playlistButton).toHaveAttribute("aria-pressed", "true");
 
     // Verify notification visibility
     await checkNotification(page, /Added to playlist/);
+    await page.keyboard.press("Escape");
 
     // Go to playlists
     await navigateTo(page, "Playlists", "Playlists");
 
-    await expect(page.getByRole("listitem")).toContainText("1 videos");
+    await expect(page.getByRole("listitem")).toContainText("1 video");
 
     // Save remote playlist to user playlists
-    await selectSearchType(page, "playlist");
     await search(page, "Tomorrowland 2018");
+    await selectSearchType(page, "Playlists");
+    await listVisibility(page, "Tomorrowland 2018");
 
     await page
       .getByRole("list", { name: "Search result list Tomorrowland 2018" })
       .getByRole("listitem")
       .first()
-      .getByRole("button", {
-        name: "Save to playlists",
-      })
+      .getByRole("button", { name: "More actions" })
       .click();
+    await page.getByRole("menuitem", { name: "Save to playlists" }).click();
 
     await checkNotification(page, /added to your playlists list/);
 
@@ -125,10 +107,9 @@ test.describe.serial("playlists", () => {
       .getByRole("list", { name: "Search result list Tomorrowland 2018" })
       .getByRole("listitem")
       .nth(3)
-      .getByRole("button", {
-        name: "Save to playlists",
-      })
+      .getByRole("button", { name: "More actions" })
       .click();
+    await page.getByRole("menuitem", { name: "Save to playlists" }).click();
 
     await checkNotification(page, /added to your playlists list/);
 
@@ -150,7 +131,7 @@ test.describe.serial("playlists", () => {
     await createPlaylist(page, "Awesome playlist");
 
     // Open playlist menu
-    await page.getByRole("button", { name: "Open playlist menu" }).click();
+    await page.getByRole("button", { name: "More actions" }).click();
     await page
       .getByRole("menu")
       .getByRole("menuitem", { name: "Edit" })
@@ -192,7 +173,7 @@ test.describe.serial("playlists", () => {
     await createPlaylist(page, "Awesome playlist");
 
     // Open playlist menu
-    await page.getByRole("button", { name: "Open playlist menu" }).click();
+    await page.getByRole("button", { name: "More actions" }).click();
     await page
       .getByRole("menu")
       .getByRole("menuitem", { name: "Delete" })
@@ -203,7 +184,7 @@ test.describe.serial("playlists", () => {
     ).toBeVisible();
     await expect(
       page.getByRole("form", { name: "Delete playlist" }),
-    ).toContainText(/Do you want deleted Awesome playlist playlist ?/);
+    ).toContainText(/Delete the playlist “Awesome playlist”\?/);
     await page
       .getByRole("form", { name: "Delete playlist" })
       .getByRole("button", { name: "Delete playlist" })

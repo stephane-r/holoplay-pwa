@@ -4,8 +4,11 @@ import { Link } from "react-router-dom";
 
 import classes from "./LinkSeeAll.module.css";
 
+export type SeeAllPath =
+  "/trending" | "/most-popular" | "/genres" | "/history" | "/favorites";
+
 interface LinkSeeAllProps {
-  to: "/trending" | "/most-popular";
+  to: SeeAllPath;
 }
 
 export const LinkSeeAll: FC<LinkSeeAllProps> = memo(({ to }) => {

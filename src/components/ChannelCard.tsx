@@ -1,22 +1,15 @@
-import {
-  Box,
-  Card,
-  Flex,
-  Text,
-  Title,
-  Tooltip,
-  UnstyledButton,
-} from "@mantine/core";
-import { IconDiscountCheckFilled } from "@tabler/icons-react";
+import { Text, Title, Tooltip } from "@mantine/core";
+import { IconRosetteDiscountCheckFilled, IconUser } from "@tabler/icons-react";
 import { type FC, memo } from "react";
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router-dom";
 
-import { useStableNavigate } from "../providers/Navigate";
 import type { CardChannel } from "../types/interfaces/Card";
-import type { VideoThumbnail } from "../types/interfaces/Video";
+import { getChannelImage, resolveImageUrl } from "../utils/cardImages";
+import { displayViewCount } from "../utils/displayVideoMetadata";
 import { ButtonFavorite } from "./ButtonFavorite";
-import { CardImage } from "./CardImage";
-import classes from "./ChannelCard.module.css";
+import classes from "./Card.module.css";
+import { Image } from "./Image";
 
 interface ChannelCardProps {
   channel: CardChannel;
@@ -25,65 +18,74 @@ interface ChannelCardProps {
 
 export const ChannelCard: FC<ChannelCardProps> = memo(
   ({ channel, currentInstanceUri }) => {
-    const navigate = useStableNavigate();
-    const { t } = useTranslation();
-
-    const goToChannel = () => {
-      // Carries the name along so the channel page can show its title
-      // immediately, instead of waiting on its own channel-info request
-      // just for that — see ChannelDetail.tsx.
-      navigate(
-        `/channels/${channel.authorId}?title=${encodeURIComponent(channel.author)}`,
-      );
-    };
-
-    const imageSrc =
-      channel.thumbnail ??
-      (
-        channel.authorThumbnails?.find(
-          (thumbnail) => thumbnail.width === 512,
-        ) as VideoThumbnail
-      ).url;
+    const { t, i18n } = useTranslation();
+    const image = getChannelImage(channel);
 
     return (
-      <Card withBorder radius="md" p="sm" className={classes.card}>
-        <UnstyledButton style={{ width: "100%" }} onClick={goToChannel}>
-          <CardImage
-            src={imageSrc}
-            title={channel.author}
-            domain={currentInstanceUri}
-          />
-          <Flex align="center" gap={8}>
-            <Title order={3} mb="xs" mt="md">
-              <Text style={{ fontSize: 22 }} lineClamp={1}>
-                <strong>{channel.author}</strong>
+      <div className={classes.card}>
+        <Link
+          // Carries the name along so the channel page can show its title
+          // immediately, instead of waiting on its own channel-info request
+          // just for that — see ChannelDetail.tsx.
+          to={`/channels/${channel.authorId}?title=${encodeURIComponent(channel.author)}`}
+          className={classes.link}
+          aria-label={channel.author}
+        />
+        <div className={classes.cover}>
+          <div className={classes.placeholder}>
+            {image ? (
+              <div className={classes.avatar}>
+                <Image
+                  src={resolveImageUrl(image, currentInstanceUri)}
+                  alt=""
+                  className={classes.image}
+                  loading="lazy"
+                />
+              </div>
+            ) : (
+              <IconUser size={40} stroke={1.5} />
+            )}
+          </div>
+          {channel.videoCount > 0 ? (
+            <span className={classes.badge}>
+              {t("card.videos", { count: channel.videoCount })}
+            </span>
+          ) : null}
+        </div>
+        <div className={classes.details}>
+          <div className={classes.name}>
+            <Title order={3} className={classes.title} title={channel.author}>
+              <Text span inherit lineClamp={1}>
+                {channel.author}
               </Text>
             </Title>
             {channel.authorVerified ? (
-              <Box mt={12}>
-                <Tooltip label={t("channel.author.verified")}>
-                  <IconDiscountCheckFilled size={16} />
-                </Tooltip>
-              </Box>
+              <Tooltip label={t("channel.author.verified")}>
+                <IconRosetteDiscountCheckFilled
+                  size={16}
+                  className={classes.verified}
+                  aria-label={t("channel.author.verified")}
+                />
+              </Tooltip>
             ) : null}
-          </Flex>
-          <Text lineClamp={3}>{channel.description}</Text>
-        </UnstyledButton>
-        <Flex align="center" justify="space-between" mt="xs">
-          <Box mt="xs">
-            <Text size="xs" mb={4}>
-              <strong>
-                {new Intl.NumberFormat().format(channel.subCount)}{" "}
-                {t("channel.subscribers")}
-              </strong>
+          </div>
+          {channel.description ? (
+            <Text size="sm" c="dimmed" lineClamp={2}>
+              {channel.description}
             </Text>
-            <Text size="xs">
-              <strong>{channel.videoCount} videos</strong>
+          ) : null}
+          <div className={classes.footer}>
+            <Text size="xs" c="dimmed">
+              {channel.subCount > 0
+                ? `${displayViewCount(channel.subCount, i18n.language)} ${t("channel.subscribers")}`
+                : null}
             </Text>
-          </Box>
-          <ButtonFavorite card={channel} />
-        </Flex>
-      </Card>
+            <div className={classes.menu}>
+              <ButtonFavorite card={channel} variant="subtle" />
+            </div>
+          </div>
+        </div>
+      </div>
     );
   },
 );

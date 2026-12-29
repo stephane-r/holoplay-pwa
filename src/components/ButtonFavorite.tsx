@@ -8,21 +8,22 @@ import { IconHeart, IconHeartFilled } from "@tabler/icons-react";
 import { type FC, memo } from "react";
 import { useTranslation } from "react-i18next";
 
-import { database } from "../services/database";
 import { useIsFavorite } from "../providers/Favorite";
 import { usePlayerVideo } from "../providers/Player";
+import { database } from "../services/database";
 import type { Card } from "../types/interfaces/Card";
 import {
   formatedCardChannel,
   formatedCardPlaylist,
   formatedCardVideo,
 } from "../utils/formatData";
+import { PlayerIconButton } from "./PlayerIconButton";
 
 interface ButtonFavoriteProps extends ActionIconProps {
   card?: Card;
   iconSize?: number;
   buttonSize?: number;
-  render?: "menu";
+  render?: "menu" | "player";
 }
 
 export const ButtonFavorite: FC<ButtonFavoriteProps> = memo(
@@ -30,6 +31,7 @@ export const ButtonFavorite: FC<ButtonFavoriteProps> = memo(
     card: parentCard,
     iconSize = 18,
     variant = "default",
+    radius = "md",
     buttonSize = 36,
     render = null,
   }) => {
@@ -37,7 +39,8 @@ export const ButtonFavorite: FC<ButtonFavoriteProps> = memo(
     const { t } = useTranslation();
     const theme = useMantineTheme();
 
-    const card = parentCard ?? (currentVideo && formatedCardVideo(currentVideo));
+    const card =
+      parentCard ?? (currentVideo && formatedCardVideo(currentVideo));
     const isFavorite = useIsFavorite(card);
 
     if (!card) {
@@ -80,7 +83,10 @@ export const ButtonFavorite: FC<ButtonFavoriteProps> = memo(
         <Menu.Item
           onClick={handleClick}
           leftSection={
-            <Icon style={isFavorite ? { color: theme.colors.pink[8] } : {}} />
+            <Icon
+              size={iconSize}
+              style={isFavorite ? { color: theme.colors.pink[8] } : {}}
+            />
           }
         >
           {t(isFavorite ? "button.favorite.remove" : "button.favorite.add")}
@@ -88,11 +94,24 @@ export const ButtonFavorite: FC<ButtonFavoriteProps> = memo(
       );
     }
 
+    if (render === "player") {
+      return (
+        <PlayerIconButton
+          label={t(
+            isFavorite ? "button.favorite.remove" : "button.favorite.add",
+          )}
+          onClick={handleClick}
+        >
+          <Icon size={iconSize} stroke={1.8} />
+        </PlayerIconButton>
+      );
+    }
+
     return (
       <ActionIcon
         variant={isFavorite ? "filled" : variant}
         color={isFavorite ? "pink" : "gray"}
-        radius="md"
+        radius={radius}
         size={buttonSize}
         onClick={handleClick}
         aria-label={t(

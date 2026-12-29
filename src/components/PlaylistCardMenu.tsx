@@ -1,73 +1,128 @@
 import { ActionIcon, Menu } from "@mantine/core";
-import { IconDotsVertical, IconEdit, IconTrash } from "@tabler/icons-react";
+import { notifications } from "@mantine/notifications";
+import {
+  IconDots,
+  IconEdit,
+  IconPlaylistAdd,
+  IconPlaylistX,
+  IconTrash,
+} from "@tabler/icons-react";
 import { type FC, memo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { usePlaylists } from "../providers/Playlist";
+import { database } from "../services/database";
 import type { CardPlaylist } from "../types/interfaces/Card";
 import { isLocalPlaylist } from "../utils/playlistIdentity";
+import { ButtonFavorite } from "./ButtonFavorite";
 import { ModalDeletePlaylist } from "./ModalDeletePlaylist";
 import { ModalUpdatePlaylist } from "./ModalUpdatePlaylist";
 
 interface PlaylistCardMenuProps {
   playlist: CardPlaylist;
+  // Off where the favorite button is already shown beside the menu.
+  withFavorite?: boolean;
+  // "default" has a border, to go with other buttons.
+  variant?: "subtle" | "default";
+  onDeleted?: () => void;
 }
 
 export const PlaylistCardMenu: FC<PlaylistCardMenuProps> = memo(
-  ({ playlist }) => {
-    const [menuOpened, setMenuOpened] = useState(false);
+  ({ playlist, withFavorite = true, variant = "subtle", onDeleted }) => {
     const [modalUpdateOpened, setModalUpdateOpened] = useState(false);
     const [modalDeleteOpened, setModalDeleteOpened] = useState(false);
     const { t } = useTranslation();
+    const isLocal = isLocalPlaylist(playlist);
 
     return (
       <>
-        <Menu
-          opened={menuOpened}
-          onChange={setMenuOpened}
-          shadow="md"
-          width={200}
-          aria-label="Open playlist menu"
-        >
+        <Menu shadow="md" width={240} position="bottom-end">
           <Menu.Target>
             <ActionIcon
-              onClick={() => setMenuOpened(true)}
-              variant="transparent"
+              variant={variant}
               color="gray"
-              style={{ marginLeft: "auto", marginRight: -8 }}
+              radius="xl"
+              size={36}
+              aria-label={t("menu.video.open")}
             >
-              <IconDotsVertical size={18} />
+              <IconDots size={18} />
             </ActionIcon>
           </Menu.Target>
           <Menu.Dropdown>
-            <Menu.Label>{t("playlist.nemu.title")}</Menu.Label>
-            {isLocalPlaylist(playlist) ? (
-              <Menu.Item
-                leftSection={<IconEdit size={14} />}
-                onClick={() => setModalUpdateOpened(true)}
-              >
-                {t("playlist.nemu.edit")}
-              </Menu.Item>
+            {withFavorite ? (
+              <ButtonFavorite card={playlist} render="menu" iconSize={16} />
             ) : null}
-            <Menu.Item
-              color="red"
-              leftSection={<IconTrash size={14} />}
-              onClick={() => setModalDeleteOpened(true)}
-            >
-              {t("playlist.nemu.delete")}
-            </Menu.Item>
+            {isLocal ? (
+              <>
+                <Menu.Item
+                  leftSection={<IconEdit size={16} />}
+                  onClick={() => setModalUpdateOpened(true)}
+                >
+                  {t("playlist.nemu.edit")}
+                </Menu.Item>
+                <Menu.Item
+                  color="red"
+                  leftSection={<IconTrash size={16} />}
+                  onClick={() => setModalDeleteOpened(true)}
+                >
+                  {t("playlist.nemu.delete")}
+                </Menu.Item>
+              </>
+            ) : (
+              <SaveItem playlist={playlist} />
+            )}
           </Menu.Dropdown>
         </Menu>
-        <ModalUpdatePlaylist
-          opened={modalUpdateOpened}
-          onClose={() => setModalUpdateOpened(false)}
-          playlist={playlist}
-        />
-        <ModalDeletePlaylist
-          opened={modalDeleteOpened}
-          onClose={() => setModalDeleteOpened(false)}
-          playlist={playlist}
-        />
+        {isLocal ? (
+          <>
+            <ModalUpdatePlaylist
+              opened={modalUpdateOpened}
+              onClose={() => setModalUpdateOpened(false)}
+              playlist={playlist}
+            />
+            <ModalDeletePlaylist
+              opened={modalDeleteOpened}
+              onClose={() => setModalDeleteOpened(false)}
+              onDeleted={onDeleted}
+              playlist={playlist}
+            />
+          </>
+        ) : null}
       </>
     );
   },
 );
+
+// Adds a playlist from YouTube to the user's own, or removes it.
+const SaveItem: FC<{ playlist: CardPlaylist }> = memo(({ playlist }) => {
+  const { t } = useTranslation();
+  const isSaved = usePlaylists().some(
+    ({ playlistId }) => playlistId === playlist.playlistId,
+  );
+
+  const handleClick = async () => {
+    if (isSaved) {
+      await database.deleteRemotePlaylist(playlist.playlistId as string);
+    } else {
+      await database.saveRemotePlaylist(playlist);
+    }
+    const action = isSaved ? "delete" : "save";
+    notifications.show({
+      title: t(`playlist.card.${action}.notification.title`),
+      message: t(`playlist.card.${action}.notification.message`, {
+        title: playlist.title,
+      }),
+    });
+  };
+
+  return (
+    <Menu.Item
+      onClick={handleClick}
+      leftSection={
+        isSaved ? <IconPlaylistX size={16} /> : <IconPlaylistAdd size={16} />
+      }
+    >
+      {t(isSaved ? "playlist.card.button.delete" : "playlist.card.button.save")}
+    </Menu.Item>
+  );
+});

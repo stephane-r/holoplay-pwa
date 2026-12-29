@@ -1,0 +1,16 @@
+/* Two columns when there's room. Limited in width, or each setting would be
+   too far from its control on large screens. */
+.columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, rem(440px)), 1fr));
+  align-items: start;
+  gap: rem(28px);
+  max-width: rem(1400px);
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: rem(28px);
+  min-width: 0;
+}

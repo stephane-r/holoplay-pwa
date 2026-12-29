@@ -1,6 +1,6 @@
 {
   "name": "holoplay-pwa",
-  "version": "1.13.7",
+  "version": "1.14.0",
   "author": "Stéphane Richin",
   "repository": {
     "type": "git",
@@ -17,11 +17,13 @@
     "lint": "eslint src",
     "format": "prettier --write ./src",
     "e2e:start": "playwright test --config ./playwright.config.ts --ui",
-    "generate:genre": "node ./scripts/generate-genre.js",
     "knip": "knip",
     "test": "vitest run"
   },
   "dependencies": {
+    "@dnd-kit/core": "^6.3.1",
+    "@dnd-kit/sortable": "^10.0.0",
+    "@dnd-kit/utilities": "^3.2.2",
     "@mantine/core": "^9.8.1",
     "@mantine/dropzone": "^9.8.1",
     "@mantine/form": "^9.8.1",
@@ -41,17 +43,15 @@
     "date-fns": "^4.4.0",
     "dexie": "^4.4.7",
     "dexie-react-hooks": "^4.4.0",
-    "hex-to-rgba": "^2.0.1",
+    "hls.js": "^1.7.5",
     "i18next": "^27.1.5",
     "i18next-browser-languagedetector": "^8.3.1",
-    "image-color-extraction": "^1.1.4",
     "postcss": "^8.5.33",
     "postcss-preset-mantine": "^1.18.0",
     "postcss-simple-vars": "^7.0.1",
     "pretty-bytes": "^7.2.0",
     "qs": "^6.17.1",
     "react": "^19.3.1",
-    "react-digit-input": "^2.1.0",
     "react-dom": "^19.3.1",
     "react-i18next": "^18.0.2",
     "react-intersection-observer": "^11.0.1",
@@ -98,7 +98,6 @@
     "prettier": "^3.10.1",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.73.0",
-    "uniqolor": "^1.1.1",
     "vitest": "^5.1.2"
   }
 }

@@ -1,17 +1,14 @@
-import { Alert, Tabs, Text } from "@mantine/core";
-import {
-  IconHeart,
-  IconPlayerRecord,
-  IconPlaylist,
-  IconUser,
-  IconVideo,
-} from "@tabler/icons-react";
+import { Tabs } from "@mantine/core";
+import { IconHeart } from "@tabler/icons-react";
 import { memo } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useFavorite } from "../providers/Favorite";
 import type { CardVideo } from "../types/interfaces/Card";
+import { isPlainVideo } from "../utils/card";
 import { CardList } from "./CardList";
+import { ButtonExploreGenres, EmptyState } from "./EmptyState";
+import pillClasses from "./Pill.module.css";
 import { isLiveStream } from "./VideoCard";
 
 export const FavoritePlaylist = memo(() => {
@@ -22,54 +19,54 @@ export const FavoritePlaylist = memo(() => {
 
   if (!data.length) {
     return (
-      <Alert title={t("favorite.empty.title")} color="blue" radius="md">
-        {t("favorite.empty.message")}
-      </Alert>
+      <EmptyState
+        icon={IconHeart}
+        title={t("favorite.empty.title")}
+        message={t("favorite.empty.message")}
+        action={<ButtonExploreGenres />}
+      />
     );
   }
 
-  const videos = data.filter(
-    (card) =>
-      (card.type === "video" || card.type === "scheduled") &&
-      card.lengthSeconds > 0,
-  );
+  const videos = data.filter(isPlainVideo);
   const livestream = data.filter((card) => isLiveStream(card as CardVideo));
   const playlists = data.filter((card) => card.type === "playlist");
   const channels = data.filter((card) => card.type === "channel");
 
   return (
-    <Tabs defaultValue="all">
-      <Tabs.List mb="lg">
-        <Tabs.Tab value="all" leftSection={<IconHeart size={18} />}>
-          {t("favorite.tab.all")}
+    <Tabs
+      defaultValue="all"
+      variant="unstyled"
+      classNames={{ list: pillClasses.row, tab: pillClasses.pill }}
+    >
+      <Tabs.List>
+        <Tabs.Tab value="all">
+          {t("favorite.tab.all")} ({data.length})
         </Tabs.Tab>
-        <Tabs.Tab value="videos" leftSection={<IconVideo size={18} />}>
+        <Tabs.Tab value="videos">
           {t("favorite.tab.videos")} ({videos.length})
         </Tabs.Tab>
-        <Tabs.Tab
-          value="livestream"
-          leftSection={<IconPlayerRecord size={18} />}
-        >
+        <Tabs.Tab value="livestream">
           {t("favorite.tab.livestreams")} ({livestream.length})
         </Tabs.Tab>
-        <Tabs.Tab value="playlists" leftSection={<IconPlaylist size={18} />}>
+        <Tabs.Tab value="playlists">
           {t("favorite.tab.playlists")} ({playlists.length})
         </Tabs.Tab>
-        <Tabs.Tab value="channels" leftSection={<IconUser size={18} />}>
+        <Tabs.Tab value="channels">
           {t("favorite.tab.channels")} ({channels.length})
         </Tabs.Tab>
       </Tabs.List>
-      <Tabs.Panel value="all" pt="xs">
+      <Tabs.Panel value="all">
         <CardList label={t("favorite.list.all.label")} data={data} />
       </Tabs.Panel>
-      <Tabs.Panel value="videos" pt="xs">
+      <Tabs.Panel value="videos">
         {!videos.length ? (
           <Empty />
         ) : (
           <CardList label={t("favorite.list.videos.label")} data={videos} />
         )}
       </Tabs.Panel>
-      <Tabs.Panel value="livestream" pt="xs">
+      <Tabs.Panel value="livestream">
         {!livestream.length ? (
           <Empty />
         ) : (
@@ -79,7 +76,7 @@ export const FavoritePlaylist = memo(() => {
           />
         )}
       </Tabs.Panel>
-      <Tabs.Panel value="playlists" pt="xs">
+      <Tabs.Panel value="playlists">
         {!playlists.length ? (
           <Empty />
         ) : (
@@ -89,7 +86,7 @@ export const FavoritePlaylist = memo(() => {
           />
         )}
       </Tabs.Panel>
-      <Tabs.Panel value="channels" pt="xs">
+      <Tabs.Panel value="channels">
         {!channels.length ? (
           <Empty />
         ) : (
@@ -103,9 +100,5 @@ export const FavoritePlaylist = memo(() => {
 const Empty = memo(() => {
   const { t } = useTranslation();
 
-  return (
-    <Alert title={t("favorite.empty.title")}>
-      <Text>{t("favorite.tab.empty")}</Text>
-    </Alert>
-  );
+  return <EmptyState icon={IconHeart} title={t("favorite.tab.empty")} />;
 });

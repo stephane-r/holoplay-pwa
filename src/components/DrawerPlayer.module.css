@@ -1,29 +1,41 @@
 .card {
   position: sticky;
+  z-index: 0;
   top: 0;
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  width: rem(500px);
   height: 100vh;
-  transition: 0.2s;
+  background: transparent;
+  box-shadow: 0 -10px 10px rgb(0 0 0 / 20%);
 }
 
-.scrollArea {
-  height: calc(100vh - rem(500px));
+.player {
+  position: relative;
+  padding: var(--mantine-spacing-xl);
 }
 
 .thumbnail {
-  max-width: 100%;
-  border-radius: var(--mantine-radius-md);
-  margin-bottom: var(--mantine-spacing-xl);
-
-  @media (min-width: $mantine-breakpoint-sm) {
-    max-width: rem(320px);
-  }
+  display: block;
+  width: 100%;
+  max-height: 32vh;
+  margin-bottom: var(--mantine-spacing-lg);
+  border-radius: var(--mantine-radius-lg);
+  object-fit: cover;
 }
 
-.progressContainer {
-  width: 100%;
+/* In the artwork's corner; dark enough to be seen on any image. */
+.expand {
+  position: absolute;
+  top: calc(var(--mantine-spacing-xl) + rem(10px));
+  right: calc(var(--mantine-spacing-xl) + rem(10px));
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.55);
+}
 
-  @media (min-width: $mantine-breakpoint-sm) {
-    padding-left: var(--mantine-spacing-xl);
-    padding-right: var(--mantine-spacing-xl);
-  }
+.list {
+  flex: 1;
+  min-height: 0;
+  padding: 0 var(--mantine-spacing-xl) var(--mantine-spacing-md);
 }

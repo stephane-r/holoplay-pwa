@@ -1,0 +1,218 @@
+.row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: rem(16px);
+  height: rem(60px);
+  padding-inline: rem(12px);
+  border: 1px solid transparent;
+  border-radius: rem(12px);
+  isolation: isolate;
+
+  @media (max-width: $mantine-breakpoint-md) {
+    gap: rem(12px);
+    height: rem(64px);
+    padding-inline: rem(8px);
+  }
+
+  @mixin hover {
+    background: light-dark(
+      var(--mantine-color-gray-1),
+      var(--mantine-color-dark-6)
+    );
+
+    & .number {
+      display: none;
+    }
+
+    & .hoverIcon {
+      display: block;
+    }
+
+    & .handle {
+      opacity: 1;
+    }
+  }
+
+  &[data-current] {
+    background: var(--mantine-primary-color-light);
+  }
+
+  &[data-dragged] {
+    border-color: light-dark(
+      var(--mantine-primary-color-6),
+      var(--mantine-primary-color-4)
+    );
+    background: light-dark(
+      var(--mantine-color-white),
+      var(--mantine-color-dark-6)
+    );
+    box-shadow: var(--mantine-shadow-lg);
+    cursor: grabbing;
+
+    & .handle {
+      opacity: 1;
+    }
+  }
+}
+
+.play {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+
+  &:focus-visible {
+    outline: 2px solid
+      light-dark(var(--mantine-primary-color-6), var(--mantine-primary-color-4));
+    outline-offset: rem(-2px);
+  }
+}
+
+/* First on large screens, where it only shows when needed; next to the menu
+   and always there on small ones. */
+.handle {
+  position: relative;
+  z-index: 2;
+  flex: none;
+  margin-inline: rem(-6px) rem(-12px);
+  opacity: 0;
+  transition: opacity 0.15s;
+
+  &:focus-within {
+    opacity: 1;
+  }
+
+  @media (hover: none) {
+    opacity: 1;
+  }
+
+  @media (max-width: $mantine-breakpoint-md) {
+    order: 1;
+    margin-inline: 0 rem(-10px);
+    opacity: 1;
+  }
+}
+
+.lead {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: rem(28px);
+  color: var(--mantine-color-dimmed);
+  font-size: rem(14px);
+  font-variant-numeric: tabular-nums;
+
+  /* No room for the number on small screens. */
+  @media (max-width: $mantine-breakpoint-md) {
+    width: rem(20px);
+
+    &:not([data-busy]) {
+      display: none;
+    }
+  }
+
+  [data-current] & {
+    color: light-dark(
+      var(--mantine-primary-color-7),
+      var(--mantine-primary-color-4)
+    );
+  }
+}
+
+.hoverIcon {
+  display: none;
+}
+
+.thumbnail {
+  flex: none;
+  width: rem(72px);
+  height: rem(40px);
+  border-radius: rem(6px);
+  overflow: hidden;
+  background: light-dark(
+    var(--mantine-color-gray-2),
+    var(--mantine-color-dark-4)
+  );
+
+  @media (max-width: $mantine-breakpoint-md) {
+    width: rem(64px);
+    height: rem(36px);
+  }
+}
+
+.image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.text {
+  flex: 1.4;
+  min-width: 0;
+}
+
+.title,
+.subtitle,
+.author {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.title {
+  display: block;
+  font-size: rem(15px);
+  font-weight: 600;
+
+  [data-current] & {
+    color: light-dark(
+      var(--mantine-primary-color-7),
+      var(--mantine-primary-color-4)
+    );
+  }
+}
+
+.subtitle {
+  display: none;
+  color: var(--mantine-color-dimmed);
+  font-size: rem(13px);
+
+  @media (max-width: $mantine-breakpoint-md) {
+    display: block;
+  }
+}
+
+.author,
+.duration {
+  color: var(--mantine-color-dimmed);
+  font-size: rem(14px);
+
+  @media (max-width: $mantine-breakpoint-md) {
+    display: none;
+  }
+}
+
+.author {
+  flex: 1;
+  min-width: 0;
+}
+
+.duration {
+  flex: none;
+  min-width: rem(56px);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.menu {
+  position: relative;
+  z-index: 2;
+  flex: none;
+
+  @media (max-width: $mantine-breakpoint-md) {
+    order: 2;
+    margin-right: rem(-6px);
+  }
+}

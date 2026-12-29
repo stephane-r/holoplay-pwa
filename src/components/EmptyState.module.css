@@ -1,0 +1,34 @@
+.container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: rem(8px);
+  padding: rem(56px) rem(16px);
+  text-align: center;
+
+  &[data-compact] {
+    padding-block: rem(20px);
+  }
+}
+
+.icon {
+  display: grid;
+  place-items: center;
+  width: rem(72px);
+  height: rem(72px);
+  margin-bottom: rem(8px);
+  border-radius: 50%;
+  background: light-dark(
+    var(--mantine-color-gray-1),
+    var(--mantine-color-dark-6)
+  );
+  color: var(--mantine-color-dimmed);
+}
+
+.action {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: rem(8px);
+  margin-top: rem(12px);
+}

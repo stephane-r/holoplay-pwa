@@ -1,19 +1,131 @@
-.item {
-  width: rem(90px);
-  height: rem(90px);
+.moods {
+  display: flex;
+  flex-wrap: wrap;
+  gap: rem(10px);
+
+  /* One scrollable row, running to the screen edges (see Main.module.css) */
+  @media (max-width: $mantine-breakpoint-md) {
+    flex-wrap: nowrap;
+    margin-inline: rem(-20px);
+    padding: rem(4px) rem(20px);
+    overflow-x: auto;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+  }
+}
+
+.moodItem {
+  flex: none;
+}
+
+.mood {
+  display: flex;
+  align-items: center;
+  height: rem(44px);
+  padding-inline: rem(18px);
+  border: 1px solid
+    light-dark(var(--mantine-color-gray-4), var(--mantine-color-dark-3));
+  border-radius: rem(22px);
   background: light-dark(
     var(--mantine-color-gray-0),
     var(--mantine-color-dark-6)
   );
-  border-radius: 10px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  padding: var(--mantine-spacing-xs);
-  transition: background-color 0.2s;
+  font-size: rem(15px);
+  white-space: nowrap;
+
+  @mixin hover {
+    background: light-dark(
+      var(--mantine-color-gray-2),
+      var(--mantine-color-dark-5)
+    );
+  }
 }
 
-.text {
-  font-size: var(--mantine-fontSizes-sm);
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(rem(170px), 1fr));
+  gap: rem(14px);
+
+  @media (max-width: $mantine-breakpoint-sm) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Keeps phones to four rows; the rest is behind "See all" */
+.tileItem:nth-child(n + 9) {
+  @media (max-width: $mantine-breakpoint-sm) {
+    display: none;
+  }
+}
+
+.tile {
+  --tile-height: rem(116px);
+
+  position: relative;
+  display: block;
+  height: var(--tile-height);
+  border-radius: rem(14px);
+  overflow: hidden;
+  color: var(--mantine-color-white);
+  transition: transform 0.15s;
+
+  @media (max-width: $mantine-breakpoint-sm) {
+    --tile-height: rem(92px);
+  }
+
+  @mixin hover {
+    transform: scale(1.02);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+.motif {
+  position: absolute;
+  top: rem(-10px);
+  right: rem(-14px);
+  width: calc(var(--tile-height) - rem(18px));
+  height: calc(var(--tile-height) - rem(18px));
+  opacity: 0.26;
+  transform: rotate(14deg);
+}
+
+.tileLabel {
+  position: absolute;
+  left: rem(14px);
+  right: rem(14px);
+  bottom: rem(12px);
+  font-size: rem(18px);
+  font-weight: 700;
+  line-height: 1.2;
+
+  @media (max-width: $mantine-breakpoint-sm) {
+    font-size: rem(16px);
+  }
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: rem(10px);
+}
+
+.chip {
+  display: flex;
+  align-items: center;
+  height: rem(44px);
+  padding-inline: rem(18px);
+  border-radius: rem(12px);
+  color: var(--mantine-color-white);
+  font-size: rem(15px);
+  font-weight: 600;
+
+  @mixin hover {
+    filter: brightness(1.12);
+  }
 }

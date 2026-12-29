@@ -6,6 +6,8 @@ export interface CardVideo {
   type: CardVideoTypes;
   videoId: string;
   title: string;
+  // Missing from cards saved before it was added.
+  author?: string;
   thumbnail: string;
   liveNow: boolean;
   lengthSeconds: number;
@@ -39,6 +41,7 @@ export interface CardPlaylist {
   ID?: number;
   title: string;
   videoCount: number;
+  playlistThumbnail?: string;
   videos: CardVideo[];
   // Only populated on the "Favorites" entry — see FavoritePlaylist.
   cards?: Card[];

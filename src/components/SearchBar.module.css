@@ -2,11 +2,7 @@
   width: 100%;
 
   @media (min-width: $mantine-breakpoint-sm) {
-    max-width: rem(460px);
-  }
-
-  @media (min-width: 1900px) {
-    max-width: rem(540px);
+    max-width: rem(520px);
   }
 }
 

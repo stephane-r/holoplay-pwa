@@ -1,40 +1,33 @@
 import {
-  ActionIcon,
   Box,
-  Button,
   Drawer,
   Flex,
   Menu,
-  Popover,
   ScrollArea,
   Space,
   Text,
+  UnstyledButton,
 } from "@mantine/core";
-import { useMediaQuery } from "@mantine/hooks";
-import {
-  IconDotsVertical,
-  IconPlaylist,
-  IconVolume,
-} from "@tabler/icons-react";
-import { memo, useState } from "react";
+import { useDisclosure, useMediaQuery } from "@mantine/hooks";
+import { IconChevronUp, IconDots, IconPlaylist } from "@tabler/icons-react";
+import { type FC, memo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { useDevices } from "../hooks/useDevices";
+import { usePlayerSurface } from "../hooks/usePlayerSurface";
 import { useStableNavigate } from "../providers/Navigate";
-import {
-  usePlayerState,
-  usePlayerUrl,
-  usePlayerVideo,
-} from "../providers/Player";
-import { audioController } from "../services/playback/audioController";
-import { usePlaybackService } from "../services/playback/usePlaybackService";
+import { usePlayerUrl, usePlayerVideo } from "../providers/Player";
+import { usePlayerMode } from "../providers/PlayerMode";
+import { useSettings } from "../providers/Settings";
+import { getSmallArtworkUrl } from "../utils/getArtworkUrl";
 import { ButtonDevicesAvailable } from "./ButtonDevicesAvailable";
-import { ButtonDownload } from "./ButtonDownload";
+import { DownloadSubMenu } from "./ButtonDownload";
+import { ButtonExpandPlayer } from "./ButtonExpandPlayer";
 import { ButtonFavorite } from "./ButtonFavorite";
 import { ButtonPlayerModeVideo } from "./ButtonPlayerModeVideo";
 import { ButtonRepeat } from "./ButtonRepeat";
-import { ButtonShare } from "./ButtonShare";
+import { ShareSubMenu } from "./ButtonShare";
 import { ChapterList } from "./ChapterList";
+import { NowPlaying } from "./NowPlaying";
 import classes from "./Player.module.css";
 import { PlayerActions } from "./PlayerActions";
 import { PlayerBackground } from "./PlayerBackground";
@@ -42,99 +35,99 @@ import {
   type PlayerDrawerView,
   PlayerDrawerViewToggle,
 } from "./PlayerDrawerViewToggle";
+import { PlayerIconButton } from "./PlayerIconButton";
 import { PlayerLoadingOverlay } from "./PlayerLoadingOverlay";
 import { PlayerProgress } from "./PlayerProgress";
-import { VerticalSlider } from "./VerticalSlider";
-import { VideoList } from "./VideoList";
+import { QueueList } from "./QueueList";
+import { VolumeControl } from "./VolumeControl";
 
+// Desktop player bar: what plays on the left, controls in the centre,
+// everything else on the right.
 export const Player = memo(() => {
   const showPlayerBar = useMediaQuery("(max-width: 2140px)");
-  const { isMedium, isLarge, isLessThanLarge, isXlarge } = useDevices();
+  const surface = usePlayerSurface();
+  const [expanded, { open, close }] = useDisclosure(false);
 
   return (
     <Box
       role="dialog"
       aria-label="Player"
-      className={classes.container}
+      className={`${classes.container} ${surface.className}`}
+      style={surface.style}
       data-visible={showPlayerBar}
     >
-      <Flex align="center" className={classes.content}>
-        <PlayerLoadingOverlay />
-        {showPlayerBar ? (
-          <>
-            <PlayerBackground />
-            <VideoInformations />
-            <Space w={isXlarge ? 60 : 30} />
-            <Flex align="center" style={{ flex: 1 }}>
-              <PlayerActions />
-              <Space w={isLessThanLarge ? 30 : 60} />
-              {isMedium ? (
-                <>
-                  <PlayerProgress />
-                  <Space w={isLarge ? 60 : 30} />
-                </>
-              ) : null}
-              <ButtonDevicesAvailable variant="icon" />
-              <Space w={20} />
-              <ButtonRepeat iconSize={20} />
-              <Space w={20} />
-              <ButtonDownload iconSize={20} />
-              <Space w={20} />
-              <ButtonShare iconSize={20} />
-              {isLarge ? (
-                <>
-                  <Space w={20} />
-                  <ButtonFavorite iconSize={20} variant="transparent" />
-                </>
-              ) : null}
-              <Space w={20} />
-              <ButtonVolume />
-              <Space w={20} />
+      <PlayerLoadingOverlay />
+      {showPlayerBar ? (
+        <>
+          <PlayerBackground />
+          <div className={classes.content}>
+            <VideoInformations onExpand={open} />
+            <div className={classes.center}>
+              <div className={classes.controls}>
+                <ButtonRepeat />
+                <PlayerActions />
+                <ButtonFavorite render="player" iconSize={20} />
+              </div>
+              <PlayerProgress />
+            </div>
+            <Flex align="center" justify="flex-end" gap={4}>
+              <ButtonDevicesAvailable />
               <PlayerPlaylist />
-              {isLessThanLarge ? (
-                <>
-                  <Space w={20} />
-                  <MoreSubMenu />
-                </>
-              ) : null}
+              <VolumeControl />
+              <MoreMenu />
+              <ButtonExpandPlayer onClick={open} />
             </Flex>
-          </>
-        ) : null}
-      </Flex>
+          </div>
+          <NowPlaying opened={expanded} onClose={close} />
+        </>
+      ) : null}
     </Box>
   );
 });
 
-const VideoInformations = memo(() => {
-  const { video, thumbnailUrl } = usePlayerVideo();
-  const navigate = useStableNavigate();
+interface VideoInformationsProps {
+  onExpand: () => void;
+}
 
-  if (!video) return null;
+const VideoInformations: FC<VideoInformationsProps> = memo(({ onExpand }) => {
+  const { video, thumbnailUrl } = usePlayerVideo();
+  const { currentInstance } = useSettings();
+  const playerMode = usePlayerMode();
+  const navigate = useStableNavigate();
+  const { t } = useTranslation();
+
+  // Keeps the grid's first column.
+  if (!video) return <div />;
 
   return (
-    <Flex
-      align="center"
-      className={classes.videoInformationsContainer}
-      gap="lg"
-    >
-      <Box
-        style={{
-          background: `url(${thumbnailUrl}) center center / cover grey`,
-        }}
-        className={classes.thumbnail}
-      />
-      <Box maw="100%" pr="lg">
-        <Text c="white" lineClamp={1} title={video.title}>
+    <Flex align="center" gap="sm" miw={0}>
+      <UnstyledButton
+        className={classes.expand}
+        // The full-screen view would cover the floating video.
+        disabled={playerMode === "video"}
+        onClick={onExpand}
+        title={t("player.expand")}
+        aria-label={t("player.expand")}
+      >
+        <img
+          src={
+            getSmallArtworkUrl(video, currentInstance?.uri) ??
+            thumbnailUrl ??
+            undefined
+          }
+          alt=""
+          className={classes.thumbnail}
+        />
+        <span className={classes.expandIcon} aria-hidden>
+          <IconChevronUp size={24} />
+        </span>
+      </UnstyledButton>
+      <Box miw={0}>
+        <Text size="sm" fw={600} lineClamp={1} title={video.title}>
           {video.title}
         </Text>
-        <Text c="white" size="sm" lineClamp={1}>
-          {video.description}
-        </Text>
-        <Button
-          variant="subtle"
-          color="white"
-          size="xs"
-          p={0}
+        <UnstyledButton
+          className={classes.author}
           onClick={() =>
             navigate(
               `/channels/${video.authorId}?title=${encodeURIComponent(video.author)}`,
@@ -142,40 +135,15 @@ const VideoInformations = memo(() => {
           }
         >
           {video.author}
-        </Button>
+        </UnstyledButton>
       </Box>
     </Flex>
-  );
-});
-
-export const ButtonVolume = memo(() => {
-  const playerState = usePlayerState();
-
-  const handleChangeEnd = (volume: number) => {
-    audioController.setVolume(volume / 100);
-  };
-
-  return (
-    <Popover shadow="md">
-      <Popover.Target>
-        <ActionIcon color="transparent">
-          <IconVolume size={20} />
-        </ActionIcon>
-      </Popover.Target>
-      <Popover.Dropdown>
-        <VerticalSlider
-          value={playerState.volume * 100}
-          onChangeEnd={handleChangeEnd}
-        />
-      </Popover.Dropdown>
-    </Popover>
   );
 });
 
 const PlayerPlaylist = memo(() => {
   const [opened, setOpened] = useState(false);
   const [view, setView] = useState<PlayerDrawerView>("queue");
-  const { queue: videosPlaylist } = usePlaybackService();
   const { video } = usePlayerVideo();
   const { t } = useTranslation();
 
@@ -197,17 +165,24 @@ const PlayerPlaylist = memo(() => {
             <Space h="md" />
           </>
         ) : null}
-        <ScrollArea style={{ height: "calc(100vh - 80px)" }}>
-          {view === "chapters" ? (
+        <ScrollArea
+          style={{ height: "calc(100vh - 80px)" }}
+          // Keeps the playback shortcuts (see usePlaybackShortcuts).
+          data-player-queue
+        >
+          {view === "chapters" && chapters.length > 0 ? (
             <ChapterList chapters={chapters} />
           ) : (
-            <VideoList videos={videosPlaylist} />
+            <QueueList />
           )}
         </ScrollArea>
       </Drawer>
-      <ActionIcon color="transparent" onClick={() => setOpened(true)}>
+      <PlayerIconButton
+        label={t("player.queue")}
+        onClick={() => setOpened(true)}
+      >
         <IconPlaylist size={20} />
-      </ActionIcon>
+      </PlayerIconButton>
     </>
   );
 });
@@ -218,17 +193,20 @@ export const PlayerSpace = memo(() => {
   return <Box className={classes.spacer} data-visible={Boolean(playerUrl)} />;
 });
 
-const MoreSubMenu = memo(() => {
+const MoreMenu = memo(() => {
+  const { t } = useTranslation();
+
   return (
-    <Menu shadow="md" width={200} position="top">
+    <Menu shadow="md" width={220} position="top-end">
       <Menu.Target>
-        <ActionIcon variant="transparent" c="white">
-          <IconDotsVertical />
-        </ActionIcon>
+        <PlayerIconButton label={t("player.more")}>
+          <IconDots size={20} />
+        </PlayerIconButton>
       </Menu.Target>
       <Menu.Dropdown>
         <ButtonPlayerModeVideo render="menu" />
-        <ButtonFavorite render="menu" />
+        <DownloadSubMenu />
+        <ShareSubMenu />
       </Menu.Dropdown>
     </Menu>
   );

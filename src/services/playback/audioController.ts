@@ -1,6 +1,11 @@
 import type { Chapter } from "../../types/interfaces/Chapter";
 import type { SponsorBlockSegment } from "../../types/interfaces/SponsorBlock";
 import { displayTimeBySeconds } from "../../utils/displayTimeBySeconds";
+import {
+  type LiveStream,
+  type OpenLiveStream,
+  openLiveStream,
+} from "./liveStream";
 
 // Rarely-changing playback controls — only flip on user action or when a
 // new source starts loading.
@@ -12,6 +17,8 @@ export interface AudioState {
   // The chapter currently being looped (re-seeked to its start once past
   // its end), or null when no chapter is looping.
   loopingChapter: Chapter | null;
+  // A live broadcast: no duration, and no moving within it.
+  live: boolean;
 }
 
 // Continuously-updating transport time (~10x/second while playing). Kept
@@ -31,6 +38,7 @@ const initialAudioState: AudioState = {
   repeat: false,
   volume: 1,
   loopingChapter: null,
+  live: false,
 };
 
 const initialAudioTime: AudioTime = {
@@ -73,6 +81,7 @@ interface AudioControllerHooks {
 
 interface LoadOptions {
   autoplay: boolean;
+  live?: boolean;
   // Seek here once the new source is ready (resuming after a source
   // failure, or after leaving the video embed).
   resumeAt?: number;
@@ -95,11 +104,19 @@ export class AudioController {
   private timeListeners = new Set<Listener>();
   private ticker: ReturnType<typeof setInterval> | null = null;
   private resumeAt: number | null = null;
+  private volumeBeforeMute = 1;
   private segments: SponsorBlockSegment[] = [];
   private skippedSegments = new Set<SponsorBlockSegment>();
   hooks: AudioControllerHooks = {};
 
-  constructor(private readonly element: AudioElementLike | null) {
+  // The live being played, and its connection: closed while paused.
+  private liveUrl: string | null = null;
+  private liveStream: LiveStream | null = null;
+
+  constructor(
+    private readonly element: AudioElementLike | null,
+    private readonly openStream: OpenLiveStream = openLiveStream,
+  ) {
     if (!element) return;
 
     element.addEventListener("play", () => {
@@ -109,6 +126,7 @@ export class AudioController {
     element.addEventListener("pause", () => {
       this.setState({ paused: true });
       this.stopTicker();
+      this.closeLiveStream();
       this.emitTime();
     });
     element.addEventListener("canplay", () =>
@@ -147,8 +165,21 @@ export class AudioController {
 
   // --- commands ---
 
-  load(url: string, { autoplay, resumeAt }: LoadOptions) {
+  load(url: string, { autoplay, resumeAt, live = false }: LoadOptions) {
     if (!this.element) return;
+    this.closeLiveStream();
+    this.liveUrl = live ? url : null;
+    this.setState({ live });
+    if (live) {
+      this.resumeAt = null;
+      // Silences the previous track while connecting.
+      this.element.removeAttribute("src");
+      this.element.load();
+      this.resetTime();
+      if (autoplay) this.connectToLive();
+      else this.setState({ loading: false, paused: true });
+      return;
+    }
     this.resumeAt = resumeAt ?? null;
     this.skippedSegments.clear();
     this.element.src = url;
@@ -162,32 +193,53 @@ export class AudioController {
   // YouTube embed instead: clearing `src` alone doesn't stop playback.
   stop() {
     if (!this.element) return;
+    this.closeLiveStream();
+    this.liveUrl = null;
     this.element.pause();
     this.element.removeAttribute("src");
     this.element.load();
     this.resumeAt = null;
-    this.setState({ loading: false, paused: true, loopingChapter: null });
+    this.setState({
+      loading: false,
+      paused: true,
+      loopingChapter: null,
+      live: false,
+    });
     this.resetTime();
   }
 
   play() {
+    if (this.liveUrl) {
+      if (!this.liveStream) this.connectToLive();
+      return;
+    }
     // Rejected when the browser blocks autoplay or the source is gone: the
     // paused state already reflects it (no `play` event).
     this.element?.play().catch(() => {});
   }
 
   pause() {
+    if (this.liveUrl) {
+      // No `pause` event if it hadn't started yet.
+      this.closeLiveStream();
+      this.setState({ loading: false, paused: true });
+    }
     this.element?.pause();
   }
 
   toggle() {
+    if (this.liveUrl) {
+      if (this.state.paused) this.play();
+      else this.pause();
+      return;
+    }
     if (!this.element?.src) return;
     if (this.element.paused) this.play();
     else this.pause();
   }
 
   seek(seconds: number) {
-    if (!this.element) return;
+    if (!this.element || this.liveUrl) return;
     const duration = this.element.duration;
     this.element.currentTime = Number.isFinite(duration)
       ? Math.min(Math.max(seconds, 0), duration)
@@ -207,6 +259,12 @@ export class AudioController {
     if (persist) this.hooks.onVolumeChange?.(clamped);
   }
 
+  toggleMute() {
+    const { volume } = this.state;
+    if (volume > 0) this.volumeBeforeMute = volume;
+    this.setVolume(volume > 0 ? 0 : this.volumeBeforeMute);
+  }
+
   setRepeat(repeat: boolean) {
     if (this.element) this.element.loop = repeat;
     this.setState({ repeat });
@@ -223,6 +281,37 @@ export class AudioController {
 
   // --- internals ---
 
+  // Always from the latest moment: paused, a live goes on without us.
+  private connectToLive() {
+    if (!this.element || !this.liveUrl) return;
+    const { element } = this;
+    this.setState({ loading: true, paused: false });
+    this.liveStream = this.openStream(
+      element as HTMLMediaElement,
+      this.liveUrl,
+      {
+        onReady: () => {
+          element.play().catch((error: Error) => {
+            // Blocked by the browser until the user presses play.
+            if (error.name === "NotAllowedError") this.pause();
+          });
+        },
+        onError: () => {
+          this.closeLiveStream();
+          this.setState({ loading: false, paused: true });
+          this.hooks.onError?.(0);
+        },
+      },
+    );
+  }
+
+  private closeLiveStream() {
+    const stream = this.liveStream;
+    // Cleared first: closing it can fire `pause` again.
+    this.liveStream = null;
+    stream?.close();
+  }
+
   private handleEnded() {
     const chapter = this.state.loopingChapter;
     // The last chapter ends at the video's end, which `currentTime` may
@@ -237,14 +326,23 @@ export class AudioController {
 
   private handleError() {
     // Clearing the source (stop()) can fire an error too.
-    if (!this.element?.src) return;
-    const position = this.element.currentTime;
+    if (!this.element?.src || this.liveStream?.handlesErrors) return;
+    if (this.liveUrl) {
+      if (!this.liveStream) return;
+      this.closeLiveStream();
+      this.setState({ loading: false, paused: true });
+      this.hooks.onError?.(0);
+      return;
+    }
+    // Failed before it could seek to where it had to resume: keep that
+    // position for the next source.
+    const position = this.resumeAt ?? this.element.currentTime;
     this.setState({ loading: false });
     this.hooks.onError?.(position);
   }
 
   private tick() {
-    if (!this.element) return;
+    if (!this.element || this.liveUrl) return;
     const position = this.element.currentTime;
 
     const chapter = this.state.loopingChapter;
@@ -281,7 +379,7 @@ export class AudioController {
   }
 
   private emitTime() {
-    if (!this.element) return;
+    if (!this.element || this.liveUrl) return;
     const { currentTime, duration } = this.element;
     const hasDuration = Number.isFinite(duration) && duration > 0;
 

@@ -1,0 +1,69 @@
+.button {
+  flex-shrink: 0;
+  transition: background-color 120ms ease;
+
+  @media (hover: hover) {
+    &:hover {
+      background: rgba(255, 255, 255, 0.12);
+    }
+  }
+
+  &[data-off] {
+    opacity: 0.65;
+  }
+
+  &[data-disabled] {
+    background: transparent;
+    opacity: 0.35;
+  }
+}
+
+/* A tile, unlike the bare icons of the playback controls: these are options,
+   not transport buttons. */
+.captioned {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: rem(6px);
+  min-width: 0;
+  min-height: rem(60px);
+  padding: rem(8px) rem(4px);
+  border-radius: var(--mantine-radius-lg);
+  background: rgba(255, 255, 255, 0.09);
+  color: var(--mantine-color-white);
+  transition:
+    background-color 120ms ease,
+    color 120ms ease;
+
+  @media (hover: hover) {
+    &:hover {
+      background: rgba(255, 255, 255, 0.16);
+    }
+  }
+
+  &:active {
+    background: rgba(255, 255, 255, 0.2);
+  }
+
+  &:disabled {
+    background: rgba(255, 255, 255, 0.09);
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
+
+  /* On: inverted, like the play button. */
+  &[aria-pressed="true"] {
+    background: var(--mantine-color-white);
+    color: var(--mantine-color-dark-9);
+  }
+}
+
+.caption {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: var(--mantine-font-size-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

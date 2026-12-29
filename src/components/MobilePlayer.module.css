@@ -14,18 +14,13 @@
   transform: translateY(calc((1 - var(--p)) * var(--collapsed-y, 100vh)));
   /* Collapsed, only the mini bar part of the full-height sheet is shown:
      the rest would otherwise cover the nav bar below it. */
-  clip-path: inset(0 0 calc((1 - var(--p)) * (100% - var(--mini-h, 0px))) 0);
+  /* …as a floating card, inset from the screen's edges and rounded. */
+  clip-path: inset(
+    0 calc((1 - var(--p)) * rem(8px))
+      calc((1 - var(--p)) * (100% - var(--mini-h, 0px)))
+      calc((1 - var(--p)) * rem(8px)) round calc((1 - var(--p)) * rem(14px))
+  );
   will-change: transform;
-}
-
-/* Opaque base under the colour tint, so the page doesn't show through
-   once expanded. */
-.surface {
-  position: absolute;
-  inset: 0;
-  z-index: -2;
-  background: var(--mantine-color-body);
-  opacity: var(--p);
 }
 
 /* ---- Collapsed layout ---- */
@@ -35,7 +30,8 @@
   top: 0;
   left: 0;
   right: 0;
-  padding-bottom: rem(10px);
+  /* The card's own inset (see `.sheet`), plus its padding. */
+  padding: rem(8px) rem(16px);
   cursor: pointer;
   /* Dragged to open: the browser must not claim that gesture. */
   touch-action: none;
@@ -49,13 +45,64 @@
   display: flex;
   align-items: center;
   gap: var(--mantine-spacing-sm);
-  padding: var(--mantine-spacing-xs) var(--mantine-spacing-md);
+  padding-bottom: rem(8px);
 }
 
 .miniArtSlot {
   flex-shrink: 0;
-  width: rem(64px);
-  aspect-ratio: 16 / 9;
+  width: rem(44px);
+  height: rem(44px);
+}
+
+.miniText {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Swiping sideways to change track (`--swipe`, see useBottomSheet). The
+   transform and clipping only apply meanwhile: they would trap the title,
+   which flies out of here as the player opens. */
+.miniSwipe {
+  position: relative;
+}
+
+.sheet[data-swiping] .miniText {
+  overflow: hidden;
+}
+
+.sheet[data-swiping] .miniSwipe {
+  transform: translateX(var(--swipe, 0px));
+}
+
+.swipePreview {
+  position: absolute;
+  top: 0;
+  display: none;
+  width: 100%;
+
+  /* 24px: SWIPE_GAP in useBottomSheet. */
+  &[data-direction="previous"] {
+    right: calc(100% + 24px);
+  }
+
+  &[data-direction="next"] {
+    left: calc(100% + 24px);
+  }
+}
+
+.sheet[data-swiping] .swipePreview {
+  display: block;
+}
+
+/* Parts of the mini bar with no full-size counterpart to fly onto. */
+.miniFade {
+  opacity: calc(1 - var(--p) * 4);
+}
+
+/* Its icon is much smaller than its touch area: pulled closer to the play
+   button, for the visible gap to look right. */
+.miniNext {
+  margin-left: rem(-10px);
 }
 
 /* Flies onto the full player's title (`--title-*`, see useBottomSheet),
@@ -64,8 +111,9 @@
 .miniTitle {
   position: relative;
   z-index: 2;
-  flex: 1;
-  min-width: 0;
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
+  line-height: 1.4;
   transform-origin: 0 0;
   transform: translate(
       calc(var(--title-dx, 0px) * var(--p)),
@@ -85,11 +133,21 @@
       calc(var(--progress-dx, 0px) * var(--p)),
       calc(var(--progress-dy, 0px) * var(--p))
     )
-    /* Vertically: from its 4px track to the full slider's 6px one. */
-    scale(
-      calc(1 + (var(--progress-sx, 1) - 1) * var(--p)),
-      calc(1 + 0.5 * var(--p))
-    );
+    /* Vertically: from its 3px track to the full slider's 6px one. */
+    scale(calc(1 + (var(--progress-sx, 1) - 1) * var(--p)), calc(1 + var(--p)));
+}
+
+.miniTrack {
+  position: relative;
+  height: rem(3px);
+  overflow: hidden;
+  border-radius: rem(2px);
+  background: rgba(255, 255, 255, 0.28);
+}
+
+.miniTrackBar {
+  height: 100%;
+  background: var(--mantine-color-white);
 }
 
 /* Flies onto the full player's play button, growing to its size; same
@@ -175,10 +233,22 @@
   height: min(100vw, 50vh);
   /* Clips the parallax-shifted image, but lets a stretch overflow below. */
   clip-path: inset(0 0 calc(var(--stretch, 0px) * -1) 0);
+
+  /* Melts into the player's background; follows a stretch. */
+  &::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    bottom: calc(var(--stretch, 0px) * -1);
+    left: 0;
+    height: 45%;
+    background: linear-gradient(transparent, var(--player-bg));
+    pointer-events: none;
+  }
 }
 
 .belowArt {
-  padding: var(--mantine-spacing-xl);
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-lg) 0;
   padding-bottom: calc(
     var(--mantine-spacing-xl) + env(safe-area-inset-bottom, 0px)
   );
@@ -216,7 +286,6 @@
   left: var(--title-left);
   top: var(--title-top);
   width: var(--title-w);
-  text-align: center;
   transform-origin: 0 0;
   transform: translate(
       calc(var(--title-dx) * (var(--p) - 1)),
@@ -308,6 +377,28 @@
   pointer-events: none;
 }
 
+/* The full artwork's bottom fade, on the flying copy. */
+.morphFade {
+  position: absolute;
+  z-index: 2;
+  left: 0;
+  width: 100%;
+  height: calc(var(--art-h) * 0.45);
+  top: calc(
+    var(--mini-art-top) + var(--mini-art-h) +
+      (
+        var(--art-top) + var(--art-h) - var(--mini-art-top) - var(--mini-art-h)
+      ) *
+      var(--p) - var(--art-h) * 0.45
+  );
+  background: linear-gradient(transparent, var(--player-bg));
+  opacity: calc((var(--p) - 0.6) / 0.4);
+  pointer-events: none;
+}
+
+.sheet[data-simple] .morphFade,
+.sheet:not([data-measured]) .morphFade,
+.sheet[data-expanded="true"]:not([data-moving]) .morphFade,
 .sheet:not([data-measured]) .morphArt,
 .sheet[data-expanded="true"]:not([data-moving]) .morphArt {
   visibility: hidden;

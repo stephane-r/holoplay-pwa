@@ -7,13 +7,13 @@ export const navigateTo = async (
 ) => {
   await page
     .getByRole("navigation", { name: "App navigation" })
-    .getByRole("button", { name: label })
+    .getByRole("link", { name: label, exact: true })
     .click();
   await expect(
     page
       .getByRole("navigation", { name: "App navigation" })
-      .getByRole("button", { name: label }),
-  ).toHaveAttribute("aria-selected", "true");
+      .getByRole("link", { name: label, exact: true }),
+  ).toHaveAttribute("aria-current", "page");
   await expect(page.getByRole("heading", { name: heading })).toBeVisible();
 };
 
@@ -37,29 +37,13 @@ export const search = async (page: Page, value: string) => {
   await listVisibility(page, value);
 };
 
-export const selectSearchType = async (
-  page: Page,
-  type: string,
-  currentType: string = "Videos",
-) => {
-  await page.getByRole("button", { name: "Open search filters" }).click();
-  await expect(
-    page.getByRole("menu", { name: "Search filters" }),
-  ).toBeVisible();
-  // Mantine's Select renders its input with role="combobox", not
-  // "textbox" (readonly, opens a listbox of options on click).
-  await page
-    .getByRole("menu", { name: "Search filters" })
-    .getByRole("combobox", { name: "Type filter" })
-    .click();
-  // await expect(
-  //   page.getByRole("listbox").getByRole("option", { selected: true }),
-  // ).toContainText(currentType);
-  // await page.getByRole("listbox").getByRole("option", { name: type }).click();
-  await expect(
-    page.locator('[role="option"][value="video"][aria-selected="true"]'),
-  ).toContainText(currentType);
-  await page.locator(`[role="option"][value=${type}]`).click();
+// On the search page only, where the filters are.
+export const selectSearchType = async (page: Page, label: string) => {
+  const type = page
+    .getByRole("group", { name: "Type" })
+    .getByRole("button", { name: label });
+  await type.click();
+  await expect(type).toHaveAttribute("aria-pressed", "true");
 };
 
 export const listVisibility = async (page: Page, label: string) => {
@@ -82,7 +66,7 @@ export const listVisibility = async (page: Page, label: string) => {
 // disappears (as happened to the previously hardcoded "invidious.fdn.fr").
 export const selectedInstance = async (page: Page) => {
   await navigateTo(page, "Settings", "Settings");
-  await page.getByRole("button", { name: /General/ }).click();
+  await page.getByRole("button", { name: "Change", exact: true }).click();
   const instancesList = page.getByRole("list", {
     name: "Invidious instances list",
   });
@@ -90,6 +74,8 @@ export const selectedInstance = async (page: Page) => {
 
   const firstInstance = instancesList.getByRole("listitem").first();
   await expect(firstInstance).toBeVisible();
-  await firstInstance.getByTestId("use").click();
+  await firstInstance.getByRole("radio").check();
   await expect(firstInstance).toHaveAttribute("aria-current", "true");
+  await page.keyboard.press("Escape");
+  await expect(instancesList).not.toBeVisible();
 };

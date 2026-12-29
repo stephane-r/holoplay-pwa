@@ -1,4 +1,4 @@
-import { ActionIcon, Button, Flex, TextInput, Tooltip } from "@mantine/core";
+import { Button, TextInput } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import { IconPlus } from "@tabler/icons-react";
 import { memo, useState } from "react";
@@ -8,6 +8,7 @@ import { database } from "../services/database";
 import { getPlaylistTitleErrorMessage } from "../utils/playlistTitleError";
 import { Form } from "./Form";
 import { Modal } from "./Modal";
+import { ModalActions } from "./ModalActions";
 
 export const ModalCreatePlaylist = memo(() => {
   const [opened, setOpened] = useState(false);
@@ -64,27 +65,16 @@ export const ModalCreatePlaylist = memo(() => {
               setError(null);
             }}
           />
-          <Flex gap={8} justify="flex-end" mt="xl">
-            <Button onClick={() => setOpened(false)} color="gray">
-              {t("button.cancel")}
-            </Button>
-            <Button type="submit" disabled={playlistTitle.trim().length === 0}>
-              {t("modal.create.playlist.button.submit")}
-            </Button>
-          </Flex>
+          <ModalActions
+            onCancel={() => setOpened(false)}
+            submitLabel={t("modal.create.playlist.button.submit")}
+            disabled={playlistTitle.trim().length === 0}
+          />
         </Form>
       </Modal>
-      <Tooltip label={t("modal.create.playlist.title")} position="left">
-        <ActionIcon
-          aria-label="Open modal to create playlist"
-          onClick={open}
-          variant="filled"
-          radius="xl"
-          size="lg"
-        >
-          <IconPlus size={20} />
-        </ActionIcon>
-      </Tooltip>
+      <Button radius="xl" leftSection={<IconPlus size={16} />} onClick={open}>
+        {t("modal.create.playlist.title")}
+      </Button>
     </>
   );
 });

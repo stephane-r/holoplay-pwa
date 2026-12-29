@@ -5,6 +5,7 @@ import type { Video } from "../../types/interfaces/Video";
 const mocks = vi.hoisted(() => ({
   settings: { videoMode: true, sponsorBlock: true, currentInstance: null },
   position: 0,
+  paused: false,
 }));
 
 vi.mock("./audioController", () => ({
@@ -19,10 +20,12 @@ vi.mock("./audioController", () => ({
     setLoopingChapter: vi.fn(),
     setSponsorBlockSegments: vi.fn(),
     getPosition: vi.fn(() => mocks.position),
+    getState: vi.fn(() => ({ paused: mocks.paused })),
   },
 }));
 vi.mock("./mediaSession", () => ({
   setupMediaSession: vi.fn(),
+  setMediaSessionLive: vi.fn(),
   setMediaSessionMetadata: vi.fn(),
   setMediaSessionPlaybackState: vi.fn(),
   setMediaSessionPosition: vi.fn(),
@@ -44,10 +47,9 @@ vi.mock("../database", () => ({
   },
 }));
 vi.mock("../../utils/colorExtractor", () => ({
-  colorExtractor: {
-    extractColor: vi.fn(async () => [{ color: "#123", count: 1 }]),
-  },
+  extractMainColor: vi.fn(async () => "#112233"),
 }));
+vi.mock("../../utils/resumePosition", () => ({ saveResumePosition: vi.fn() }));
 vi.mock("../../utils/notify", () => ({ notifyError: vi.fn() }));
 vi.mock("@mantine/notifications", () => ({ notifications: { show: vi.fn() } }));
 vi.mock("i18next", () => ({ t: (key: string) => key }));
@@ -57,6 +59,7 @@ const { getVideo } = await import("../video");
 const { getSponsorBlockSegments } = await import("../sponsor-block");
 const { notifyError } = await import("../../utils/notify");
 const { notifications } = await import("@mantine/notifications");
+const { saveResumePosition } = await import("../../utils/resumePosition");
 const { PlaybackService } = await import("./index");
 
 const video = (videoId: string) =>
@@ -89,6 +92,7 @@ beforeEach(() => {
     currentInstance: null,
   };
   mocks.position = 0;
+  mocks.paused = false;
   service = new PlaybackService();
 });
 
@@ -107,6 +111,74 @@ describe("play", () => {
       nextVideoId: "c",
       loadingVideoId: null,
       mode: "audio",
+    });
+  });
+
+  it("resumes at the given position", async () => {
+    resolveVideo("a");
+
+    await service.play("a", queue, 42);
+
+    expect(audioController.load).toHaveBeenCalledWith("https://s.test/a", {
+      autoplay: true,
+      resumeAt: 42,
+    });
+  });
+
+  it("remembers the queue's playlist while moving within it", async () => {
+    resolveVideo("a");
+    await service.play("a", queue, 0, 7);
+    expect(service.getSnapshot().playlistId).toBe(7);
+
+    resolveVideo("b");
+    service.next();
+    await flush();
+    expect(service.getSnapshot()).toMatchObject({
+      currentVideoId: "b",
+      playlistId: 7,
+    });
+
+    // From the player's list, which gives the queue back.
+    resolveVideo("c");
+    await service.play("c", service.getSnapshot().queue);
+    expect(service.getSnapshot().playlistId).toBe(7);
+  });
+
+  it("forgets the playlist when another queue starts", async () => {
+    resolveVideo("a");
+    await service.play("a", queue, 0, 7);
+
+    resolveVideo("b");
+    await service.play("b", ["b", "d"].map(video));
+    expect(service.getSnapshot().playlistId).toBeNull();
+  });
+
+  it("keeps the playlist when falling back to YouTube", async () => {
+    vi.mocked(getVideo).mockRejectedValueOnce(new Error("down"));
+
+    await service.play("a", queue, 0, "PL1");
+
+    expect(service.getSnapshot()).toMatchObject({
+      fallback: "youtube",
+      playlistId: "PL1",
+    });
+  });
+
+  it("saves the position now and then, and on every pause", async () => {
+    resolveVideo("a");
+    await service.play("a", queue);
+    const { onPositionChange } = audioController.hooks;
+
+    onPositionChange?.(10, 600);
+    onPositionChange?.(11, 600);
+    expect(saveResumePosition).toHaveBeenCalledTimes(1);
+
+    mocks.paused = true;
+    onPositionChange?.(12, 600);
+    expect(saveResumePosition).toHaveBeenLastCalledWith({
+      videoId: "a",
+      position: 12,
+      duration: 600,
     });
   });
 
@@ -332,5 +404,136 @@ describe("modes", () => {
       currentVideoId: "b",
       mode: "audio",
     });
+  });
+});
+
+describe("followPlaylistOrder", () => {
+  it("reorders what comes next, only for the playlist being played", async () => {
+    resolveVideo("a");
+    await service.play("a", queue, 0, 7);
+    const reordered = ["b", "a", "c"].map(video);
+
+    service.followPlaylistOrder(8, queue, reordered);
+    expect(service.getSnapshot().previousVideoId).toBeNull();
+
+    service.followPlaylistOrder(7, queue, reordered);
+    expect(service.getSnapshot()).toMatchObject({
+      currentVideoId: "a",
+      previousVideoId: "b",
+      nextVideoId: "c",
+      playlistId: 7,
+    });
+  });
+});
+
+describe("queue edits", () => {
+  const ids = () =>
+    service
+      .getSnapshot()
+      .queue.map(({ videoId }) => videoId)
+      .join("");
+
+  it("adds to a chosen queue, keeping its playlist", async () => {
+    resolveVideo("a");
+    await service.play("a", queue, 0, 7);
+
+    expect(service.addToQueue(video("x"), "next")).toBe(true);
+    service.addToQueue(video("y"), "last");
+    expect(ids()).toBe("axbcy");
+
+    // Already there: moved, not duplicated.
+    service.addToQueue(video("c"), "next");
+    expect(ids()).toBe("acxby");
+    expect(service.getSnapshot()).toMatchObject({
+      nextVideoId: "c",
+      playlistId: 7,
+    });
+
+    service.addToQueue(video("a"), "last");
+    expect(ids()).toBe("acxby");
+  });
+
+  it("puts added videos before the recommendations, in order", async () => {
+    vi.mocked(getVideo).mockResolvedValueOnce({
+      video: { ...video("a"), recommendedVideos: [video("r"), video("s")] },
+      sources: ["https://s.test/a"],
+    });
+    await service.play("a");
+
+    service.addToQueue(video("x"), "last");
+    service.addToQueue(video("y"), "last");
+    service.addToQueue(video("z"), "next");
+    expect(ids()).toBe("zxyrs");
+    expect(service.getSnapshot().nextVideoId).toBe("z");
+  });
+
+  it("plays the video when nothing is playing", async () => {
+    resolveVideo("x");
+    expect(service.addToQueue(video("x"), "last")).toBe(false);
+    await flush();
+    expect(service.getSnapshot().currentVideoId).toBe("x");
+  });
+
+  it("moves and removes videos", async () => {
+    resolveVideo("a");
+    await service.play("a", queue);
+
+    service.moveInQueue(2, 1);
+    expect(ids()).toBe("acb");
+    service.removeFromQueue(1);
+    expect(ids()).toBe("ab");
+    expect(service.getSnapshot().nextVideoId).toBe("b");
+  });
+});
+
+describe("live streams", () => {
+  const playLive = async () => {
+    vi.mocked(getVideo).mockResolvedValueOnce({
+      video: { ...video("a"), liveNow: true },
+      sources: ["https://s.test/live.m3u8"],
+    });
+    await service.play("a", queue, 30);
+  };
+
+  it("starts at the latest moment and never restarts it", async () => {
+    await playLive();
+    expect(audioController.load).toHaveBeenCalledWith(
+      "https://s.test/live.m3u8",
+      { autoplay: true, live: true },
+    );
+
+    mocks.position = 3000;
+    service.previous();
+    expect(audioController.seek).not.toHaveBeenCalled();
+
+    service.setMode("video");
+    expect(service.getSnapshot().embedStartTime).toBe(0);
+  });
+
+  it("gets a new URL when a live that was playing fails", async () => {
+    vi.mocked(getVideo).mockReset();
+    await playLive();
+    const now = vi.spyOn(Date, "now").mockReturnValue(Date.now() + 120_000);
+    vi.mocked(getVideo).mockResolvedValueOnce({
+      video: { ...video("a"), liveNow: true },
+      sources: ["https://s.test/new.m3u8"],
+    });
+
+    audioController.hooks.onError?.(0);
+    await flush();
+    await flush();
+    now.mockRestore();
+
+    expect(service.getSnapshot()).toMatchObject({
+      url: "https://s.test/new.m3u8",
+      fallback: null,
+    });
+  });
+
+  it("falls back to YouTube when a live never starts", async () => {
+    await playLive();
+    audioController.hooks.onError?.(0);
+    await flush();
+    expect(service.getSnapshot().fallback).toBe("youtube");
   });
 });

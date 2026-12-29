@@ -1,82 +1,98 @@
 import { ActionIcon, Menu } from "@mantine/core";
 import {
-  IconDotsVertical,
-  IconDownload,
+  IconArrowDown,
+  IconArrowUp,
+  IconDots,
   IconPlus,
-  IconShare,
   IconTrash,
 } from "@tabler/icons-react";
 import { type FC, memo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useIsLocalPlaylist } from "../hooks/useIsLocalPlaylist";
+import { useRemoveFromPlaylist } from "../hooks/useRemoveFromPlaylist";
 import type { CardVideo } from "../types/interfaces/Card";
+import { ButtonFavorite } from "./ButtonFavorite";
+import { ShareItems } from "./ButtonShare";
 import { ModalAddToPlaylist } from "./ModalAddToPlaylist";
-import { ModalDeleteFromPlaylist } from "./ModalDeleteFromPlaylist";
+import { QueueMenuItems } from "./QueueMenuItems";
 
 interface CardMenuProps {
   card: CardVideo;
+  // Moves it within the playlist it is listed in.
+  onMoveUp?: () => void;
+  onMoveDown?: () => void;
 }
 
-export const CardMenu: FC<CardMenuProps> = memo(({ card }) => {
-  const [addToPlaylistModalOpened, setAddToPlaylistModalOpened] =
-    useState(false);
-  const [deleteFromPlaylistModalOpened, setDeleteFromPlaylistModalOpened] =
-    useState(false);
-  const { isRemotePlaylistDetail, isLocalPlaylist } = useIsLocalPlaylist();
-  const { t } = useTranslation();
+export const CardMenu: FC<CardMenuProps> = memo(
+  ({ card, onMoveUp, onMoveDown }) => {
+    const [addToPlaylistModalOpened, setAddToPlaylistModalOpened] =
+      useState(false);
+    const { playlistId, isRemotePlaylistDetail, isLocalPlaylist } =
+      useIsLocalPlaylist();
+    const removeFromPlaylist = useRemoveFromPlaylist();
+    const { t } = useTranslation();
 
-  return (
-    <>
-      <Menu aria-label="Card menu" shadow="md" width={200}>
-        <Menu.Target>
-          <ActionIcon variant="default" radius="md" size={36}>
-            <IconDotsVertical size={18} stroke={1.5} />
-          </ActionIcon>
-        </Menu.Target>
-        <Menu.Dropdown>
-          {!isRemotePlaylistDetail ? (
-            <>
-              <Menu.Label>{t("menu.video.settings")}</Menu.Label>
-              {isLocalPlaylist ? (
-                <Menu.Item
-                  onClick={() => setDeleteFromPlaylistModalOpened(true)}
-                  color="red"
-                  leftSection={<IconTrash size={14} />}
-                  aria-label={t("menu.video.remove.playlist")}
-                >
-                  {t("menu.video.remove.playlist")}
-                </Menu.Item>
-              ) : (
-                <Menu.Item
-                  onClick={() => setAddToPlaylistModalOpened(true)}
-                  leftSection={<IconPlus size={14} />}
-                  aria-label={t("menu.video.add.playlist")}
-                >
-                  {t("menu.video.add.playlist")}
-                </Menu.Item>
-              )}
-            </>
-          ) : null}
-          <Menu.Label>{t("menu.video.other")}</Menu.Label>
-          <Menu.Item leftSection={<IconDownload size={14} />}>
-            {t("menu.video.download")}
-          </Menu.Item>
-          <Menu.Item leftSection={<IconShare size={14} />}>
-            {t("menu.video.share")}
-          </Menu.Item>
-        </Menu.Dropdown>
-      </Menu>
-      <ModalAddToPlaylist
-        opened={addToPlaylistModalOpened}
-        onClose={() => setAddToPlaylistModalOpened(false)}
-        video={card}
-      />
-      <ModalDeleteFromPlaylist
-        opened={deleteFromPlaylistModalOpened}
-        onClose={() => setDeleteFromPlaylistModalOpened(false)}
-        video={card}
-      />
-    </>
-  );
-});
+    return (
+      <>
+        <Menu shadow="md" width={240} position="bottom-end">
+          <Menu.Target>
+            <ActionIcon
+              variant="subtle"
+              color="gray"
+              radius="xl"
+              size={36}
+              aria-label={t("menu.video.open")}
+            >
+              <IconDots size={18} />
+            </ActionIcon>
+          </Menu.Target>
+          <Menu.Dropdown>
+            <QueueMenuItems card={card} />
+            <ButtonFavorite card={card} render="menu" iconSize={16} />
+            {isRemotePlaylistDetail ? null : isLocalPlaylist ? (
+              <Menu.Item
+                onClick={() => removeFromPlaylist(Number(playlistId), card)}
+                color="red"
+                leftSection={<IconTrash size={16} />}
+              >
+                {t("menu.video.remove.playlist")}
+              </Menu.Item>
+            ) : (
+              <Menu.Item
+                onClick={() => setAddToPlaylistModalOpened(true)}
+                leftSection={<IconPlus size={16} />}
+              >
+                {t("menu.video.add.playlist")}
+              </Menu.Item>
+            )}
+            {onMoveUp ? (
+              <Menu.Item
+                onClick={onMoveUp}
+                leftSection={<IconArrowUp size={16} />}
+              >
+                {t("menu.video.move.up")}
+              </Menu.Item>
+            ) : null}
+            {onMoveDown ? (
+              <Menu.Item
+                onClick={onMoveDown}
+                leftSection={<IconArrowDown size={16} />}
+              >
+                {t("menu.video.move.down")}
+              </Menu.Item>
+            ) : null}
+            <Menu.Divider />
+            <Menu.Label>{t("menu.video.share")}</Menu.Label>
+            <ShareItems videoId={card.videoId} />
+          </Menu.Dropdown>
+        </Menu>
+        <ModalAddToPlaylist
+          opened={addToPlaylistModalOpened}
+          onClose={() => setAddToPlaylistModalOpened(false)}
+          video={card}
+        />
+      </>
+    );
+  },
+);

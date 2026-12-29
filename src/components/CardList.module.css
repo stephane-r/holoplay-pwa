@@ -2,17 +2,31 @@
   display: flex;
   flex-direction: row;
   gap: var(--mantine-spacing-lg);
+
+  @media (max-width: $mantine-breakpoint-sm) {
+    gap: var(--mantine-spacing-sm);
+  }
+
   overflow: auto;
 }
 
 .flexColumn {
-  flex: 0 0 rem(277px);
+  flex: 0 0 rem(250px);
+
+  @media (max-width: $mantine-breakpoint-sm) {
+    flex-basis: rem(200px);
+  }
 }
 
 /* Padding rather than margin for the row gap: Virtuoso's measurements don't
    include margins. */
 .gridRow {
   display: grid;
-  column-gap: var(--mantine-spacing-md);
-  padding-bottom: var(--mantine-spacing-md);
+  column-gap: var(--mantine-spacing-lg);
+  padding-bottom: var(--mantine-spacing-lg);
+
+  @media (max-width: $mantine-breakpoint-sm) {
+    column-gap: var(--mantine-spacing-sm);
+    padding-bottom: var(--mantine-spacing-sm);
+  }
 }

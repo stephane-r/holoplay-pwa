@@ -8,11 +8,6 @@ const OPTIONS = { getInitialValueInEffect: false };
 
 export const useGridColumns = () => {
   const { breakpoints } = useMantineTheme();
-  const sm = useMediaQuery(
-    `(min-width: ${breakpoints.sm})`,
-    undefined,
-    OPTIONS,
-  );
   const md = useMediaQuery(
     `(min-width: ${breakpoints.md})`,
     undefined,
@@ -28,10 +23,16 @@ export const useGridColumns = () => {
     undefined,
     OPTIONS,
   );
+  // Wider than the theme's breakpoints: more cards rather than bigger ones.
+  const from1680 = useMediaQuery("(min-width: 105em)", undefined, OPTIONS);
+  const from2400 = useMediaQuery("(min-width: 150em)", undefined, OPTIONS);
+  const from2800 = useMediaQuery("(min-width: 175em)", undefined, OPTIONS);
 
-  if (xl) return 6;
+  if (from2800) return 8;
+  if (from2400) return 7;
+  if (from1680) return 6;
+  if (xl) return 5;
   if (lg) return 4;
   if (md) return 3;
-  if (sm) return 2;
-  return 1;
+  return 2;
 };

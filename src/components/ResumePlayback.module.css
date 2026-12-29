@@ -1,0 +1,78 @@
+.card {
+  display: flex;
+  align-items: center;
+  gap: rem(28px);
+  padding: rem(20px);
+  border-radius: rem(20px);
+  background: var(--player-bg);
+
+  @media (max-width: $mantine-breakpoint-sm) {
+    flex-direction: column;
+    align-items: stretch;
+    gap: rem(16px);
+    padding: rem(14px);
+  }
+}
+
+.artwork {
+  flex: none;
+  width: rem(300px);
+  aspect-ratio: 16 / 9;
+  border-radius: rem(12px);
+  overflow: hidden;
+
+  @media (max-width: $mantine-breakpoint-md) {
+    width: rem(220px);
+  }
+
+  @media (max-width: $mantine-breakpoint-sm) {
+    width: 100%;
+  }
+}
+
+.image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.content {
+  flex: 1;
+  min-width: 0;
+}
+
+.title {
+  margin-block: rem(4px);
+  font-size: rem(28px);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+
+  @media (max-width: $mantine-breakpoint-md) {
+    font-size: rem(20px);
+  }
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  gap: rem(16px);
+  margin-top: rem(16px);
+}
+
+.progress {
+  flex: 1;
+  max-width: rem(420px);
+}
+
+.track {
+  height: rem(6px);
+  border-radius: rem(3px);
+  background: rgba(255, 255, 255, 0.28);
+  overflow: hidden;
+}
+
+.bar {
+  height: 100%;
+  background: var(--mantine-color-white);
+}

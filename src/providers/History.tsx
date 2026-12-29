@@ -1,12 +1,18 @@
-import { type FC, type PropsWithChildren, createContext, useCallback, useContext } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
+import {
+  type FC,
+  type PropsWithChildren,
+  createContext,
+  useCallback,
+  useContext,
+} from "react";
 
 import { database } from "../services/database";
-import type { CardVideo } from "../types/interfaces/Card";
 import type { Video } from "../types/interfaces/Video";
 import { formatedCardVideo } from "../utils/formatData";
+import type { HistoryVideo } from "../utils/history";
 
-const HistoryContext = createContext<CardVideo[]>([]);
+const HistoryContext = createContext<HistoryVideo[]>([]);
 const SetHistoryContext = createContext<(video: Video) => void>(() => {});
 
 export const HistoryProvider: FC<PropsWithChildren> = ({ children }) => {

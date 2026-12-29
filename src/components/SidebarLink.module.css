@@ -1,0 +1,130 @@
+.link {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: rem(12px);
+  height: rem(44px);
+  /* Centres the tile in the folded menu, so it stays put as the menu folds. */
+  padding-inline: rem(10px);
+  overflow: hidden;
+  border-radius: var(--mantine-radius-md);
+  color: light-dark(var(--mantine-color-gray-7), var(--mantine-color-dark-0));
+  font-size: rem(15px);
+  text-decoration: none;
+  transition:
+    background-color 150ms ease,
+    color 150ms ease;
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+
+  @mixin hover {
+    background: light-dark(
+      var(--mantine-color-gray-1),
+      var(--mantine-color-dark-5)
+    );
+  }
+
+  &:focus-visible {
+    outline: 2px solid
+      light-dark(var(--mantine-primary-color-6), var(--mantine-primary-color-4));
+    outline-offset: rem(-2px);
+  }
+
+  &[aria-current="page"] {
+    &,
+    &:hover {
+      background: light-dark(
+        var(--mantine-color-gray-1),
+        var(--mantine-color-dark-5)
+      );
+      color: var(--mantine-color-text);
+      font-weight: 600;
+    }
+  }
+}
+
+.tile {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: rem(32px);
+  height: rem(32px);
+  overflow: hidden;
+  border-radius: rem(9px);
+  background: light-dark(
+    var(--mantine-color-gray-2),
+    var(--mantine-color-dark-4)
+  );
+  transition:
+    background-color 150ms ease,
+    color 150ms ease;
+
+  [aria-current="page"] > & {
+    background: var(--mantine-primary-color-filled);
+    color: var(--mantine-color-white);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+.label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.count {
+  flex: none;
+  color: var(--mantine-color-dimmed);
+  font-size: rem(13px);
+  font-weight: 400;
+}
+
+.playing {
+  flex: none;
+  color: light-dark(
+    var(--mantine-primary-color-6),
+    var(--mantine-primary-color-4)
+  );
+}
+
+/* In the folded menu, over the playlist's image. */
+.tilePlaying {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(0, 0, 0, 0.55);
+  color: var(--mantine-color-white);
+  opacity: 0;
+  transition: opacity 150ms ease;
+
+  [data-collapsed="true"] & {
+    opacity: 1;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+.label,
+.count,
+.playing {
+  transition: opacity 150ms ease;
+
+  [data-collapsed="true"] > & {
+    opacity: 0;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}

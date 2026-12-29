@@ -50,7 +50,5 @@ export const useImportPlaylistsFile = () => {
     });
   };
 
-  const clear = () => setLibrary(null);
-
-  return { library, handleDrop, handleReject, clear };
+  return { library, handleDrop, handleReject };
 };
