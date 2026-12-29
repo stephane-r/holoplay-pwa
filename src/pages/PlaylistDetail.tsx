@@ -1,10 +1,12 @@
 import { Alert, LoadingOverlay, Text } from "@mantine/core";
+import { IconPlaylist } from "@tabler/icons-react";
 import { memo } from "react";
 import { useTranslation } from "react-i18next";
 
 import { ButtonFavorite } from "../components/ButtonFavorite";
 import { CardList } from "../components/CardList";
 import { DetailHeader } from "../components/DetailHeader";
+import { ButtonExploreGenres, EmptyState } from "../components/EmptyState";
 import { PageHeader } from "../components/PageHeader";
 import { PlayAllButtons } from "../components/PlayAllButtons";
 import { PlaylistArtwork } from "../components/PlaylistArtwork";
@@ -53,11 +55,13 @@ const PageContainer = memo(() => {
     <>
       <PlaylistHeader playlist={playlist} />
       {playlist.videos.length === 0 ? (
-        <Alert title={playlist.title}>
-          <Text>
-            <strong>{playlist.title}</strong> {t("is.empty")}
-          </Text>
-        </Alert>
+        <EmptyState
+          testId="playlist-empty"
+          icon={IconPlaylist}
+          title={t("playlist.empty.title")}
+          message={t("playlist.empty.message")}
+          action={<ButtonExploreGenres />}
+        />
       ) : (
         <CardList data={playlist.videos as CardVideo[]} />
       )}

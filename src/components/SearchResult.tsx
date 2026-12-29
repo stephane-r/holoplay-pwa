@@ -1,4 +1,5 @@
 import { Alert } from "@mantine/core";
+import { IconSearch, IconSearchOff } from "@tabler/icons-react";
 import { memo } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -8,6 +9,7 @@ import { search } from "../services/search";
 import type { Card } from "../types/interfaces/Card";
 import { CardList } from "./CardList";
 import { CardListSkeleton } from "./CardListSkeleton";
+import { ButtonExploreGenres, EmptyState } from "./EmptyState";
 
 export const SearchResult = memo(() => {
   const searchValues = useSearchValues();
@@ -32,9 +34,12 @@ export const SearchResult = memo(() => {
 
   if (searchValues.q.length === 0) {
     return (
-      <Alert title={t("search.result.alert.title")} color="blue" radius="md">
-        {t("search.result.alert.message")}
-      </Alert>
+      <EmptyState
+        icon={IconSearch}
+        title={t("search.result.alert.title")}
+        message={t("search.result.alert.message")}
+        action={<ButtonExploreGenres />}
+      />
     );
   }
 
@@ -50,9 +55,11 @@ export const SearchResult = memo(() => {
   // still loading the first page, which the branch below covers.
   if (cards.length === 0 && !isFetching) {
     return (
-      <Alert title={t("list.empty.title")} color="blue" radius="md">
-        {t("list.empty.message")}
-      </Alert>
+      <EmptyState
+        icon={IconSearchOff}
+        title={t("search.empty.title")}
+        message={t("search.empty.message")}
+      />
     );
   }
 

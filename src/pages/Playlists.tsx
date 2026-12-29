@@ -1,8 +1,10 @@
-import { Alert, Box, Flex } from "@mantine/core";
+import { Box, Flex } from "@mantine/core";
+import { IconPlaylist } from "@tabler/icons-react";
 import { memo } from "react";
 import { useTranslation } from "react-i18next";
 
 import { CardList } from "../components/CardList";
+import { EmptyState } from "../components/EmptyState";
 import { ModalCreatePlaylist } from "../components/ModalCreatePlaylist";
 import { PageHeader } from "../components/PageHeader";
 import { usePlaylists } from "../providers/Playlist";
@@ -30,14 +32,13 @@ const PlaylistListContainer = memo(() => {
 
   if (!playlists.length) {
     return (
-      <Alert
-        data-testid="playlists-empty"
+      <EmptyState
+        testId="playlists-empty"
+        icon={IconPlaylist}
         title={t("playlists.empty.alert.title")}
-        color="blue"
-        radius="md"
-      >
-        {t("playlists.empty.alert.message")}
-      </Alert>
+        message={t("playlists.empty.alert.message")}
+        action={<ModalCreatePlaylist trigger="button" />}
+      />
     );
   }
 

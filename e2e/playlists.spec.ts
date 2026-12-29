@@ -48,9 +48,7 @@ test.describe.serial("playlists", () => {
     await expect(
       page.getByRole("heading", { name: "My first playlist" }),
     ).toBeVisible();
-    await expect(page.getByRole("alert")).toContainText(
-      /My first playlist is empty/,
-    );
+    await expect(page.getByTestId("playlist-empty")).toBeVisible();
 
     // Go back to playlists
     await page.getByRole("button", { name: "Back to previous page" }).click();

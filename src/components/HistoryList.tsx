@@ -1,4 +1,5 @@
-import { Alert, Stack, Text, Title } from "@mantine/core";
+import { Stack, Title } from "@mantine/core";
+import { IconHistory } from "@tabler/icons-react";
 import { memo, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -9,6 +10,7 @@ import {
   uniqueVideos,
 } from "../utils/history";
 import { CardList } from "./CardList";
+import { ButtonExploreGenres, EmptyState } from "./EmptyState";
 import classes from "./HistoryList.module.css";
 
 export const HistoryList = memo(() => {
@@ -46,8 +48,11 @@ const Empty = memo(() => {
   const { t } = useTranslation();
 
   return (
-    <Alert title={t("history.empty.title")}>
-      <Text>{t("history.empty.message")}</Text>
-    </Alert>
+    <EmptyState
+      icon={IconHistory}
+      title={t("history.empty.title")}
+      message={t("history.empty.message")}
+      action={<ButtonExploreGenres />}
+    />
   );
 });

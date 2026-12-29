@@ -1,4 +1,4 @@
-import { Alert, Tabs, Text } from "@mantine/core";
+import { Tabs } from "@mantine/core";
 import {
   IconHeart,
   IconPlayerRecord,
@@ -12,6 +12,7 @@ import { useTranslation } from "react-i18next";
 import { useFavorite } from "../providers/Favorite";
 import type { CardVideo } from "../types/interfaces/Card";
 import { CardList } from "./CardList";
+import { ButtonExploreGenres, EmptyState } from "./EmptyState";
 import { isLiveStream } from "./VideoCard";
 
 export const FavoritePlaylist = memo(() => {
@@ -22,9 +23,12 @@ export const FavoritePlaylist = memo(() => {
 
   if (!data.length) {
     return (
-      <Alert title={t("favorite.empty.title")} color="blue" radius="md">
-        {t("favorite.empty.message")}
-      </Alert>
+      <EmptyState
+        icon={IconHeart}
+        title={t("favorite.empty.title")}
+        message={t("favorite.empty.message")}
+        action={<ButtonExploreGenres />}
+      />
     );
   }
 
@@ -103,9 +107,5 @@ export const FavoritePlaylist = memo(() => {
 const Empty = memo(() => {
   const { t } = useTranslation();
 
-  return (
-    <Alert title={t("favorite.empty.title")}>
-      <Text>{t("favorite.tab.empty")}</Text>
-    </Alert>
-  );
+  return <EmptyState icon={IconHeart} title={t("favorite.tab.empty")} />;
 });
