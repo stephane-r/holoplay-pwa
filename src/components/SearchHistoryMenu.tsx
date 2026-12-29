@@ -1,7 +1,7 @@
 import { Box, Button, Divider, Popover, Space } from "@mantine/core";
 import { IconHistory } from "@tabler/icons-react";
-import { type FC, type ReactNode } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
+import { type FC, type ReactNode } from "react";
 
 import { database } from "../services/database";
 
@@ -28,7 +28,7 @@ export const SearcHistoryMenu: FC<SearcHistoryMenuProps> = ({
       width="target"
       // Mantine's z-index scale puts LoadingOverlay above Menu/Popover by
       // default, so the search results' loader covered this dropdown
-      // whenever they overlapped (same issue as SearchFiltersMenu).
+      // whenever they overlapped (e.g. when loading more results).
       zIndex="var(--mantine-z-index-max)"
     >
       <Popover.Target>{children}</Popover.Target>

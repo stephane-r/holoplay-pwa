@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 
 import {
   checkNotification,
+  listVisibility,
   navigateTo,
   search,
   selectSearchType,
@@ -107,8 +108,9 @@ test.describe.serial("playlists", () => {
     await expect(page.getByRole("listitem")).toContainText("1 video");
 
     // Save remote playlist to user playlists
-    await selectSearchType(page, "playlist");
     await search(page, "Tomorrowland 2018");
+    await selectSearchType(page, "Playlists");
+    await listVisibility(page, "Tomorrowland 2018");
 
     await page
       .getByRole("list", { name: "Search result list Tomorrowland 2018" })

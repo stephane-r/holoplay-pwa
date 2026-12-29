@@ -1,4 +1,4 @@
-import { Alert, LoadingOverlay, Paper } from "@mantine/core";
+import { Alert } from "@mantine/core";
 import { memo } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -7,6 +7,7 @@ import { useSearchValues } from "../providers/Search";
 import { search } from "../services/search";
 import type { Card } from "../types/interfaces/Card";
 import { CardList } from "./CardList";
+import { CardListSkeleton } from "./CardListSkeleton";
 
 export const SearchResult = memo(() => {
   const searchValues = useSearchValues();
@@ -46,7 +47,7 @@ export const SearchResult = memo(() => {
   }
 
   // The search itself succeeded but turned up nothing — distinct from
-  // still loading the first page, which the branch below already covers.
+  // still loading the first page, which the branch below covers.
   if (cards.length === 0 && !isFetching) {
     return (
       <Alert title={t("list.empty.title")} color="blue" radius="md">
@@ -55,29 +56,15 @@ export const SearchResult = memo(() => {
     );
   }
 
+  if (cards.length === 0) {
+    return <CardListSkeleton />;
+  }
+
   return (
-    <Paper
-      pos="relative"
-      mih={cards.length === 0 ? 300 : undefined}
-      radius="md"
-      style={{ overflow: "hidden" }}
-    >
-      {cards.length > 0 ? (
-        <CardList label={`Search result list ${searchValues.q}`} data={cards} />
-      ) : (
-        <LoadingOverlay visible />
-      )}
+    <>
+      <CardList label={`Search result list ${searchValues.q}`} data={cards} />
       <button ref={sentinelRef} style={{ opacity: 0 }} />
-      {isLoadingMore ? (
-        <Paper
-          h={100}
-          pos="relative"
-          radius="md"
-          style={{ overflow: "hidden" }}
-        >
-          <LoadingOverlay visible />
-        </Paper>
-      ) : null}
-    </Paper>
+      {isLoadingMore ? <CardListSkeleton rows={1} /> : null}
+    </>
   );
 });

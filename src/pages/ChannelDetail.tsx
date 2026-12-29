@@ -1,4 +1,4 @@
-import { Alert, LoadingOverlay, Paper, Tabs, Tooltip } from "@mantine/core";
+import { Alert, Tabs, Tooltip } from "@mantine/core";
 import {
   IconPlaylist,
   IconRosetteDiscountCheckFilled,
@@ -203,16 +203,7 @@ const PaginatedCardList = memo(
       <>
         <CardList data={items} />
         <button ref={sentinelRef} style={{ opacity: 0 }} />
-        {isLoadingMore ? (
-          <Paper
-            h={100}
-            pos="relative"
-            radius="md"
-            style={{ overflow: "hidden" }}
-          >
-            <LoadingOverlay visible />
-          </Paper>
-        ) : null}
+        {isLoadingMore ? <CardListSkeleton rows={1} /> : null}
       </>
     );
   },
