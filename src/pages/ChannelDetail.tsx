@@ -14,6 +14,7 @@ import cardClasses from "../components/Card.module.css";
 import { CardList } from "../components/CardList";
 import { CardListSkeleton } from "../components/CardListSkeleton";
 import { DetailHeader } from "../components/DetailHeader";
+import { EmptyState } from "../components/EmptyState";
 import { Image } from "../components/Image";
 import { PlayAllButtons } from "../components/PlayAllButtons";
 import { useGetChannel } from "../hooks/useGetChannel";
@@ -192,11 +193,7 @@ const PaginatedCardList = memo(
     // playlists (e.g. its /playlists endpoint returning an empty array) —
     // distinct from the loading/error cases above, which already returned.
     if (items.length === 0) {
-      return (
-        <Alert title={t("list.empty.title")} color="blue" radius="md">
-          {t("list.empty.message")}
-        </Alert>
-      );
+      return <EmptyState icon={IconPlaylist} title={t("list.empty.title")} />;
     }
 
     return (
