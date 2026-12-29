@@ -8,8 +8,6 @@
   }
 
   @media (min-width: $mantine-breakpoint-md) {
-    max-width: var(--content-max-width);
-    margin-inline: auto;
     padding: rem(16px) rem(28px) rem(24px);
   }
 }
