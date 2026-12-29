@@ -237,6 +237,16 @@ describe("errors", () => {
     expect(controller.getState().loading).toBe(false);
   });
 
+  it("reports the position to resume at when it couldn't get there", () => {
+    const onError = vi.fn();
+    controller.hooks = { onError };
+    controller.load("https://a.test/1", { autoplay: true, resumeAt: 42 });
+
+    audio.fire("error");
+
+    expect(onError).toHaveBeenCalledWith(42);
+  });
+
   it("ignores the error fired by dropping the source", () => {
     const onError = vi.fn();
     controller.hooks = { onError };

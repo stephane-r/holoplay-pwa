@@ -9,8 +9,8 @@ export const usePlayVideo = (videoId?: string) => {
     ? loadingVideoId === videoId
     : loadingVideoId !== null;
 
-  const handlePlay = (id: string, queue?: Video[]) =>
-    playbackService.play(id, queue);
+  const handlePlay = (id: string, queue?: Video[], startAt?: number) =>
+    playbackService.play(id, queue, startAt);
 
   return {
     loading,

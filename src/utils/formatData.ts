@@ -81,6 +81,7 @@ export const formatedCardVideo = (video: CardVideo | Video): CardVideo => {
   return {
     videoId: video.videoId,
     title: video.title,
+    author: video.author,
     thumbnail:
       video.thumbnail ??
       getThumbnailQuality(video.videoThumbnails ?? [], "medium"),
