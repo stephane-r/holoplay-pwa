@@ -11,6 +11,8 @@ import {
   type NavigationSection,
   getNavigationItemsForSurface,
 } from "../config/navigationItems";
+import { useFavorite } from "../providers/Favorite";
+import { usePlaylists } from "../providers/Playlist";
 import { useSearchUrl } from "../providers/Search";
 import { useTrendingUrl } from "../providers/TrendingFilters";
 import { Logo } from "./Logo";
@@ -40,12 +42,31 @@ export const Navigation = memo(() => {
     trending: useTrendingUrl(),
   };
 
+  const counts: Partial<Record<string, number>> = {
+    favorites: useFavorite().cards.length,
+    playlists: usePlaylists().length,
+  };
+
   const renderLinks = (section: NavigationSection) =>
     DESKTOP_ITEMS.filter((item) => item.section === section).map(
-      ({ id, icon: Icon, translationKey, activePath }) => (
+      ({
+        id,
+        icon: Icon,
+        activeIcon: ActiveIcon,
+        translationKey,
+        activePath,
+      }) => (
         <SidebarLink
           key={id}
-          icon={<Icon stroke={1.5} />}
+          icon={<Icon size={18} stroke={1.5} />}
+          activeIcon={
+            ActiveIcon ? (
+              <ActiveIcon size={18} />
+            ) : (
+              <Icon size={18} stroke={2.25} />
+            )
+          }
+          count={counts[id]}
           label={t(translationKey)}
           path={activePath}
           url={urlOverrides[id]}
