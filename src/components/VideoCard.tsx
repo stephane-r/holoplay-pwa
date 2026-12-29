@@ -11,6 +11,7 @@ import { usePlayerState, usePlayerVideo } from "../providers/Player";
 import { playbackService } from "../services/playback";
 import type { CardVideo } from "../types/interfaces/Card";
 import type { Video } from "../types/interfaces/Video";
+import { resolveImageUrl } from "../utils/cardImages";
 import { displayTimeBySeconds } from "../utils/displayTimeBySeconds";
 import {
   displayPublishedDate,
@@ -48,7 +49,6 @@ export const VideoCard: FC<VideoCardProps> = memo(
     const image =
       video.thumbnail ??
       getThumbnailQuality(video.videoThumbnails ?? [], "maxresdefault");
-    const isAbsolute = image.startsWith("https") || image.startsWith("//");
 
     return (
       <div className={classes.card}>
@@ -62,7 +62,7 @@ export const VideoCard: FC<VideoCardProps> = memo(
         >
           <span className={classes.cover}>
             <Image
-              src={isAbsolute ? image : `${currentInstanceUri}${image}`}
+              src={resolveImageUrl(image, currentInstanceUri)}
               alt=""
               className={classes.image}
               loading="lazy"

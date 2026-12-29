@@ -15,7 +15,7 @@ interface CardListSkeletonProps {
 export const CardListSkeleton: FC<CardListSkeletonProps> = memo(
   ({ horizontal = false }) => {
     const { t } = useTranslation();
-    const columns = Math.max(useGridColumns(), 2);
+    const columns = useGridColumns();
 
     return (
       <div

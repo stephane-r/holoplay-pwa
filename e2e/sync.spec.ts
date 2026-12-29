@@ -62,7 +62,7 @@ test("sync playlists and favorites to another device via backup code", async ({
   await checkNotification(pageA, /Added to playlist/);
 
   await navigateTo(pageA, "Playlists", "Playlists");
-  await expect(pageA.getByRole("listitem")).toContainText("1 videos");
+  await expect(pageA.getByRole("listitem")).toContainText("1 video");
 
   // --- Add a favorite ---
   await pageA.getByRole("button", { name: "Search", exact: true }).click();
@@ -133,7 +133,7 @@ test("sync playlists and favorites to another device via backup code", async ({
   await expect(
     pageB.getByRole("heading", { name: PLAYLIST_TITLE }),
   ).toBeVisible();
-  await expect(pageB.getByRole("listitem")).toContainText("1 videos");
+  await expect(pageB.getByRole("listitem")).toContainText("1 video");
 
   // --- Verify the favorite was imported ---
   await navigateTo(pageB, "Favorites", "Favorites");
@@ -262,7 +262,7 @@ test("importing a playlist with an existing name merges videos instead of duplic
   await expect(
     pageB.getByRole("list", { name: "Playlists list" }).getByRole("listitem"),
   ).toHaveCount(1);
-  await expect(pageB.getByRole("listitem")).toContainText("1 videos");
+  await expect(pageB.getByRole("listitem")).toContainText("1 video");
 
   // --- Sync device A's playlist of the same name into device B ---
   await pageB

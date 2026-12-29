@@ -1,9 +1,11 @@
-/* The whole card plays the video: the thumbnail button is stretched over it
-   (::after), and the menu sits above. */
+/* Shared by the video, playlist and channel cards. The whole card is
+   clickable: a video card's button is stretched over it (::after), the others
+   have a link covering it. Any other button sits above (z-index). */
 .card {
   position: relative;
   display: flex;
   flex-direction: column;
+  isolation: isolate;
   min-width: 0;
   /* Same height for every card of a row, whatever their text. */
   height: 100%;
@@ -55,6 +57,18 @@
   }
 }
 
+.link {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: rem(16px);
+
+  &:focus-visible {
+    outline: 2px solid var(--mantine-primary-color-filled);
+    outline-offset: rem(-2px);
+  }
+}
+
 .cover {
   position: relative;
   display: block;
@@ -76,6 +90,43 @@
 
   @media (prefers-reduced-motion: reduce) {
     transition: none;
+  }
+}
+
+/* Four thumbnails, or a single one. */
+.mosaic {
+  display: grid;
+  grid-template: repeat(2, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr));
+  gap: rem(2px);
+  height: 100%;
+
+  &[data-single="true"] {
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  }
+}
+
+/* Keeps the image and its loading placeholder in one cell. */
+.tile {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.placeholder {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  color: var(--mantine-color-dimmed);
+}
+
+.avatar {
+  width: rem(96px);
+  height: rem(96px);
+  border-radius: 50%;
+  overflow: hidden;
+
+  @media (max-width: $mantine-breakpoint-sm) {
+    width: rem(72px);
+    height: rem(72px);
   }
 }
 
@@ -108,6 +159,13 @@
   color: var(--mantine-color-black);
 }
 
+.coverButton {
+  position: absolute;
+  right: rem(8px);
+  bottom: rem(8px);
+  z-index: 1;
+}
+
 .details {
   display: flex;
   flex: 1;
@@ -126,6 +184,19 @@
   &[data-current="true"] {
     color: light-dark(var(--mantine-color-blue-7), var(--mantine-color-blue-4));
   }
+}
+
+.name {
+  display: flex;
+  align-items: center;
+  gap: rem(4px);
+}
+
+/* Above the card's link, for its tooltip. */
+.verified {
+  position: relative;
+  z-index: 1;
+  flex: none;
 }
 
 /* At the bottom of the card, so that it lines up across a row. */

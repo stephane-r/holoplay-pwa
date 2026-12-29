@@ -13,10 +13,6 @@
 .flexColumn {
   flex: 0 0 rem(250px);
 
-  &[data-wide] {
-    flex-basis: rem(277px);
-  }
-
   @media (max-width: $mantine-breakpoint-sm) {
     flex-basis: rem(200px);
   }

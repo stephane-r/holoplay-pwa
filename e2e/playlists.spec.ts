@@ -43,7 +43,7 @@ test.describe.serial("playlists", () => {
     await expect(page.getByRole("listitem")).toContainText("0 videos");
 
     // Go to playlist detail
-    await page.getByRole("heading", { name: "My first playlist" }).click();
+    await page.getByRole("link", { name: "My first playlist" }).click();
     await expect(
       page.getByRole("heading", { name: "My first playlist" }),
     ).toBeVisible();
@@ -104,7 +104,7 @@ test.describe.serial("playlists", () => {
     // Go to playlists
     await navigateTo(page, "Playlists", "Playlists");
 
-    await expect(page.getByRole("listitem")).toContainText("1 videos");
+    await expect(page.getByRole("listitem")).toContainText("1 video");
 
     // Save remote playlist to user playlists
     await selectSearchType(page, "playlist");
@@ -114,10 +114,9 @@ test.describe.serial("playlists", () => {
       .getByRole("list", { name: "Search result list Tomorrowland 2018" })
       .getByRole("listitem")
       .first()
-      .getByRole("button", {
-        name: "Save to playlists",
-      })
+      .getByRole("button", { name: "More actions" })
       .click();
+    await page.getByRole("menuitem", { name: "Save to playlists" }).click();
 
     await checkNotification(page, /added to your playlists list/);
 
@@ -125,10 +124,9 @@ test.describe.serial("playlists", () => {
       .getByRole("list", { name: "Search result list Tomorrowland 2018" })
       .getByRole("listitem")
       .nth(3)
-      .getByRole("button", {
-        name: "Save to playlists",
-      })
+      .getByRole("button", { name: "More actions" })
       .click();
+    await page.getByRole("menuitem", { name: "Save to playlists" }).click();
 
     await checkNotification(page, /added to your playlists list/);
 
@@ -150,7 +148,7 @@ test.describe.serial("playlists", () => {
     await createPlaylist(page, "Awesome playlist");
 
     // Open playlist menu
-    await page.getByRole("button", { name: "Open playlist menu" }).click();
+    await page.getByRole("button", { name: "More actions" }).click();
     await page
       .getByRole("menu")
       .getByRole("menuitem", { name: "Edit" })
@@ -192,7 +190,7 @@ test.describe.serial("playlists", () => {
     await createPlaylist(page, "Awesome playlist");
 
     // Open playlist menu
-    await page.getByRole("button", { name: "Open playlist menu" }).click();
+    await page.getByRole("button", { name: "More actions" }).click();
     await page
       .getByRole("menu")
       .getByRole("menuitem", { name: "Delete" })

@@ -41,6 +41,7 @@ export interface CardPlaylist {
   ID?: number;
   title: string;
   videoCount: number;
+  playlistThumbnail?: string;
   videos: CardVideo[];
   // Only populated on the "Favorites" entry — see FavoritePlaylist.
   cards?: Card[];
