@@ -9,6 +9,7 @@ import { useRemoteDevices } from "../providers/Settings";
 import { audioController } from "../services/playback/audioController";
 import { sendToRemoteDevice } from "../services/remotePlay";
 import type { RemoteDevice } from "../types/interfaces/Settings";
+import { notifyError } from "../utils/notify";
 import { DeviceIcon } from "./DeviceIcon";
 import { PlayerIconButton } from "./PlayerIconButton";
 
@@ -31,10 +32,18 @@ export const ButtonDevicesAvailable: FC<ButtonDevicesAvailableProps> = memo(
         return;
       }
 
-      await sendToRemoteDevice({
-        deviceUuid: remoteDevice.id,
-        videoId: video?.videoId,
-      });
+      try {
+        await sendToRemoteDevice({
+          deviceUuid: remoteDevice.id,
+          videoId: video.videoId,
+        });
+      } catch {
+        notifyError({
+          title: t("remote.device.send.notification.title"),
+          message: t("remote.device.send.error"),
+        });
+        return;
+      }
 
       notifications.show({
         title: t("remote.device.send.notification.title"),

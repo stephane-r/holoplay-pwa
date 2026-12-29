@@ -78,6 +78,7 @@ const defaultSettings = (): SettingsRow => ({
   defaultInstance: null,
   customInstances: [],
   devices: [],
+  receiveRemotePlay: false,
   videoMode: true,
   deviceId: uuidv4(),
   sponsorBlock: true,
