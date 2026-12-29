@@ -9,11 +9,13 @@ import classes from "./CardListSkeleton.module.css";
 
 interface CardListSkeletonProps {
   horizontal?: boolean;
+  // Of a grid; e.g. a single one while loading more.
+  rows?: number;
 }
 
 // Placeholder of a list of video cards, laid out like CardList.
 export const CardListSkeleton: FC<CardListSkeletonProps> = memo(
-  ({ horizontal = false }) => {
+  ({ horizontal = false, rows = 3 }) => {
     const { t } = useTranslation();
     const columns = useGridColumns();
 
@@ -32,18 +34,21 @@ export const CardListSkeleton: FC<CardListSkeletonProps> = memo(
             : { gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }
         }
       >
-        {Array.from({ length: horizontal ? 10 : columns * 3 }, (_, index) => (
-          <div
-            key={index}
-            className={horizontal ? listClasses.flexColumn : undefined}
-          >
-            <div className={cardClasses.card}>
-              <Skeleton radius={10} className={classes.cover} />
-              <Skeleton height={14} mt={12} radius="sm" />
-              <Skeleton height={12} mt={8} width="60%" radius="sm" />
+        {Array.from(
+          { length: horizontal ? 10 : columns * rows },
+          (_, index) => (
+            <div
+              key={index}
+              className={horizontal ? listClasses.flexColumn : undefined}
+            >
+              <div className={cardClasses.card}>
+                <Skeleton radius={10} className={classes.cover} />
+                <Skeleton height={14} mt={12} radius="sm" />
+                <Skeleton height={12} mt={8} width="60%" radius="sm" />
+              </div>
             </div>
-          </div>
-        ))}
+          ),
+        )}
       </div>
     );
   },

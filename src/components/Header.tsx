@@ -5,7 +5,6 @@ import { ColorScheme } from "./ColorScheme";
 import { GithubActionIcon } from "./GithubActionIcon";
 import classes from "./Header.module.css";
 import { SearchBar } from "./SearchBar";
-import { SearchFilters } from "./SearchFiltersMenu";
 import { SyncActionIcon } from "./SyncActionIcon";
 
 export const Header = memo(() => {
@@ -14,7 +13,6 @@ export const Header = memo(() => {
       <SearchBar />
       <Space w={8} />
       <Flex gap={8}>
-        <SearchFilters />
         <Box hiddenFrom="md">
           <SyncActionIcon />
         </Box>
