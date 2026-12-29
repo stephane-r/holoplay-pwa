@@ -19,6 +19,15 @@
   transition: --player-bg 400ms ease;
 }
 
+/* The background of tall surfaces: the full-screen view, the queue's drawer. */
+.gradient {
+  --player-bg-end: color-mix(in srgb, var(--player-bg) 55%, #0d0d13);
+  /* The chapter gaps sit about half-way down the gradient. */
+  --player-mark: color-mix(in srgb, var(--player-bg) 72%, #0d0d13);
+
+  background: linear-gradient(var(--player-bg), var(--player-bg-end));
+}
+
 .surface :global(.mantine-SegmentedControl-root) {
   background: rgba(0, 0, 0, 0.28);
 }
