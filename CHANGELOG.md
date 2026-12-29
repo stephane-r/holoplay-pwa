@@ -10,6 +10,43 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v1.14.0] - 2026-12-29
+### :sparkles: New Features
+- [`d0fd9aa`](https://github.com/stephane-r/holoplay-pwa/commit/d0fd9aab22eaf4508bbf42a5c9497bc7389e64d9) - redesign the player *(commit by [@stephane-r](https://github.com/stephane-r))*
+- [`1056613`](https://github.com/stephane-r/holoplay-pwa/commit/1056613b0e9bd04cb070f3ea1e103089db586962) - full-screen now playing view on desktop *(commit by [@stephane-r](https://github.com/stephane-r))*
+- [`d4f735c`](https://github.com/stephane-r/holoplay-pwa/commit/d4f735ce43f5691216e31f96629cff5aa1eba337) - swipe between tracks on the mobile mini player *(commit by [@stephane-r](https://github.com/stephane-r))*
+- [`bcaf402`](https://github.com/stephane-r/holoplay-pwa/commit/bcaf4028511f25c5200b8557c9cf77751c25d371) - redesign moods and genres on the dashboard *(commit by [@stephane-r](https://github.com/stephane-r))*
+- [`d85bf8e`](https://github.com/stephane-r/holoplay-pwa/commit/d85bf8eea259cede89f540a13ef75bfe3ac2d491) - resume the last video from the dashboard *(commit by [@stephane-r](https://github.com/stephane-r))*
+- [`4a93d09`](https://github.com/stephane-r/holoplay-pwa/commit/4a93d09a22c8ed88355c5b107c569c1f6af5749c) - compact video cards and tidier dashboard *(commit by [@stephane-r](https://github.com/stephane-r))*
+- [`9dbd7be`](https://github.com/stephane-r/holoplay-pwa/commit/9dbd7bed3163e93429b437351adb5cb08571e6f2) - align playlist and channel cards with video cards *(commit by [@stephane-r](https://github.com/stephane-r))*
+- [`ffae88c`](https://github.com/stephane-r/holoplay-pwa/commit/ffae88c3e248ccff67c761681083e456358b549c) - add headers to the playlist and channel pages *(commit by [@stephane-r](https://github.com/stephane-r))*
+- [`fe8b54e`](https://github.com/stephane-r/holoplay-pwa/commit/fe8b54ee9b82cd0309864fe00a7ebea54050618f) - show the search filters as pills on the search page *(commit by [@stephane-r](https://github.com/stephane-r))*
+- [`266a560`](https://github.com/stephane-r/holoplay-pwa/commit/266a560e1a8f9ee10967ed2fe3d63ee10a484a11) - group the history by date *(commit by [@stephane-r](https://github.com/stephane-r))*
+- [`fac11ef`](https://github.com/stephane-r/holoplay-pwa/commit/fac11efb16189499397d15bba7ecb1e17159bf87) - friendlier empty states *(commit by [@stephane-r](https://github.com/stephane-r))*
+- [`e900fb7`](https://github.com/stephane-r/holoplay-pwa/commit/e900fb7f9d17458b6d7c2c4007a8ba4cf749a95e) - add a labelled, foldable side menu and a lighter top bar *(commit by [@stephane-r](https://github.com/stephane-r))*
+- [`6920e86`](https://github.com/stephane-r/holoplay-pwa/commit/6920e86caeb5e369a2db573e512e9ef60db00d34) - label the mobile bottom bar and show the search bar only where useful *(commit by [@stephane-r](https://github.com/stephane-r))*
+- [`f2b15b5`](https://github.com/stephane-r/holoplay-pwa/commit/f2b15b50cad6089ff5401c48adfe9d363ef6e930) - use the full width on large screens *(commit by [@stephane-r](https://github.com/stephane-r))*
+- [`11df50a`](https://github.com/stephane-r/holoplay-pwa/commit/11df50a7ae59e6617cc19a362f9e3ce885494c8b) - redesign the settings page *(commit by [@stephane-r](https://github.com/stephane-r))*
+- [`bb5c4fc`](https://github.com/stephane-r/holoplay-pwa/commit/bb5c4fc6c43834deba463b784fa9984e9b381e23) - use the logo's blue as the accent colour *(commit by [@stephane-r](https://github.com/stephane-r))*
+- [`3a5eb6f`](https://github.com/stephane-r/holoplay-pwa/commit/3a5eb6f1e57948eef02b05bcb8a530d94fc3129f) - show the menu icons in tiles, with item counts *(commit by [@stephane-r](https://github.com/stephane-r))*
+- [`1605aa6`](https://github.com/stephane-r/holoplay-pwa/commit/1605aa6f8fb7212367b99690cd55bb23e2b8e549) - mark the playing playlist in the side menu *(commit by [@stephane-r](https://github.com/stephane-r))*
+- [`cfc2df6`](https://github.com/stephane-r/holoplay-pwa/commit/cfc2df6429dc6f54710005b538a994ec8285e29b) - use pills for the favorites tabs and trending filters *(commit by [@stephane-r](https://github.com/stephane-r))*
+- [`1f4d953`](https://github.com/stephane-r/holoplay-pwa/commit/1f4d953f833a4288178ee1824ffc13e7aa9db035) - add retryable error states and a playlist page placeholder *(commit by [@stephane-r](https://github.com/stephane-r))*
+- [`4ecea57`](https://github.com/stephane-r/holoplay-pwa/commit/4ecea57ed8196278e97d87320ca807fd14d9a095) - pick playlists from a list and sort the playlists page *(commit by [@stephane-r](https://github.com/stephane-r))*
+- [`81f13b6`](https://github.com/stephane-r/holoplay-pwa/commit/81f13b680d05b2550a6c0674ad25689042a6f5d5) - find playlists and favorites from the quick search *(commit by [@stephane-r](https://github.com/stephane-r))*
+- [`5eb6bda`](https://github.com/stephane-r/holoplay-pwa/commit/5eb6bdad92371fb6ca63cbee5e9df81b9a02d223) - undo playlist removals and align the modals' buttons *(commit by [@stephane-r](https://github.com/stephane-r))*
+- [`0ca88dd`](https://github.com/stephane-r/holoplay-pwa/commit/0ca88dd2b3bd3cd73d10d7def70c40a4123f0511) - control playback from the keyboard *(commit by [@stephane-r](https://github.com/stephane-r))*
+- [`5e73869`](https://github.com/stephane-r/holoplay-pwa/commit/5e73869f2076e169524de4ec9e44740ef7a79b50) - suggest recent searches and genres before searching *(commit by [@stephane-r](https://github.com/stephane-r))*
+- [`4a24f0b`](https://github.com/stephane-r/holoplay-pwa/commit/4a24f0bbcf4bbff90648a51bb8cec2b9dde72a81) - list playlists as rows and let the user reorder them *(commit by [@stephane-r](https://github.com/stephane-r))*
+- [`e1635cd`](https://github.com/stephane-r/holoplay-pwa/commit/e1635cd3c7cab8a35193a71d57c954c438fb937c) - add videos to the queue, reorder it and remove from it *(commit by [@stephane-r](https://github.com/stephane-r))*
+- [`39684bf`](https://github.com/stephane-r/holoplay-pwa/commit/39684bf6302602df9cd1e52aa56cbf20a52dc237) - play live streams as audio instead of the YouTube embed *(commit by [@stephane-r](https://github.com/stephane-r))*
+- [`c7b9401`](https://github.com/stephane-r/holoplay-pwa/commit/c7b9401ab05eebe88c219f057cefb7db2ce97e60) - sync the library through ntfy relays instead of the server *(commit by [@stephane-r](https://github.com/stephane-r))*
+
+### :bug: Bug Fixes
+- [`a31bcb7`](https://github.com/stephane-r/holoplay-pwa/commit/a31bcb7369730eabd5ab00154fd039ddf13f7d75) - space out the rows of loading cards *(commit by [@stephane-r](https://github.com/stephane-r))*
+- [`c18d245`](https://github.com/stephane-r/holoplay-pwa/commit/c18d2455a6e793e58e847fd760e6341a9260b811) - stop polling the server for remote play *(commit by [@stephane-r](https://github.com/stephane-r))*
+
+
 ## [v1.13.7] - 2026-12-28
 ### :sparkles: New Features
 - [`df13362`](https://github.com/stephane-r/holoplay-pwa/commit/df133624e8c9b22728c276e610b3ed6edd8709b7) - native-like mobile player, dynamic nav bar and playback fallbacks *(PR [#115](https://github.com/stephane-r/holoplay-pwa/pull/115) by [@stephane-r](https://github.com/stephane-r))*
@@ -464,3 +501,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 [v1.13.5]: https://github.com/stephane-r/holoplay-pwa/compare/v1.13.4...v1.13.5
 [v1.13.6]: https://github.com/stephane-r/holoplay-pwa/compare/v1.13.5...v1.13.6
 [v1.13.7]: https://github.com/stephane-r/holoplay-pwa/compare/v1.13.6...v1.13.7
+[v1.14.0]: https://github.com/stephane-r/holoplay-pwa/compare/v1.13.7...v1.14.0
