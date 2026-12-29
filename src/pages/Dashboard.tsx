@@ -2,7 +2,7 @@ import { Flex, Space, Title } from "@mantine/core";
 import { memo } from "react";
 import { useTranslation } from "react-i18next";
 
-import { GenreList } from "../components/Genre";
+import { FeaturedGenreList, MoodList } from "../components/Genre";
 import { LinkSeeAll } from "../components/LinkSeeAll";
 import { PageHeader } from "../components/PageHeader";
 import { Popular } from "../components/Popular";
@@ -24,7 +24,9 @@ export const DashboardPage = memo(() => {
       <Space h={60} />
       <RecentFavorites />
       <Space h={60} />
-      <GenreList />
+      <MoodList />
+      <Space h={40} />
+      <FeaturedGenreList />
       <Space h={60} />
       <Flex align="baseline" gap={12}>
         <Title order={2}>{t("page.trending.title")}</Title>
