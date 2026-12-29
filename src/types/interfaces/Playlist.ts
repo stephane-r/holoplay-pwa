@@ -9,6 +9,9 @@ export interface Playlist {
   videos: Card[] | Video[];
   videoCount: number;
   playlistThumbnail: string;
+  // Only on playlists from an instance.
+  author?: string;
+  description?: string;
 }
 
 export interface FavoritePlaylist extends Omit<Playlist, "title"> {

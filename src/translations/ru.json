@@ -94,6 +94,8 @@
   "button.back": "Назад",
   "button.play": "Играть",
   "button.pause": "Пауза",
+  "button.play.all": "Слушать всё",
+  "button.shuffle": "Вперемешку",
   "button.share.video": "Поделиться видео",
   "button.cancel": "Отмена",
   "button.see-all": "Смотреть все",
