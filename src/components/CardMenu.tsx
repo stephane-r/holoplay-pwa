@@ -15,6 +15,7 @@ import type { CardVideo } from "../types/interfaces/Card";
 import { ButtonFavorite } from "./ButtonFavorite";
 import { ShareItems } from "./ButtonShare";
 import { ModalAddToPlaylist } from "./ModalAddToPlaylist";
+import { QueueMenuItems } from "./QueueMenuItems";
 
 interface CardMenuProps {
   card: CardVideo;
@@ -47,6 +48,7 @@ export const CardMenu: FC<CardMenuProps> = memo(
             </ActionIcon>
           </Menu.Target>
           <Menu.Dropdown>
+            <QueueMenuItems card={card} />
             <ButtonFavorite card={card} render="menu" iconSize={16} />
             {isRemotePlaylistDetail ? null : isLocalPlaylist ? (
               <Menu.Item

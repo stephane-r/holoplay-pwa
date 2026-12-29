@@ -6,24 +6,3 @@
 .sortable[data-dragging] {
   opacity: 0.3;
 }
-
-.grip {
-  display: grid;
-  place-items: center;
-  width: rem(32px);
-  height: rem(40px);
-  border-radius: rem(8px);
-  color: var(--mantine-color-dimmed);
-  cursor: grab;
-  /* Dragging from here must not scroll the page. */
-  touch-action: none;
-
-  @mixin hover {
-    color: var(--mantine-color-text);
-  }
-
-  &:focus-visible {
-    outline: 2px solid
-      light-dark(var(--mantine-primary-color-6), var(--mantine-primary-color-4));
-  }
-}

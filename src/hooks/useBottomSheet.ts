@@ -16,6 +16,9 @@ const FLICK_VELOCITY = 0.35;
 const SPRING_STIFFNESS = 420;
 const SPRING_DAMPING = 2 * Math.sqrt(SPRING_STIFFNESS);
 
+// Set on what is dragged by itself inside the sheet (see SortableList): the
+// sheet must not move along.
+export const DRAG_HANDLE_ATTRIBUTE = "data-drag-handle";
 export const SHEET_HANDLE_ATTRIBUTE = "data-sheet-handle";
 // Set by PlayerDetails on the full player's title / progress bar, so
 // the mini bar's ones can be animated onto them.
@@ -606,7 +609,11 @@ export const useBottomSheet = ({
     const sheet = sheetRef.current;
     if (!sheet) return;
 
+    const isOnDragHandle = (event: Event) =>
+      (event.target as Element).closest(`[${DRAG_HANDLE_ATTRIBUTE}]`) !== null;
+
     const handleTouchStart = (event: TouchEvent) => {
+      if (isOnDragHandle(event)) return;
       if (event.touches.length !== 1) {
         // A second finger mid-drag: settle the sheet where the drag was
         // heading instead of dropping the gesture, which left it stuck
@@ -646,6 +653,7 @@ export const useBottomSheet = ({
     };
     const handlePointerDown = (event: PointerEvent) => {
       if (event.pointerType !== "mouse" || event.button !== 0) return;
+      if (isOnDragHandle(event)) return;
       begin(
         event.clientX,
         event.clientY,

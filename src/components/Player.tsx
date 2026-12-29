@@ -18,7 +18,6 @@ import { useStableNavigate } from "../providers/Navigate";
 import { usePlayerUrl, usePlayerVideo } from "../providers/Player";
 import { usePlayerMode } from "../providers/PlayerMode";
 import { useSettings } from "../providers/Settings";
-import { usePlaybackService } from "../services/playback/usePlaybackService";
 import { getSmallArtworkUrl } from "../utils/getArtworkUrl";
 import { ButtonDevicesAvailable } from "./ButtonDevicesAvailable";
 import { DownloadSubMenu } from "./ButtonDownload";
@@ -39,7 +38,7 @@ import {
 import { PlayerIconButton } from "./PlayerIconButton";
 import { PlayerLoadingOverlay } from "./PlayerLoadingOverlay";
 import { PlayerProgress } from "./PlayerProgress";
-import { VideoList } from "./VideoList";
+import { QueueList } from "./QueueList";
 import { VolumeControl } from "./VolumeControl";
 
 // Desktop player bar: what plays on the left, controls in the centre,
@@ -145,7 +144,6 @@ const VideoInformations: FC<VideoInformationsProps> = memo(({ onExpand }) => {
 const PlayerPlaylist = memo(() => {
   const [opened, setOpened] = useState(false);
   const [view, setView] = useState<PlayerDrawerView>("queue");
-  const { queue: videosPlaylist } = usePlaybackService();
   const { video } = usePlayerVideo();
   const { t } = useTranslation();
 
@@ -175,7 +173,7 @@ const PlayerPlaylist = memo(() => {
           {view === "chapters" && chapters.length > 0 ? (
             <ChapterList chapters={chapters} />
           ) : (
-            <VideoList videos={videosPlaylist} />
+            <QueueList />
           )}
         </ScrollArea>
       </Drawer>

@@ -408,7 +408,6 @@ describe("modes", () => {
 
 describe("followPlaylistOrder", () => {
   it("reorders what comes next, only for the playlist being played", async () => {
-    const service = new PlaybackService();
     resolveVideo("a");
     await service.play("a", queue, 0, 7);
     const reordered = ["b", "a", "c"].map(video);
@@ -423,5 +422,65 @@ describe("followPlaylistOrder", () => {
       nextVideoId: "c",
       playlistId: 7,
     });
+  });
+});
+
+describe("queue edits", () => {
+  const ids = () =>
+    service
+      .getSnapshot()
+      .queue.map(({ videoId }) => videoId)
+      .join("");
+
+  it("adds to a chosen queue, keeping its playlist", async () => {
+    resolveVideo("a");
+    await service.play("a", queue, 0, 7);
+
+    expect(service.addToQueue(video("x"), "next")).toBe(true);
+    service.addToQueue(video("y"), "last");
+    expect(ids()).toBe("axbcy");
+
+    // Already there: moved, not duplicated.
+    service.addToQueue(video("c"), "next");
+    expect(ids()).toBe("acxby");
+    expect(service.getSnapshot()).toMatchObject({
+      nextVideoId: "c",
+      playlistId: 7,
+    });
+
+    service.addToQueue(video("a"), "last");
+    expect(ids()).toBe("acxby");
+  });
+
+  it("puts added videos before the recommendations, in order", async () => {
+    vi.mocked(getVideo).mockResolvedValueOnce({
+      video: { ...video("a"), recommendedVideos: [video("r"), video("s")] },
+      sources: ["https://s.test/a"],
+    });
+    await service.play("a");
+
+    service.addToQueue(video("x"), "last");
+    service.addToQueue(video("y"), "last");
+    service.addToQueue(video("z"), "next");
+    expect(ids()).toBe("zxyrs");
+    expect(service.getSnapshot().nextVideoId).toBe("z");
+  });
+
+  it("plays the video when nothing is playing", async () => {
+    resolveVideo("x");
+    expect(service.addToQueue(video("x"), "last")).toBe(false);
+    await flush();
+    expect(service.getSnapshot().currentVideoId).toBe("x");
+  });
+
+  it("moves and removes videos", async () => {
+    resolveVideo("a");
+    await service.play("a", queue);
+
+    service.moveInQueue(2, 1);
+    expect(ids()).toBe("acb");
+    service.removeFromQueue(1);
+    expect(ids()).toBe("ab");
+    expect(service.getSnapshot().nextVideoId).toBe("b");
   });
 });
