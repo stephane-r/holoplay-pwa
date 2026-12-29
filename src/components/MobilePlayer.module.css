@@ -99,6 +99,12 @@
   opacity: calc(1 - var(--p) * 4);
 }
 
+/* Its icon is much smaller than its touch area: pulled closer to the play
+   button, for the visible gap to look right. */
+.miniNext {
+  margin-left: rem(-10px);
+}
+
 /* Flies onto the full player's title (`--title-*`, see useBottomSheet),
    growing to its font size, and fades out half-way where the full
    title's flying copy (`.morphTitle`) takes over. */

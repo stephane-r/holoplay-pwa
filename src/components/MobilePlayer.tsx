@@ -173,7 +173,7 @@ export const MobilePlayer = memo(() => {
             />
           </Box>
           <Box
-            className={classes.miniFade}
+            className={`${classes.miniFade} ${classes.miniNext}`}
             onClick={(event) => event.stopPropagation()}
           >
             <PlayerActions
