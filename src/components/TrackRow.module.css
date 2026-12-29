@@ -125,6 +125,7 @@
 }
 
 .thumbnail {
+  position: relative;
   flex: none;
   width: rem(72px);
   height: rem(40px);
@@ -184,8 +185,7 @@
   }
 }
 
-.author,
-.duration {
+.author {
   color: var(--mantine-color-dimmed);
   font-size: rem(14px);
 
@@ -197,13 +197,6 @@
 .author {
   flex: 1;
   min-width: 0;
-}
-
-.duration {
-  flex: none;
-  min-width: rem(56px);
-  text-align: right;
-  font-variant-numeric: tabular-nums;
 }
 
 .menu {
