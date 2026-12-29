@@ -10,6 +10,7 @@ import type {
 import { extractMainColor } from "../../utils/colorExtractor";
 import { formatedCardVideo } from "../../utils/formatData";
 import { notifyError } from "../../utils/notify";
+import { followOrder } from "../../utils/reorder";
 import { saveResumePosition } from "../../utils/resumePosition";
 import { database } from "../database";
 import { getSponsorBlockSegments } from "../sponsor-block";
@@ -261,6 +262,18 @@ export class PlaybackService {
     const { nextVideoId } = this.snapshot;
     if (nextVideoId) this.play(nextVideoId);
   };
+
+  // The playlist being played was reordered: what comes next follows, without
+  // touching the current video. A shuffled queue keeps its own order.
+  followPlaylistOrder(
+    playlistId: PlaylistId,
+    before: { videoId: string }[],
+    after: { videoId: string }[],
+  ) {
+    if (this.snapshot.playlistId !== playlistId) return;
+    const queue = followOrder(this.snapshot.queue, before, after);
+    if (queue) this.commit({ queue });
+  }
 
   previous = () => {
     const { previousVideoId, mode, url } = this.snapshot;
