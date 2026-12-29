@@ -1,18 +1,45 @@
-import { Alert, Text } from "@mantine/core";
-import { memo } from "react";
+import { Alert, Stack, Text, Title } from "@mantine/core";
+import { memo, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useHistory } from "../providers/History";
+import {
+  formatHistoryMonth,
+  groupHistory,
+  uniqueVideos,
+} from "../utils/history";
 import { CardList } from "./CardList";
+import classes from "./HistoryList.module.css";
 
 export const HistoryList = memo(() => {
-  const videos = useHistory();
+  const history = useHistory();
+  const { t, i18n } = useTranslation();
+  const groups = useMemo(() => groupHistory(history), [history]);
+  // Playing goes on from one group to the next. Without duplicates: the
+  // queue finds its place by video id, and would loop between two plays.
+  const queue = useMemo(() => uniqueVideos(history), [history]);
 
-  if (!videos.length) {
+  if (!history.length) {
     return <Empty />;
   }
 
-  return <CardList data={videos} />;
+  return (
+    <Stack gap="lg">
+      {groups.map(({ id, videos }) => {
+        const title =
+          formatHistoryMonth(id, i18n.language) ?? t(`history.group.${id}`);
+
+        return (
+          <section key={id}>
+            <Title order={2} size="h3" mb="md" className={classes.title}>
+              {title}
+            </Title>
+            <CardList label={title} data={videos} queue={queue} />
+          </section>
+        );
+      })}
+    </Stack>
+  );
 });
 
 const Empty = memo(() => {
