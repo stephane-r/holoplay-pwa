@@ -10,6 +10,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v1.14.1] - 2026-12-29
+### :sparkles: New Features
+- [`9cf6f04`](https://github.com/stephane-r/holoplay-pwa/commit/9cf6f0432c471075e8fba9e46e5a2704ccaddc6d) - tell when a favorite couldn't be saved *(commit by [@stephane-r](https://github.com/stephane-r))*
+- [`37414dd`](https://github.com/stephane-r/holoplay-pwa/commit/37414dd5daa7789942511b4572c16850a5cff534) - show the duration or a live badge on the thumbnails of lists *(commit by [@stephane-r](https://github.com/stephane-r))*
+
+### :bug: Bug Fixes
+- [`f00720d`](https://github.com/stephane-r/holoplay-pwa/commit/f00720d0f6a26bbb9c638ae2afd338280aa6f3cc) - add a channel to the favorites from its page *(commit by [@stephane-r](https://github.com/stephane-r))*
+- [`2baf844`](https://github.com/stephane-r/holoplay-pwa/commit/2baf844f50d4eda5157d0ab4e0199bdcf3f3cf35) - remove the horizontal scrollbar of the queue's drawer *(commit by [@stephane-r](https://github.com/stephane-r))*
+
+
 ## [v1.14.0] - 2026-12-29
 ### :sparkles: New Features
 - [`d0fd9aa`](https://github.com/stephane-r/holoplay-pwa/commit/d0fd9aab22eaf4508bbf42a5c9497bc7389e64d9) - redesign the player *(commit by [@stephane-r](https://github.com/stephane-r))*
@@ -502,3 +512,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 [v1.13.6]: https://github.com/stephane-r/holoplay-pwa/compare/v1.13.5...v1.13.6
 [v1.13.7]: https://github.com/stephane-r/holoplay-pwa/compare/v1.13.6...v1.13.7
 [v1.14.0]: https://github.com/stephane-r/holoplay-pwa/compare/v1.13.7...v1.14.0
+[v1.14.1]: https://github.com/stephane-r/holoplay-pwa/compare/v1.14.0...v1.14.1
