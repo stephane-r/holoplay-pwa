@@ -28,6 +28,8 @@
 
 - [🔥 About Invidious](#🔥-about-invidious)
 
+- [💙 Thanks to ntfy and its hosts](#💙-thanks-to-ntfy-and-its-hosts)
+
 - [🙌 Contributors](#🙌-contributors)
 
 - [📄 License](#📄-license)
@@ -51,12 +53,13 @@ If you want add more feature, PM, MR or PR are welcome :)
 
 ## ✨ Features
 
-- **Search on Invidious or Youtube Music**
+- **Search on Invidious or Youtube Music** (Youtube Music uses [Holoplay Serverless](https://github.com/stephane-r/holoplay-serverless))
 - **Search videos, playlists and channels**
 - **Create your playlists**
 - **Save videos, playlists and channels in favorites**
 - **Download source**
-- **Data Syncing between devices** (by using [Holoplay Serverless](https://github.com/stephane-r/holoplay-serverless))
+- **Data syncing between devices**, encrypted (thanks to [ntfy](#💙-thanks-to-ntfy-and-its-hosts))
+- **Remote play: start a video on another device** (thanks to [ntfy](#💙-thanks-to-ntfy-and-its-hosts))
 - **Internationalization : 🏴󠁧󠁢󠁥󠁮󠁧󠁿 English, 🇫🇷 French, 🇯🇵 Japanese, 🇷🇺 Russian and 🇩🇪 German**
 - **Respect your privacy**
 - **Sponsor Block**
@@ -126,6 +129,17 @@ Analytics page is public : [HoloPlay Plausible page](https://plausible.holoplay.
 ## 🔥 About Invidious
 
 [Invidious](https://github.com/iv-org/invidious) is an alternative front-end to YouTube. HoloPlay use all [Invidious public instances](https://api.invidious.io/). All instances are retrieved each time HoloPlay is launched.
+
+## 💙 Thanks to ntfy and its hosts
+
+Remote play and data syncing work without an account thanks to [ntfy](https://ntfy.sh), an [open source](https://github.com/binwiederhier/ntfy) notification service, and to the people who host public servers for everyone:
+
+- [Hostux](https://hostux.network/en/ntfy/): remote play and data syncing
+- [TeDomum](https://tedomum.net/): backup for remote play
+
+Thank you 🙏 ! Both run on donations: if you use these features, please consider supporting them.
+
+Synced data is encrypted on your device, so the server can't read it. For remote play, the server can see the device's identifier and the videos sent.
 
 ## 🙌 Contributors
 

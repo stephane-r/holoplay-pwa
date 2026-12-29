@@ -1,4 +1,10 @@
-.column {
-  max-width: rem(46px);
+.code {
+  max-width: rem(280px);
+  margin-inline: auto;
+}
+
+.input {
+  font-family: var(--mantine-font-family-monospace);
+  letter-spacing: 0.05em;
   text-align: center;
 }

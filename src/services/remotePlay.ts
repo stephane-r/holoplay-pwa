@@ -1,10 +1,6 @@
 import type { Settings } from "../types/interfaces/Settings";
+import { MESSAGE_RELAYS } from "./relays";
 
-// Public servers of ntfy (https://ntfy.sh), which relay messages between
-// devices without an account. Not ntfy.sh itself: it refuses messages sent
-// from web pages. Devices listen on all of them, so that a sender can use
-// the next one when the first is down.
-const RELAYS = ["https://ntfy.adminforge.de", "https://ntfy.hostux.net"];
 const SEND_TIMEOUT = 8_000;
 const RECONNECT_DELAY = 60_000;
 const LOCK_NAME = "holoplay-remote-play";
@@ -112,8 +108,9 @@ export const listenToRemotePlay = (
   const controller = new AbortController();
   const { signal } = controller;
 
+  // On every relay: the sender uses whichever answers.
   const listen = () => {
-    const stops = RELAYS.map((relay) =>
+    const stops = MESSAGE_RELAYS.map((relay) =>
       listenToRelay(relay, deviceId, onVideo),
     );
     return () => stops.forEach((stop) => stop());
@@ -151,7 +148,7 @@ export const sendToRemoteDevice = async ({
   deviceUuid,
   videoId,
 }: SendToRemoteDevicePayload) => {
-  for (const relay of RELAYS) {
+  for (const relay of MESSAGE_RELAYS) {
     try {
       const response = await fetch(`${getTopicUrl(relay, deviceUuid)}`, {
         method: "POST",
