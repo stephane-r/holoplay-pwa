@@ -95,6 +95,7 @@ export class AudioController {
   private timeListeners = new Set<Listener>();
   private ticker: ReturnType<typeof setInterval> | null = null;
   private resumeAt: number | null = null;
+  private volumeBeforeMute = 1;
   private segments: SponsorBlockSegment[] = [];
   private skippedSegments = new Set<SponsorBlockSegment>();
   hooks: AudioControllerHooks = {};
@@ -205,6 +206,12 @@ export class AudioController {
     if (this.element) this.element.volume = clamped;
     this.setState({ volume: clamped });
     if (persist) this.hooks.onVolumeChange?.(clamped);
+  }
+
+  toggleMute() {
+    const { volume } = this.state;
+    if (volume > 0) this.volumeBeforeMute = volume;
+    this.setVolume(volume > 0 ? 0 : this.volumeBeforeMute);
   }
 
   setRepeat(repeat: boolean) {

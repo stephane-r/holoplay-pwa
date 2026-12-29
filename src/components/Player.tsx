@@ -167,7 +167,11 @@ const PlayerPlaylist = memo(() => {
             <Space h="md" />
           </>
         ) : null}
-        <ScrollArea style={{ height: "calc(100vh - 80px)" }}>
+        <ScrollArea
+          style={{ height: "calc(100vh - 80px)" }}
+          // Keeps the playback shortcuts (see usePlaybackShortcuts).
+          data-player-queue
+        >
           {view === "chapters" && chapters.length > 0 ? (
             <ChapterList chapters={chapters} />
           ) : (
