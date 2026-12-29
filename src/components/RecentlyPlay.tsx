@@ -2,18 +2,13 @@ import { memo } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useHistory } from "../providers/History";
+import { uniqueVideos } from "../utils/history";
 import { DashboardSection } from "./DashboardSection";
 import { HorizontalGridList } from "./HorizontalGridList";
 
 export const RecentlyPlay = memo(() => {
-  const history = useHistory();
+  const videos = uniqueVideos(useHistory());
   const { t } = useTranslation();
-
-  // The history has one entry per play: only keep each video's latest.
-  const videos = history.filter(
-    ({ videoId }, index) =>
-      history.findIndex((video) => video.videoId === videoId) === index,
-  );
 
   if (!videos.length) return null;
 

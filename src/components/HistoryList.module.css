@@ -1,0 +1,4 @@
+/* Month names are lowercase in some languages. */
+.title::first-letter {
+  text-transform: uppercase;
+}
