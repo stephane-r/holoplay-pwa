@@ -26,7 +26,7 @@ const SIZES: Record<
   PlayerActionsSize,
   { button: number; playIcon: number; trackIcon: number; gap: number | string }
 > = {
-  sm: { button: 40, playIcon: 18, trackIcon: 18, gap: 4 },
+  sm: { button: 40, playIcon: 18, trackIcon: 15, gap: 4 },
   md: { button: 44, playIcon: 20, trackIcon: 18, gap: 10 },
   // Fluid gap, which the layout can override.
   lg: {
