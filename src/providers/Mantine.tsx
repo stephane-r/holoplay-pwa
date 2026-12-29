@@ -1,6 +1,8 @@
 import {
   LoadingOverlay,
+  Menu,
   MantineProvider as Provider,
+  Tooltip,
 } from "@mantine/core";
 import type { FC, PropsWithChildren } from "react";
 
@@ -23,6 +25,32 @@ export const MantineProvider: FC<PropsWithChildren> = ({ children }) => {
           // underneath. Set once here instead of on every call site.
           LoadingOverlay: LoadingOverlay.extend({
             defaultProps: { overlayProps: { radius: "md" } },
+          }),
+          // Arrows pointing at the middle of what opened the menu or
+          // tooltip. Not set on Popover: selects are built on it too.
+          // The arrow is drawn inside the dropdown, so a dropdown must not
+          // scroll itself (it would cut the arrow): its content should.
+          Menu: Menu.extend({
+            defaultProps: {
+              withArrow: true,
+              arrowPosition: "center",
+              arrowSize: 10,
+            },
+          }),
+          MenuSub: Menu.Sub.extend({
+            defaultProps: {
+              withArrow: true,
+              arrowPosition: "center",
+              arrowSize: 10,
+              offset: 8,
+            },
+          }),
+          Tooltip: Tooltip.extend({
+            defaultProps: {
+              withArrow: true,
+              arrowPosition: "center",
+              arrowSize: 6,
+            },
           }),
         },
       }}
