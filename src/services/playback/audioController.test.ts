@@ -122,6 +122,14 @@ describe("commands", () => {
     expect(controller.getState().repeat).toBe(true);
   });
 
+  it("restores the volume when unmuting", () => {
+    controller.setVolume(0.4);
+    controller.toggleMute();
+    expect(audio.volume).toBe(0);
+    controller.toggleMute();
+    expect(audio.volume).toBe(0.4);
+  });
+
   it("clamps and persists the volume, unless told not to", () => {
     const onVolumeChange = vi.fn();
     controller.hooks = { onVolumeChange };

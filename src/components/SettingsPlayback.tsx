@@ -8,6 +8,7 @@ import { sponsorBlockCategories } from "../utils/sponsorBlockCategories";
 import { InstanceSetting } from "./InstanceSetting";
 import { SettingsGroup } from "./SettingsGroup";
 import { SettingsRow } from "./SettingsRow";
+import { ShortcutsSetting } from "./ShortcutsSetting";
 
 export const SettingsPlayback = memo(() => {
   const settings = useSettings();
@@ -67,6 +68,7 @@ export const SettingsPlayback = memo(() => {
           </Chip.Group>
         ) : null}
       </SettingsRow>
+      <ShortcutsSetting />
     </SettingsGroup>
   );
 });

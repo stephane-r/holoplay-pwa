@@ -32,6 +32,7 @@ import { queryClient } from "../queryClient";
 import { userAgent } from "../utils/userAgent";
 import "./App.css";
 import { AppUpdate } from "./AppUpdate";
+import { KeyboardShortcuts } from "./KeyboardShortcuts";
 import { Main } from "./Main";
 import { Scripts } from "./Script";
 
@@ -51,6 +52,7 @@ export const App = () => {
                           <Notifications />
                           <AppShell>
                             <SpotlightProvider />
+                            <KeyboardShortcuts />
                             <ScrollParentProvider>
                               <Flex className={`App ${userAgent.os.name}`}>
                                 <NavigationContainer />
