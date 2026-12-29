@@ -129,6 +129,8 @@
   "playlist.video.removed": "„{{title}}“ wurde aus der Playlist entfernt",
   "button.see-all": "Alles anzeigen",
   "button.explore.genres": "Genres entdecken",
+  "button.favorite.add.error": "Konnte nicht zu den Favoriten hinzugefügt werden. Bitte versuche es erneut.",
+  "button.favorite.remove.error": "Konnte nicht aus den Favoriten entfernt werden. Bitte versuche es erneut.",
   "button.favorite.add": "Zu Favoriten hinzufügen",
   "button.favorite.remove": "Aus Favoriten entfernen",
   "live": "Live",

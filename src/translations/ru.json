@@ -129,6 +129,8 @@
   "playlist.video.removed": "«{{title}}» удалено из плейлиста",
   "button.see-all": "Смотреть все",
   "button.explore.genres": "Открыть жанры",
+  "button.favorite.add.error": "Не удалось добавить в избранное. Попробуйте ещё раз.",
+  "button.favorite.remove.error": "Не удалось удалить из избранного. Попробуйте ещё раз.",
   "button.favorite.add": "Добавить в избранное",
   "button.favorite.remove": "Удалить из избранного",
   "live": "Прямой эфир",
