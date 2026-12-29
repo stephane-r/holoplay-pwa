@@ -1,11 +1,17 @@
 import {
   IconHeart,
+  IconHeartFilled,
   IconHistory,
   IconHome2,
+  IconHome2Filled,
   IconInfoCircle,
+  IconInfoCircleFilled,
   IconPlaylist,
+  IconPlaylistFilled,
   IconSearch,
+  IconSearchFilled,
   IconSettings,
+  IconSettingsFilled,
   IconTrendingUp,
   IconUsers,
 } from "@tabler/icons-react";
@@ -19,7 +25,9 @@ export type NavigationSection = "discover" | "library" | "secondary";
 
 export interface NavigationItem {
   id: string;
-  icon: ComponentType<{ stroke?: number }>;
+  icon: ComponentType<{ size?: number; stroke?: number }>;
+  // On the current page, where the icon exists filled.
+  activeIcon?: ComponentType<{ size?: number }>;
   translationKey: string;
   activePath: RoutePath;
   // "discover" and "library" are the two titled groups of the desktop menu
@@ -42,6 +50,7 @@ export const NAVIGATION_ITEMS: NavigationItem[] = [
   {
     id: "dashboard",
     icon: IconHome2,
+    activeIcon: IconHome2Filled,
     translationKey: "navigation.dashboard",
     activePath: "/",
     section: "discover",
@@ -51,6 +60,7 @@ export const NAVIGATION_ITEMS: NavigationItem[] = [
   {
     id: "search",
     icon: IconSearch,
+    activeIcon: IconSearchFilled,
     translationKey: "navigation.search",
     activePath: "/search",
     section: "discover",
@@ -76,6 +86,7 @@ export const NAVIGATION_ITEMS: NavigationItem[] = [
   {
     id: "favorites",
     icon: IconHeart,
+    activeIcon: IconHeartFilled,
     translationKey: "navigation.favorites",
     activePath: "/favorites",
     section: "library",
@@ -85,6 +96,7 @@ export const NAVIGATION_ITEMS: NavigationItem[] = [
   {
     id: "playlists",
     icon: IconPlaylist,
+    activeIcon: IconPlaylistFilled,
     translationKey: "navigation.playlists",
     activePath: "/playlists",
     section: "library",
@@ -102,6 +114,7 @@ export const NAVIGATION_ITEMS: NavigationItem[] = [
   {
     id: "about",
     icon: IconInfoCircle,
+    activeIcon: IconInfoCircleFilled,
     translationKey: "navigation.about",
     activePath: "/about",
     section: "secondary",
@@ -110,6 +123,7 @@ export const NAVIGATION_ITEMS: NavigationItem[] = [
   {
     id: "settings",
     icon: IconSettings,
+    activeIcon: IconSettingsFilled,
     translationKey: "navigation.settings",
     activePath: "/settings",
     section: "secondary",

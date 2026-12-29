@@ -45,18 +45,16 @@ export const SidebarPlaylists: FC<SidebarPlaylistsProps> = memo(
               path={`/playlists/${identity.id}`}
               collapsed={collapsed}
               icon={
-                <span className={classes.artwork}>
-                  {image ? (
-                    <Image
-                      key={image}
-                      src={resolveImageUrl(image, currentInstance?.uri ?? "")}
-                      alt=""
-                      className={classes.image}
-                    />
-                  ) : (
-                    <IconPlaylist size={16} stroke={1.5} />
-                  )}
-                </span>
+                image ? (
+                  <Image
+                    key={image}
+                    src={resolveImageUrl(image, currentInstance?.uri ?? "")}
+                    alt=""
+                    className={classes.image}
+                  />
+                ) : (
+                  <IconPlaylist size={18} stroke={1.5} />
+                )
               }
             />
           );
