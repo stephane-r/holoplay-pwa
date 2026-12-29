@@ -25,6 +25,15 @@
   object-fit: cover;
 }
 
+/* In the artwork's corner; dark enough to be seen on any image. */
+.expand {
+  position: absolute;
+  top: calc(var(--mantine-spacing-xl) + rem(10px));
+  right: calc(var(--mantine-spacing-xl) + rem(10px));
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.55);
+}
+
 .list {
   flex: 1;
   min-height: 0;

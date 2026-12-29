@@ -4,6 +4,11 @@
   --player-opacity: 72%;
   --player-backdrop: blur(24px) saturate(1.6) brightness(0.5);
 
+  /* Room for every button of the right column on narrower windows. */
+  @media (max-width: $mantine-breakpoint-lg) {
+    --volume-width: rem(48px);
+  }
+
   @media (prefers-reduced-transparency: reduce) {
     --player-opacity: 100%;
   }
@@ -45,8 +50,30 @@
   gap: rem(10px);
 }
 
-.thumbnail {
+/* The artwork: opens the full-screen view. */
+.expand {
+  position: relative;
   flex-shrink: 0;
+  overflow: hidden;
+  border-radius: var(--mantine-radius-md);
+}
+
+.expandIcon {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(0, 0, 0, 0.55);
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+.expand:not(:disabled):is(:hover, :focus-visible) .expandIcon {
+  opacity: 1;
+}
+
+.thumbnail {
+  display: block;
   width: rem(56px);
   height: rem(56px);
   background: rgba(255, 255, 255, 0.12);

@@ -130,6 +130,8 @@
   "player.volume": "Громкость",
   "player.more": "Другие действия",
   "player.repeat": "Повторять",
+  "player.expand": "Развернуть плеер",
+  "player.collapse": "Свернуть плеер",
   "player.skip.backward": "Назад на {{seconds}} с",
   "player.skip.forward": "Вперёд на {{seconds}} с",
   "error": "Ошибка",

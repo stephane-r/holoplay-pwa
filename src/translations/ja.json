@@ -130,6 +130,8 @@
   "player.volume": "音量",
   "player.more": "その他の操作",
   "player.repeat": "リピート",
+  "player.expand": "プレーヤーを拡大",
+  "player.collapse": "プレーヤーを縮小",
   "player.skip.backward": "{{seconds}}秒戻る",
   "player.skip.forward": "{{seconds}}秒進む",
   "error": "エラー",

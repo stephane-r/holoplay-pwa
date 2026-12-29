@@ -130,6 +130,8 @@
   "player.volume": "Volume",
   "player.more": "Plus d'actions",
   "player.repeat": "Répéter",
+  "player.expand": "Agrandir le lecteur",
+  "player.collapse": "Réduire le lecteur",
   "player.skip.backward": "Reculer de {{seconds}} s",
   "player.skip.forward": "Avancer de {{seconds}} s",
   "error": "Erreur",
