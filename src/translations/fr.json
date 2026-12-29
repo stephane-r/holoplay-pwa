@@ -129,6 +129,8 @@
   "playlist.video.removed": "« {{title}} » a été retirée de la playlist",
   "button.see-all": "Tout voir",
   "button.explore.genres": "Explorer les genres",
+  "button.favorite.add.error": "Impossible d'ajouter aux favoris. Réessayez.",
+  "button.favorite.remove.error": "Impossible de retirer des favoris. Réessayez.",
   "button.favorite.add": "Ajouter aux favoris",
   "button.favorite.remove": "Supprimer des favoris",
   "live": "Live",

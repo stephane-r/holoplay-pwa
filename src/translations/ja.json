@@ -129,6 +129,8 @@
   "playlist.video.removed": "「{{title}}」を再生リストから削除しました",
   "button.see-all": "すべて表示",
   "button.explore.genres": "ジャンルを探す",
+  "button.favorite.add.error": "お気に入りに追加できませんでした。もう一度お試しください。",
+  "button.favorite.remove.error": "お気に入りから削除できませんでした。もう一度お試しください。",
   "button.favorite.add": "お気に入りに追加",
   "button.favorite.remove": "お気に入りから除去",
   "live": "ライブ",
