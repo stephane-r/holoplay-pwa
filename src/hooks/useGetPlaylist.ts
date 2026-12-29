@@ -9,7 +9,14 @@ import { isLocalPlaylistId } from "../utils/playlistIdentity";
 type PlaylistState =
   | { status: "loading"; playlist: null }
   | { status: "found"; playlist: Playlist }
-  | { status: "error"; playlist: null; error: string };
+  | { status: "error"; playlist: null; error: "not-found" }
+  | {
+      status: "error";
+      playlist: null;
+      error: "load";
+      detail: string;
+      retry: () => void;
+    };
 
 export const useGetPlaylist = (playlistId: string | number): PlaylistState => {
   const isLocal = isLocalPlaylistId(playlistId);
@@ -46,7 +53,9 @@ export const useGetPlaylist = (playlistId: string | number): PlaylistState => {
     return {
       status: "error",
       playlist: null,
-      error: remote.error.message,
+      error: "load",
+      detail: remote.error.message,
+      retry: () => void remote.refetch(),
     };
   }
   if (!remote.data) return { status: "loading", playlist: null };

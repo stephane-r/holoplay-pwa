@@ -1,4 +1,3 @@
-import { Alert } from "@mantine/core";
 import { IconSearch, IconSearchOff } from "@tabler/icons-react";
 import { memo } from "react";
 import { useTranslation } from "react-i18next";
@@ -10,6 +9,7 @@ import type { Card } from "../types/interfaces/Card";
 import { CardList } from "./CardList";
 import { CardListSkeleton } from "./CardListSkeleton";
 import { ButtonExploreGenres, EmptyState } from "./EmptyState";
+import { ErrorState } from "./ErrorState";
 
 export const SearchResult = memo(() => {
   const searchValues = useSearchValues();
@@ -21,6 +21,7 @@ export const SearchResult = memo(() => {
     isFetching,
     isLoadingMore,
     sentinelRef,
+    retry,
   } = useInfiniteList<Card, number>({
     queryKey: ["search", searchValues],
     enabled: searchValues.q.length > 0,
@@ -44,11 +45,7 @@ export const SearchResult = memo(() => {
   }
 
   if (cards.length === 0 && error) {
-    return (
-      <Alert title="Error" color="red" radius="md">
-        {error.message}
-      </Alert>
-    );
+    return <ErrorState onRetry={retry} detail={error.message} />;
   }
 
   // The search itself succeeded but turned up nothing — distinct from

@@ -5,6 +5,10 @@
   gap: rem(8px);
   padding: rem(56px) rem(16px);
   text-align: center;
+
+  &[data-compact] {
+    padding-block: rem(20px);
+  }
 }
 
 .icon {
@@ -22,5 +26,9 @@
 }
 
 .action {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: rem(8px);
   margin-top: rem(12px);
 }

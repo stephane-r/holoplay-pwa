@@ -1,9 +1,8 @@
-import { Alert, Tabs, Tooltip } from "@mantine/core";
+import { Tabs, Tooltip } from "@mantine/core";
 import {
   IconPlaylist,
   IconRosetteDiscountCheckFilled,
   IconUser,
-  IconVideo,
 } from "@tabler/icons-react";
 import { memo } from "react";
 import { useTranslation } from "react-i18next";
@@ -15,7 +14,9 @@ import { CardList } from "../components/CardList";
 import { CardListSkeleton } from "../components/CardListSkeleton";
 import { DetailHeader } from "../components/DetailHeader";
 import { EmptyState } from "../components/EmptyState";
+import { ErrorState } from "../components/ErrorState";
 import { Image } from "../components/Image";
+import pillClasses from "../components/Pill.module.css";
 import { PlayAllButtons } from "../components/PlayAllButtons";
 import { useGetChannel } from "../hooks/useGetChannel";
 import { useInfiniteList } from "../hooks/useInfiniteList";
@@ -38,6 +39,7 @@ export const ChannelDetailPage = memo(() => {
 
 const PageContainer = memo(() => {
   const { authorId } = useParams();
+  const { t } = useTranslation();
   // The channel name comes along as a query param from wherever this page
   // is linked from (ChannelCard, Player, DrawerPlayer — all already have
   // it in hand) so the title shows immediately, without waiting on
@@ -46,11 +48,12 @@ const PageContainer = memo(() => {
   // `authorId`, and used to sit blocked behind a title-only request.
   const [searchParams] = useSearchParams();
   const { channel, error } = useGetChannel(authorId as string);
-  // Falls back to the error message only once there's truly nothing else
+  // Falls back to an error only once there's truly nothing else
   // to show (no title param and the channel's own request also failed).
   const title =
-    searchParams.get("title") ?? channel?.author ?? error?.message ?? "";
-  const { t } = useTranslation();
+    searchParams.get("title") ??
+    channel?.author ??
+    (error ? t("error.load.title") : "");
   // Here rather than in its tab: the header plays them too.
   const videos = useInfiniteList<CardVideo, string>({
     queryKey: ["channel", authorId, "videos"],
@@ -69,25 +72,28 @@ const PageContainer = memo(() => {
   return (
     <>
       <ChannelHeader title={title} channel={channel} videos={videos.items} />
-      <Tabs defaultValue="videos">
-        <Tabs.List mb="lg">
-          <Tabs.Tab leftSection={<IconVideo size={18} />} value="videos">
-            {t("search.filter.type.videos")}
-          </Tabs.Tab>
-          <Tabs.Tab value="playlists" leftSection={<IconPlaylist size={18} />}>
+      <Tabs
+        defaultValue="videos"
+        variant="unstyled"
+        classNames={{ list: pillClasses.row, tab: pillClasses.pill }}
+      >
+        <Tabs.List>
+          <Tabs.Tab value="videos">{t("search.filter.type.videos")}</Tabs.Tab>
+          <Tabs.Tab value="playlists">
             {t("search.filter.type.playlists")}
           </Tabs.Tab>
         </Tabs.List>
-        <Tabs.Panel value="videos" pt="xs">
+        <Tabs.Panel value="videos">
           <PaginatedCardList
             items={videos.items}
             error={videos.error}
             isFetching={videos.isFetching}
             isLoadingMore={videos.isLoadingMore}
             sentinelRef={videos.sentinelRef}
+            retry={videos.retry}
           />
         </Tabs.Panel>
-        <Tabs.Panel value="playlists" pt="xs">
+        <Tabs.Panel value="playlists">
           <PlaylistsTab />
         </Tabs.Panel>
       </Tabs>
@@ -162,6 +168,7 @@ interface PaginatedCardListProps {
   isFetching: boolean;
   isLoadingMore: boolean;
   sentinelRef: (node: HTMLElement | null) => void;
+  retry: () => void;
 }
 
 const PaginatedCardList = memo(
@@ -171,6 +178,7 @@ const PaginatedCardList = memo(
     isFetching,
     isLoadingMore,
     sentinelRef,
+    retry,
   }: PaginatedCardListProps) => {
     const { t } = useTranslation();
 
@@ -182,11 +190,7 @@ const PaginatedCardList = memo(
     }
 
     if (items.length === 0 && error) {
-      return (
-        <Alert title="Error" color="red" radius="md">
-          {error.message}
-        </Alert>
-      );
+      return <ErrorState onRetry={retry} detail={error.message} />;
     }
 
     // The request succeeded but the channel genuinely has no videos/
@@ -209,7 +213,7 @@ const PaginatedCardList = memo(
 const PlaylistsTab = memo(() => {
   const { authorId } = useParams();
 
-  const { items, error, isFetching, isLoadingMore, sentinelRef } =
+  const { items, error, isFetching, isLoadingMore, sentinelRef, retry } =
     useInfiniteList<CardPlaylist, string>({
       queryKey: ["channel", authorId, "playlists"],
       fetchPage: async (cursor) => {
@@ -231,6 +235,7 @@ const PlaylistsTab = memo(() => {
       isFetching={isFetching}
       isLoadingMore={isLoadingMore}
       sentinelRef={sentinelRef}
+      retry={retry}
     />
   );
 });

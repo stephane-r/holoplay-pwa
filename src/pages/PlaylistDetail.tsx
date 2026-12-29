@@ -1,12 +1,15 @@
-import { Alert, LoadingOverlay, Text } from "@mantine/core";
+import { Button } from "@mantine/core";
 import { IconPlaylist } from "@tabler/icons-react";
 import { memo } from "react";
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router-dom";
 
 import { ButtonFavorite } from "../components/ButtonFavorite";
 import { CardList } from "../components/CardList";
-import { DetailHeader } from "../components/DetailHeader";
+import { CardListSkeleton } from "../components/CardListSkeleton";
+import { DetailHeader, DetailHeaderSkeleton } from "../components/DetailHeader";
 import { ButtonExploreGenres, EmptyState } from "../components/EmptyState";
+import { ErrorState } from "../components/ErrorState";
 import { PageHeader } from "../components/PageHeader";
 import { PlayAllButtons } from "../components/PlayAllButtons";
 import { PlaylistArtwork } from "../components/PlaylistArtwork";
@@ -36,16 +39,33 @@ const PageContainer = memo(() => {
   const { t } = useTranslation();
 
   if (state.status === "loading") {
-    return <LoadingOverlay visible />;
+    return (
+      <>
+        <DetailHeaderSkeleton />
+        <CardListSkeleton />
+      </>
+    );
   }
 
   if (state.status === "error") {
-    return (
+    return state.error === "not-found" ? (
       <>
         <PageHeader title={t("playlist.not.found")} canGoBack />
-        <Alert color="red" title={t("playlist.not.found")}>
-          {state.error === "not-found" ? null : <Text>{state.error}</Text>}
-        </Alert>
+        <EmptyState
+          icon={IconPlaylist}
+          title={t("playlist.not.found")}
+          message={t("playlist.not.found.message")}
+          action={
+            <Button component={Link} to="/playlists" radius="xl">
+              {t("page.playlists.title")}
+            </Button>
+          }
+        />
+      </>
+    ) : (
+      <>
+        <PageHeader title={t("playlist.card.remote")} canGoBack />
+        <ErrorState onRetry={state.retry} detail={state.detail} />
       </>
     );
   }

@@ -35,6 +35,7 @@ export const useInfiniteList = <TItem, TCursor = number>({
     isFetchNextPageError,
     hasNextPage,
     fetchNextPage,
+    refetch,
   } = useInfiniteQuery({
     queryKey,
     queryFn: ({ pageParam }) => fetchPage(pageParam as TCursor | null),
@@ -70,6 +71,7 @@ export const useInfiniteList = <TItem, TCursor = number>({
     isFetching,
     hasNextPage,
     sentinelRef,
+    retry: () => void refetch(),
     // Distinguishes "fetching page 1" (full loading state) from "fetching
     // the next page" (small trailing loader below existing items).
     isLoadingMore: isFetchingNextPage,
