@@ -1,15 +1,14 @@
 import { ActionIcon, Text, Title } from "@mantine/core";
-import { IconPlayerPlayFilled, IconPlaylist } from "@tabler/icons-react";
+import { IconPlayerPlayFilled } from "@tabler/icons-react";
 import { type FC, memo } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
 import { usePlayPlaylist } from "../hooks/usePlayPlaylist";
 import type { CardPlaylist } from "../types/interfaces/Card";
-import { getPlaylistImages, resolveImageUrl } from "../utils/cardImages";
 import { getPlaylistIdentity } from "../utils/playlistIdentity";
 import classes from "./Card.module.css";
-import { Image } from "./Image";
+import { PlaylistArtwork } from "./PlaylistArtwork";
 import { PlaylistCardMenu } from "./PlaylistCardMenu";
 
 interface PlaylistCardProps {
@@ -21,7 +20,6 @@ export const PlaylistCard: FC<PlaylistCardProps> = memo(
   ({ playlist, currentInstanceUri }) => {
     const { t } = useTranslation();
     const identity = getPlaylistIdentity(playlist);
-    const images = getPlaylistImages(playlist);
 
     return (
       <div className={classes.card}>
@@ -33,24 +31,10 @@ export const PlaylistCard: FC<PlaylistCardProps> = memo(
           />
         ) : null}
         <div className={classes.cover}>
-          {images.length ? (
-            <div className={classes.mosaic} data-single={images.length === 1}>
-              {images.map((image) => (
-                <div key={image} className={classes.tile}>
-                  <Image
-                    src={resolveImageUrl(image, currentInstanceUri)}
-                    alt=""
-                    className={classes.image}
-                    loading="lazy"
-                  />
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className={classes.placeholder}>
-              <IconPlaylist size={40} stroke={1.5} />
-            </div>
-          )}
+          <PlaylistArtwork
+            playlist={playlist}
+            instanceUri={currentInstanceUri}
+          />
           <span className={classes.badge}>
             {t("card.videos", { count: playlist.videoCount })}
           </span>

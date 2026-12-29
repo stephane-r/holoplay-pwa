@@ -10,11 +10,12 @@ import { Modal } from "./Modal";
 interface ModalDeletePlaylistProps {
   opened: boolean;
   onClose: () => void;
+  onDeleted?: () => void;
   playlist: CardPlaylist;
 }
 
 export const ModalDeletePlaylist: FC<ModalDeletePlaylistProps> = memo(
-  ({ opened, onClose, playlist }) => {
+  ({ opened, onClose, onDeleted, playlist }) => {
     const { t } = useTranslation();
 
     const handleDeletePlaylist = async () => {
@@ -27,6 +28,7 @@ export const ModalDeletePlaylist: FC<ModalDeletePlaylistProps> = memo(
       });
 
       onClose();
+      onDeleted?.();
     };
 
     return (

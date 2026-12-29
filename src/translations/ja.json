@@ -94,6 +94,8 @@
   "button.back": "戻る",
   "button.play": "再生",
   "button.pause": "停止",
+  "button.play.all": "すべて再生",
+  "button.shuffle": "シャッフル",
   "button.share.video": "動画を共有",
   "button.cancel": "キャンセル",
   "button.see-all": "すべて表示",

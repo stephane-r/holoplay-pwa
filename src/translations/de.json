@@ -94,6 +94,8 @@
   "button.back": "Zurück",
   "button.play": "Abspielen",
   "button.pause": "Pause",
+  "button.play.all": "Alle abspielen",
+  "button.shuffle": "Zufällig",
   "button.share.video": "Video teilen",
   "button.cancel": "Abbrechen",
   "button.see-all": "Alles anzeigen",

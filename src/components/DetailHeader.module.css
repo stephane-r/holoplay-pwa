@@ -1,0 +1,98 @@
+.wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: rem(16px);
+  margin-bottom: rem(32px);
+}
+
+.header {
+  display: grid;
+  grid-template:
+    "artwork text" 1fr
+    "artwork actions" auto / auto minmax(0, 1fr);
+  gap: rem(16px) rem(28px);
+  padding: rem(20px);
+  border: 1px solid
+    light-dark(var(--mantine-color-gray-2), var(--mantine-color-dark-5));
+  border-radius: rem(20px);
+  background: light-dark(
+    var(--mantine-color-gray-0),
+    var(--mantine-color-dark-6)
+  );
+
+  /* The buttons go below, using the full width. */
+  @media (max-width: $mantine-breakpoint-sm) {
+    grid-template:
+      "artwork text" auto
+      "actions actions" auto / auto minmax(0, 1fr);
+    column-gap: rem(14px);
+    padding: rem(14px);
+  }
+}
+
+.artwork {
+  grid-area: artwork;
+  align-self: center;
+  width: rem(280px);
+  aspect-ratio: 16 / 9;
+  border-radius: rem(12px);
+  overflow: hidden;
+  background: light-dark(
+    var(--mantine-color-gray-2),
+    var(--mantine-color-dark-4)
+  );
+
+  @media (max-width: $mantine-breakpoint-sm) {
+    width: rem(130px);
+  }
+
+  &[data-round] {
+    width: rem(136px);
+    aspect-ratio: 1;
+    border-radius: 50%;
+
+    @media (max-width: $mantine-breakpoint-sm) {
+      width: rem(84px);
+    }
+  }
+}
+
+.text {
+  display: flex;
+  grid-area: text;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: rem(6px);
+
+  @media (max-width: $mantine-breakpoint-sm) {
+    justify-content: center;
+  }
+}
+
+.titleRow {
+  display: flex;
+  align-items: center;
+  gap: rem(8px);
+}
+
+.title {
+  font-size: rem(30px);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+
+  @media (max-width: $mantine-breakpoint-sm) {
+    font-size: rem(20px);
+  }
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  grid-area: actions;
+  align-items: center;
+  gap: rem(10px);
+
+  &:empty {
+    display: none;
+  }
+}

@@ -31,6 +31,7 @@ export const ButtonFavorite: FC<ButtonFavoriteProps> = memo(
     card: parentCard,
     iconSize = 18,
     variant = "default",
+    radius = "md",
     buttonSize = 36,
     render = null,
   }) => {
@@ -110,7 +111,7 @@ export const ButtonFavorite: FC<ButtonFavoriteProps> = memo(
       <ActionIcon
         variant={isFavorite ? "filled" : variant}
         color={isFavorite ? "pink" : "gray"}
-        radius="md"
+        radius={radius}
         size={buttonSize}
         onClick={handleClick}
         aria-label={t(

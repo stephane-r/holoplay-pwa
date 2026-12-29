@@ -32,7 +32,9 @@ export const getPlaylistImages = (playlist: CardPlaylist): string[] => {
   return image ? [image] : [];
 };
 
-export const getChannelImage = (channel: CardChannel): string | undefined =>
+export const getChannelImage = (
+  channel: Pick<CardChannel, "authorThumbnails"> & { thumbnail?: string },
+): string | undefined =>
   channel.thumbnail ??
   (
     channel.authorThumbnails?.find((thumbnail) => thumbnail.width === 512) ??

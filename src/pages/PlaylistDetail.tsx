@@ -2,11 +2,22 @@ import { Alert, LoadingOverlay, Text } from "@mantine/core";
 import { memo } from "react";
 import { useTranslation } from "react-i18next";
 
+import { ButtonFavorite } from "../components/ButtonFavorite";
 import { CardList } from "../components/CardList";
+import { DetailHeader } from "../components/DetailHeader";
 import { PageHeader } from "../components/PageHeader";
+import { PlayAllButtons } from "../components/PlayAllButtons";
+import { PlaylistArtwork } from "../components/PlaylistArtwork";
+import { PlaylistCardMenu } from "../components/PlaylistCardMenu";
 import { useGetPlaylist } from "../hooks/useGetPlaylist";
 import { useIsLocalPlaylist } from "../hooks/useIsLocalPlaylist";
+import { useStableNavigate } from "../providers/Navigate";
+import { useSettings } from "../providers/Settings";
 import type { CardVideo } from "../types/interfaces/Card";
+import type { Playlist } from "../types/interfaces/Playlist";
+import type { Video } from "../types/interfaces/Video";
+import { formatedCardPlaylist } from "../utils/formatData";
+import { formatDuration } from "../utils/formatDuration";
 
 export const PlaylistDetailPage = memo(() => {
   return (
@@ -40,7 +51,7 @@ const PageContainer = memo(() => {
 
   return (
     <>
-      <PageHeader title={playlist.title} canGoBack />
+      <PlaylistHeader playlist={playlist} />
       {playlist.videos.length === 0 ? (
         <Alert title={playlist.title}>
           <Text>
@@ -51,5 +62,52 @@ const PageContainer = memo(() => {
         <CardList data={playlist.videos as CardVideo[]} />
       )}
     </>
+  );
+});
+
+const PlaylistHeader = memo(({ playlist }: { playlist: Playlist }) => {
+  const { t, i18n } = useTranslation();
+  const { currentInstance } = useSettings();
+  const navigate = useStableNavigate();
+  const card = formatedCardPlaylist(playlist);
+  const videos = playlist.videos as Video[];
+
+  // Instances only send the first videos of a long playlist: no total then.
+  const isComplete = videos.length >= playlist.videoCount;
+  const duration = videos.reduce(
+    (total, { lengthSeconds }) => total + (lengthSeconds || 0),
+    0,
+  );
+
+  return (
+    <DetailHeader
+      title={playlist.title}
+      artwork={
+        <PlaylistArtwork
+          playlist={card}
+          instanceUri={currentInstance?.uri ?? ""}
+        />
+      }
+      details={[
+        playlist.author,
+        t("card.videos", { count: playlist.videoCount }),
+        isComplete && duration > 0
+          ? formatDuration(duration, i18n.language)
+          : null,
+      ]}
+      description={playlist.description}
+      actions={
+        <>
+          <PlayAllButtons videos={videos} />
+          <ButtonFavorite card={card} radius="xl" />
+          <PlaylistCardMenu
+            playlist={card}
+            withFavorite={false}
+            variant="default"
+            onDeleted={() => navigate("/playlists", { replace: true })}
+          />
+        </>
+      }
+    />
   );
 });

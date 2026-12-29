@@ -20,10 +20,15 @@ import { ModalUpdatePlaylist } from "./ModalUpdatePlaylist";
 
 interface PlaylistCardMenuProps {
   playlist: CardPlaylist;
+  // Off where the favorite button is already shown beside the menu.
+  withFavorite?: boolean;
+  // "default" has a border, to go with other buttons.
+  variant?: "subtle" | "default";
+  onDeleted?: () => void;
 }
 
 export const PlaylistCardMenu: FC<PlaylistCardMenuProps> = memo(
-  ({ playlist }) => {
+  ({ playlist, withFavorite = true, variant = "subtle", onDeleted }) => {
     const [modalUpdateOpened, setModalUpdateOpened] = useState(false);
     const [modalDeleteOpened, setModalDeleteOpened] = useState(false);
     const { t } = useTranslation();
@@ -34,7 +39,7 @@ export const PlaylistCardMenu: FC<PlaylistCardMenuProps> = memo(
         <Menu shadow="md" width={240} position="bottom-end">
           <Menu.Target>
             <ActionIcon
-              variant="subtle"
+              variant={variant}
               color="gray"
               radius="xl"
               size={36}
@@ -44,7 +49,9 @@ export const PlaylistCardMenu: FC<PlaylistCardMenuProps> = memo(
             </ActionIcon>
           </Menu.Target>
           <Menu.Dropdown>
-            <ButtonFavorite card={playlist} render="menu" iconSize={16} />
+            {withFavorite ? (
+              <ButtonFavorite card={playlist} render="menu" iconSize={16} />
+            ) : null}
             {isLocal ? (
               <>
                 <Menu.Item
@@ -76,6 +83,7 @@ export const PlaylistCardMenu: FC<PlaylistCardMenuProps> = memo(
             <ModalDeletePlaylist
               opened={modalDeleteOpened}
               onClose={() => setModalDeleteOpened(false)}
+              onDeleted={onDeleted}
               playlist={playlist}
             />
           </>
@@ -86,7 +94,7 @@ export const PlaylistCardMenu: FC<PlaylistCardMenuProps> = memo(
 );
 
 // Adds a playlist from YouTube to the user's own, or removes it.
-const SaveItem: FC<PlaylistCardMenuProps> = memo(({ playlist }) => {
+const SaveItem: FC<{ playlist: CardPlaylist }> = memo(({ playlist }) => {
   const { t } = useTranslation();
   const isSaved = usePlaylists().some(
     ({ playlistId }) => playlistId === playlist.playlistId,
