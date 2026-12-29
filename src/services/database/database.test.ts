@@ -194,6 +194,17 @@ describe("playlists", () => {
     expect(await db.restoreVideoToPlaylist(ID, video("b"), 1)).toBe(false);
   });
 
+  it("moves a video within a playlist", async () => {
+    const ID = await db.createPlaylist("Rock", ["a", "b", "c"].map(video));
+
+    await db.movePlaylistVideo(ID, "a", 2);
+
+    expect((await db.getPlaylist(ID))?.videos).toEqual(
+      ["b", "c", "a"].map(video),
+    );
+    await expect(db.movePlaylistVideo(ID, "z", 0)).rejects.toThrow();
+  });
+
   it("removes a deleted playlist from favorites", async () => {
     const ID = await db.createPlaylist("Rock");
     await db.addFavorite({

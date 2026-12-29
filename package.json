@@ -21,6 +21,9 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@dnd-kit/core": "^6.3.1",
+    "@dnd-kit/sortable": "^10.0.0",
+    "@dnd-kit/utilities": "^3.2.2",
     "@mantine/core": "^9.8.1",
     "@mantine/dropzone": "^9.8.1",
     "@mantine/form": "^9.8.1",

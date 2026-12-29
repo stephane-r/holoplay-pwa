@@ -5,8 +5,6 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
 import { ButtonFavorite } from "../components/ButtonFavorite";
-import { CardList } from "../components/CardList";
-import { CardListSkeleton } from "../components/CardListSkeleton";
 import { DetailHeader, DetailHeaderSkeleton } from "../components/DetailHeader";
 import { ButtonExploreGenres, EmptyState } from "../components/EmptyState";
 import { ErrorState } from "../components/ErrorState";
@@ -14,6 +12,9 @@ import { PageHeader } from "../components/PageHeader";
 import { PlayAllButtons } from "../components/PlayAllButtons";
 import { PlaylistArtwork } from "../components/PlaylistArtwork";
 import { PlaylistCardMenu } from "../components/PlaylistCardMenu";
+import { SortableTrackList } from "../components/SortableTrackList";
+import { TrackList } from "../components/TrackList";
+import { TrackListSkeleton } from "../components/TrackListSkeleton";
 import { useGetPlaylist } from "../hooks/useGetPlaylist";
 import { useIsLocalPlaylist } from "../hooks/useIsLocalPlaylist";
 import { useStableNavigate } from "../providers/Navigate";
@@ -42,7 +43,7 @@ const PageContainer = memo(() => {
     return (
       <>
         <DetailHeaderSkeleton />
-        <CardListSkeleton />
+        <TrackListSkeleton />
       </>
     );
   }
@@ -71,6 +72,8 @@ const PageContainer = memo(() => {
   }
 
   const { playlist } = state;
+  const videos = playlist.videos as CardVideo[];
+  const identity = getPlaylistIdentity(playlist);
 
   return (
     <>
@@ -83,11 +86,15 @@ const PageContainer = memo(() => {
           message={t("playlist.empty.message")}
           action={<ButtonExploreGenres />}
         />
-      ) : (
-        <CardList
-          data={playlist.videos as CardVideo[]}
-          playlistId={getPlaylistIdentity(playlist)?.id}
+      ) : identity?.origin === "local" ? (
+        // Another playlist starts over (order being saved, drag).
+        <SortableTrackList
+          key={identity.id}
+          videos={videos}
+          playlistId={identity.id}
         />
+      ) : (
+        <TrackList videos={videos} playlistId={identity?.id} />
       )}
     </>
   );

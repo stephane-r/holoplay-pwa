@@ -405,3 +405,23 @@ describe("modes", () => {
     });
   });
 });
+
+describe("followPlaylistOrder", () => {
+  it("reorders what comes next, only for the playlist being played", async () => {
+    const service = new PlaybackService();
+    resolveVideo("a");
+    await service.play("a", queue, 0, 7);
+    const reordered = ["b", "a", "c"].map(video);
+
+    service.followPlaylistOrder(8, queue, reordered);
+    expect(service.getSnapshot().previousVideoId).toBeNull();
+
+    service.followPlaylistOrder(7, queue, reordered);
+    expect(service.getSnapshot()).toMatchObject({
+      currentVideoId: "a",
+      previousVideoId: "b",
+      nextVideoId: "c",
+      playlistId: 7,
+    });
+  });
+});

@@ -19,6 +19,7 @@ import {
   getFavoriteKey,
 } from "../../utils/libraryPayload";
 import { requestPersistentStorage } from "../../utils/persistentStorage";
+import { moveItem } from "../../utils/reorder";
 import { sponsorBlockCategories } from "../../utils/sponsorBlockCategories";
 
 const SETTINGS_ID = 1;
@@ -289,6 +290,17 @@ export class DatabaseService extends Dexie {
         videoCount: updated.length,
       });
       return true;
+    });
+  }
+
+  movePlaylistVideo(ID: number, videoId: string, to: number) {
+    return this.transaction("rw", this.playlists, async () => {
+      const playlist = await this.playlists.get(ID);
+      if (!playlist) throw new Error("Playlist not found");
+      const videos = playlist.videos as CardVideo[];
+      const from = videos.findIndex((video) => video.videoId === videoId);
+      if (from === -1) throw new Error("Video not found");
+      await this.playlists.update(ID, { videos: moveItem(videos, from, to) });
     });
   }
 
