@@ -14,9 +14,7 @@ const createPlaylist = async (page, title: string) => {
   await navigateTo(page, "Playlists", "Playlists");
 
   // Open modal to create playlist
-  await page
-    .getByRole("button", { name: "Open modal to create playlist" })
-    .click();
+  await page.getByRole("button", { name: "Create new playlist" }).click();
 
   // Fill form to create playlist
   await page
@@ -74,31 +72,16 @@ test.describe.serial("playlists", () => {
       .getByRole("menuitem", { name: "Add to playlist" })
       .click();
 
-    await expect(
-      page.getByRole("form", { name: "Form add to playlist" }),
-    ).toBeVisible();
-    await expect(
-      page
-        .getByRole("form", { name: "Form add to playlist" })
-        .getByRole("button", { name: "Add to playlist" }),
-    ).not.toBeEnabled();
-    await page
-      .getByRole("form", { name: "Form add to playlist" })
-      .getByPlaceholder("Your playlist")
-      .click();
-    await page.locator('[value="My first playlist"]').click();
-    await expect(
-      page
-        .getByRole("form", { name: "Form add to playlist" })
-        .getByRole("button", { name: "Add to playlist" }),
-    ).toBeEnabled();
-    await page
-      .getByRole("form", { name: "Form add to playlist" })
-      .getByRole("button", { name: "Add to playlist" })
-      .click();
+    const playlistButton = page
+      .getByRole("dialog", { name: "Add video to playlist" })
+      .getByRole("button", { name: "My first playlist" });
+    await expect(playlistButton).toHaveAttribute("aria-pressed", "false");
+    await playlistButton.click();
+    await expect(playlistButton).toHaveAttribute("aria-pressed", "true");
 
     // Verify notification visibility
     await checkNotification(page, /Added to playlist/);
+    await page.keyboard.press("Escape");
 
     // Go to playlists
     await navigateTo(page, "Playlists", "Playlists");

@@ -1,17 +1,12 @@
-import { IconPlaylist } from "@tabler/icons-react";
 import { type FC, memo } from "react";
 import { useTranslation } from "react-i18next";
 
 import { usePlaylists } from "../providers/Playlist";
-import { useSettings } from "../providers/Settings";
 import { usePlaybackService } from "../services/playback/usePlaybackService";
-import { getPlaylistImages, resolveImageUrl } from "../utils/cardImages";
-import { formatedCardPlaylist } from "../utils/formatData";
 import { getPlaylistIdentity } from "../utils/playlistIdentity";
-import { Image } from "./Image";
+import { PlaylistThumbnail } from "./PlaylistThumbnail";
 import { SidebarGroup } from "./SidebarGroup";
 import { SidebarLink } from "./SidebarLink";
-import classes from "./SidebarPlaylists.module.css";
 
 const MAX_PLAYLISTS = 5;
 
@@ -23,12 +18,8 @@ interface SidebarPlaylistsProps {
 export const SidebarPlaylists: FC<SidebarPlaylistsProps> = memo(
   ({ collapsed }) => {
     const { t } = useTranslation();
-    const { currentInstance } = useSettings();
     const { playlistId } = usePlaybackService();
-    const playlists = usePlaylists()
-      .slice(-MAX_PLAYLISTS)
-      .reverse()
-      .map(formatedCardPlaylist);
+    const playlists = usePlaylists().slice(-MAX_PLAYLISTS).reverse();
 
     if (!playlists.length) return null;
 
@@ -37,8 +28,6 @@ export const SidebarPlaylists: FC<SidebarPlaylistsProps> = memo(
         {playlists.map((playlist) => {
           const identity = getPlaylistIdentity(playlist);
           if (!identity) return null;
-
-          const [image] = getPlaylistImages(playlist);
 
           return (
             <SidebarLink
@@ -51,18 +40,7 @@ export const SidebarPlaylists: FC<SidebarPlaylistsProps> = memo(
                 String(playlistId) === String(identity.id)
               }
               collapsed={collapsed}
-              icon={
-                image ? (
-                  <Image
-                    key={image}
-                    src={resolveImageUrl(image, currentInstance?.uri ?? "")}
-                    alt=""
-                    className={classes.image}
-                  />
-                ) : (
-                  <IconPlaylist size={18} stroke={1.5} />
-                )
-              }
+              icon={<PlaylistThumbnail playlist={playlist} />}
             />
           );
         })}

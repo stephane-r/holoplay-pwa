@@ -24,9 +24,7 @@ test("sync playlists and favorites to another device via backup code", async ({
 
   // --- Create a playlist and add a video to it ---
   await navigateTo(pageA, "Playlists", "Playlists");
-  await pageA
-    .getByRole("button", { name: "Open modal to create playlist" })
-    .click();
+  await pageA.getByRole("button", { name: "Create new playlist" }).click();
   await pageA
     .getByRole("form", { name: "Form create playlist" })
     .getByPlaceholder("My awesome title")
@@ -51,21 +49,17 @@ test("sync playlists and favorites to another device via backup code", async ({
     .getByRole("menuitem", { name: "Add to playlist" })
     .click();
   await pageA
-    .getByRole("form", { name: "Form add to playlist" })
-    .getByPlaceholder("Your playlist")
-    .click();
-  await pageA.locator(`[value="${PLAYLIST_TITLE}"]`).click();
-  await pageA
-    .getByRole("form", { name: "Form add to playlist" })
-    .getByRole("button", { name: "Add to playlist" })
+    .getByRole("dialog", { name: "Add video to playlist" })
+    .getByRole("button", { name: PLAYLIST_TITLE })
     .click();
   await checkNotification(pageA, /Added to playlist/);
+  await pageA.keyboard.press("Escape");
 
   await navigateTo(pageA, "Playlists", "Playlists");
   await expect(pageA.getByRole("listitem")).toContainText("1 video");
 
   // --- Add a favorite ---
-  await pageA.getByRole("button", { name: "Search", exact: true }).click();
+  await pageA.getByRole("link", { name: "Search", exact: true }).click();
   await search(pageA, "Eminem");
   const favoriteCard = pageA
     .getByRole("list", { name: "Search result list Eminem" })
@@ -145,9 +139,7 @@ test("importing a playlist with an existing name merges videos instead of duplic
   await selectedInstance(pageA);
 
   await navigateTo(pageA, "Playlists", "Playlists");
-  await pageA
-    .getByRole("button", { name: "Open modal to create playlist" })
-    .click();
+  await pageA.getByRole("button", { name: "Create new playlist" }).click();
   await pageA
     .getByRole("form", { name: "Form create playlist" })
     .getByPlaceholder("My awesome title")
@@ -172,15 +164,11 @@ test("importing a playlist with an existing name merges videos instead of duplic
     .getByRole("menuitem", { name: "Add to playlist" })
     .click();
   await pageA
-    .getByRole("form", { name: "Form add to playlist" })
-    .getByPlaceholder("Your playlist")
-    .click();
-  await pageA.locator(`[value="${PLAYLIST_TITLE}"]`).click();
-  await pageA
-    .getByRole("form", { name: "Form add to playlist" })
-    .getByRole("button", { name: "Add to playlist" })
+    .getByRole("dialog", { name: "Add video to playlist" })
+    .getByRole("button", { name: PLAYLIST_TITLE })
     .click();
   await checkNotification(pageA, /Added to playlist/);
+  await pageA.keyboard.press("Escape");
 
   await navigateTo(pageA, "Settings", "Settings");
   await pageA.getByRole("button", { name: "Get a code" }).click();
@@ -199,9 +187,7 @@ test("importing a playlist with an existing name merges videos instead of duplic
   await selectedInstance(pageB);
 
   await navigateTo(pageB, "Playlists", "Playlists");
-  await pageB
-    .getByRole("button", { name: "Open modal to create playlist" })
-    .click();
+  await pageB.getByRole("button", { name: "Create new playlist" }).click();
   await pageB
     .getByRole("form", { name: "Form create playlist" })
     .getByPlaceholder("My awesome title")
@@ -212,7 +198,7 @@ test("importing a playlist with an existing name merges videos instead of duplic
     .click();
   await checkNotification(pageB, /has been created/);
 
-  await pageB.getByRole("button", { name: "Search", exact: true }).click();
+  await pageB.getByRole("link", { name: "Search", exact: true }).click();
   await search(pageB, "Eminem");
   const searchCard = pageB
     .getByRole("list", { name: "Search result list Eminem" })
@@ -225,15 +211,11 @@ test("importing a playlist with an existing name merges videos instead of duplic
     .getByRole("menuitem", { name: "Add to playlist" })
     .click();
   await pageB
-    .getByRole("form", { name: "Form add to playlist" })
-    .getByPlaceholder("Your playlist")
-    .click();
-  await pageB.locator(`[value="${PLAYLIST_TITLE}"]`).click();
-  await pageB
-    .getByRole("form", { name: "Form add to playlist" })
-    .getByRole("button", { name: "Add to playlist" })
+    .getByRole("dialog", { name: "Add video to playlist" })
+    .getByRole("button", { name: PLAYLIST_TITLE })
     .click();
   await checkNotification(pageB, /Added to playlist/);
+  await pageB.keyboard.press("Escape");
 
   await navigateTo(pageB, "Playlists", "Playlists");
   await expect(
@@ -278,7 +260,7 @@ test("imported favorite appears without navigating away or reloading", async ({
   await pageA.goto("localhost:3000");
   await selectedInstance(pageA);
 
-  await pageA.getByRole("button", { name: "Search", exact: true }).click();
+  await pageA.getByRole("link", { name: "Search", exact: true }).click();
   await search(pageA, "Eminem");
   const favoriteCard = pageA
     .getByRole("list", { name: "Search result list Eminem" })
