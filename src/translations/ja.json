@@ -103,6 +103,7 @@
   "navigation.collapse": "メニューを折りたたむ",
   "navigation.expand": "メニューを広げる",
   "navigation.more": "その他",
+  "navigation.playing": "再生中",
   "download.sound": "音声をダウンロード",
   "favorite.add.success.message": "お気に入りに追加しました",
   "favorite.remove.success.message": "お気に入りから削除しました",

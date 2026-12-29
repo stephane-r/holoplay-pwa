@@ -46,6 +46,7 @@
 }
 
 .tile {
+  position: relative;
   display: grid;
   flex: none;
   place-items: center;
@@ -86,8 +87,37 @@
   font-weight: 400;
 }
 
+.playing {
+  flex: none;
+  color: light-dark(
+    var(--mantine-primary-color-6),
+    var(--mantine-primary-color-4)
+  );
+}
+
+/* In the folded menu, over the playlist's image. */
+.tilePlaying {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(0, 0, 0, 0.55);
+  color: var(--mantine-color-white);
+  opacity: 0;
+  transition: opacity 150ms ease;
+
+  [data-collapsed="true"] & {
+    opacity: 1;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
 .label,
-.count {
+.count,
+.playing {
   transition: opacity 150ms ease;
 
   [data-collapsed="true"] > & {

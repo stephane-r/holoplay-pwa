@@ -1,7 +1,9 @@
 import { Tooltip } from "@mantine/core";
 import { type FC, type ReactNode, memo } from "react";
+import { useTranslation } from "react-i18next";
 import { Link, useLocation } from "react-router-dom";
 
+import { Equalizer } from "./Equalizer";
 import classes from "./SidebarLink.module.css";
 
 interface SidebarLinkProps {
@@ -17,12 +19,24 @@ interface SidebarLinkProps {
   url?: string;
   // How many items the page has; not shown when empty.
   count?: number;
+  // What plays comes from here.
+  playing?: boolean;
   // Icon only, with its name in a tooltip.
   collapsed: boolean;
 }
 
 export const SidebarLink: FC<SidebarLinkProps> = memo(
-  ({ icon, activeIcon = icon, label, path, url, count, collapsed }) => {
+  ({
+    icon,
+    activeIcon = icon,
+    label,
+    path,
+    url,
+    count,
+    playing = false,
+    collapsed,
+  }) => {
+    const { t } = useTranslation();
     const { pathname } = useLocation();
     const active = pathname === path;
 
@@ -32,12 +46,24 @@ export const SidebarLink: FC<SidebarLinkProps> = memo(
           to={url ?? path}
           className={classes.link}
           data-collapsed={collapsed}
-          aria-label={label}
+          aria-label={playing ? `${label} (${t("navigation.playing")})` : label}
           aria-current={active ? "page" : undefined}
         >
-          <span className={classes.tile}>{active ? activeIcon : icon}</span>
+          <span className={classes.tile}>
+            {active ? activeIcon : icon}
+            {playing ? (
+              <span className={classes.tilePlaying}>
+                <Equalizer />
+              </span>
+            ) : null}
+          </span>
           <span className={classes.label}>{label}</span>
           {count ? <span className={classes.count}>{count}</span> : null}
+          {playing ? (
+            <span className={classes.playing}>
+              <Equalizer />
+            </span>
+          ) : null}
         </Link>
       </Tooltip>
     );

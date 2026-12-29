@@ -5,6 +5,7 @@ import { Virtuoso } from "react-virtuoso";
 import { useGridColumns } from "../hooks/useGridColumns";
 import { useScrollParent } from "../providers/ScrollParent";
 import { useSettings } from "../providers/Settings";
+import type { PlaylistId } from "../services/playback";
 import type { Card as CardType, CardVideo } from "../types/interfaces/Card";
 import type { Video } from "../types/interfaces/Video";
 import { getCardTitle } from "../utils/card";
@@ -19,10 +20,12 @@ interface CardListProps {
   scrollable?: boolean;
   // What plays after a video, when it isn't this list's own videos.
   queue?: CardVideo[];
+  // The playlist whose videos are listed, if any.
+  playlistId?: PlaylistId;
 }
 
 export const CardList: FC<CardListProps> = memo(
-  ({ label, data, scrollable = false, queue }) => {
+  ({ label, data, scrollable = false, queue, playlistId }) => {
     const { currentInstance } = useSettings();
     const scrollParent = useScrollParent();
     const columns = useGridColumns();
@@ -57,6 +60,7 @@ export const CardList: FC<CardListProps> = memo(
               video={card}
               currentInstanceUri={currentInstance?.uri ?? ""}
               queue={videoQueue}
+              playlistId={playlistId}
             />
           );
       }

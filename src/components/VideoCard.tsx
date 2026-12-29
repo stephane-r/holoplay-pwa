@@ -8,7 +8,7 @@ import { useTranslation } from "react-i18next";
 
 import { usePlayVideo } from "../hooks/usePlayVideo";
 import { usePlayerState, usePlayerVideo } from "../providers/Player";
-import { playbackService } from "../services/playback";
+import { type PlaylistId, playbackService } from "../services/playback";
 import type { CardVideo } from "../types/interfaces/Card";
 import type { Video } from "../types/interfaces/Video";
 import { resolveImageUrl } from "../utils/cardImages";
@@ -26,13 +26,15 @@ interface VideoCardProps {
   video: CardVideo;
   currentInstanceUri: string;
   queue?: Video[];
+  // The playlist `queue` comes from, if any.
+  playlistId?: PlaylistId;
 }
 
 export const isLiveStream = (video: CardVideo) =>
   video.type === "livestream" || video.liveNow || video.lengthSeconds === 0;
 
 export const VideoCard: FC<VideoCardProps> = memo(
-  ({ video, currentInstanceUri, queue }) => {
+  ({ video, currentInstanceUri, queue, playlistId }) => {
     const { handlePlay, loading } = usePlayVideo(video.videoId);
     const { video: currentVideo } = usePlayerVideo();
     const { t, i18n } = useTranslation();
@@ -57,7 +59,7 @@ export const VideoCard: FC<VideoCardProps> = memo(
           onClick={() =>
             isCurrent
               ? playbackService.togglePlayPause()
-              : handlePlay(video.videoId, queue)
+              : handlePlay(video.videoId, queue, undefined, playlistId)
           }
         >
           <span className={classes.cover}>

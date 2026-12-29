@@ -124,6 +124,45 @@ describe("play", () => {
     });
   });
 
+  it("remembers the queue's playlist while moving within it", async () => {
+    resolveVideo("a");
+    await service.play("a", queue, 0, 7);
+    expect(service.getSnapshot().playlistId).toBe(7);
+
+    resolveVideo("b");
+    service.next();
+    await flush();
+    expect(service.getSnapshot()).toMatchObject({
+      currentVideoId: "b",
+      playlistId: 7,
+    });
+
+    // From the player's list, which gives the queue back.
+    resolveVideo("c");
+    await service.play("c", service.getSnapshot().queue);
+    expect(service.getSnapshot().playlistId).toBe(7);
+  });
+
+  it("forgets the playlist when another queue starts", async () => {
+    resolveVideo("a");
+    await service.play("a", queue, 0, 7);
+
+    resolveVideo("b");
+    await service.play("b", ["b", "d"].map(video));
+    expect(service.getSnapshot().playlistId).toBeNull();
+  });
+
+  it("keeps the playlist when falling back to YouTube", async () => {
+    vi.mocked(getVideo).mockRejectedValueOnce(new Error("down"));
+
+    await service.play("a", queue, 0, "PL1");
+
+    expect(service.getSnapshot()).toMatchObject({
+      fallback: "youtube",
+      playlistId: "PL1",
+    });
+  });
+
   it("saves the position now and then, and on every pause", async () => {
     resolveVideo("a");
     await service.play("a", queue);

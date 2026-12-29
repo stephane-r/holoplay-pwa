@@ -27,7 +27,7 @@ export const usePlayPlaylist = () => {
         throw new Error("Playlist is empty");
       }
 
-      play(firstVideo.videoId, data.videos as Video[]);
+      play(firstVideo.videoId, data.videos as Video[], undefined, playlistId);
     } catch {
       notifyError({
         title: t("error"),

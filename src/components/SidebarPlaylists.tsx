@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 
 import { usePlaylists } from "../providers/Playlist";
 import { useSettings } from "../providers/Settings";
+import { usePlaybackService } from "../services/playback/usePlaybackService";
 import { getPlaylistImages, resolveImageUrl } from "../utils/cardImages";
 import { formatedCardPlaylist } from "../utils/formatData";
 import { getPlaylistIdentity } from "../utils/playlistIdentity";
@@ -23,6 +24,7 @@ export const SidebarPlaylists: FC<SidebarPlaylistsProps> = memo(
   ({ collapsed }) => {
     const { t } = useTranslation();
     const { currentInstance } = useSettings();
+    const { playlistId } = usePlaybackService();
     const playlists = usePlaylists()
       .slice(-MAX_PLAYLISTS)
       .reverse()
@@ -43,6 +45,11 @@ export const SidebarPlaylists: FC<SidebarPlaylistsProps> = memo(
               key={identity.id}
               label={playlist.title}
               path={`/playlists/${identity.id}`}
+              // A route gives the id as a string, a local playlist as a number.
+              playing={
+                playlistId !== null &&
+                String(playlistId) === String(identity.id)
+              }
               collapsed={collapsed}
               icon={
                 image ? (
