@@ -5,7 +5,7 @@ const NAV_GAP = 8;
 // Set on the mobile nav bar, so the collapsed sheet can be placed on it.
 export const MOBILE_NAV_ATTRIBUTE = "data-mobile-nav";
 // Used only if the nav bar can't be found.
-const FALLBACK_NAV_HEIGHT = 60;
+const FALLBACK_NAV_HEIGHT = 64;
 // Movement (px) before deciding whether a touch is a drag or a scroll/tap.
 const DECISION_SLOP = 6;
 // Release speed (px/ms) above which the sheet follows the flick direction

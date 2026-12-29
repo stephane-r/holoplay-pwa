@@ -22,7 +22,7 @@
   transition: height 200ms ease;
 
   &[data-collapsed="true"] {
-    height: rem(116px);
+    height: rem(104px);
   }
 
   @media (prefers-reduced-motion: reduce) {

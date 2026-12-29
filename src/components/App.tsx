@@ -10,10 +10,7 @@ import { I18nextProvider } from "react-i18next";
 import { Outlet } from "react-router-dom";
 
 import { DrawerPlayerContainer } from "../containers/DrawerPlayer";
-import {
-  HeaderDesktopContainer,
-  HeaderMobileContainer,
-} from "../containers/Header";
+import { HeaderContainer } from "../containers/Header";
 import { MobileNavigationContainer } from "../containers/MobileNavigation";
 import { NavigationContainer } from "../containers/Navigation";
 import { PlayerContainer } from "../containers/Player";
@@ -57,9 +54,8 @@ export const App = () => {
                             <ScrollParentProvider>
                               <Flex className={`App ${userAgent.os.name}`}>
                                 <NavigationContainer />
-                                <HeaderMobileContainer />
                                 <AppContent>
-                                  <HeaderDesktopContainer />
+                                  <HeaderContainer />
                                   <Main>
                                     <Box pos="relative" mih={200}>
                                       <Suspense

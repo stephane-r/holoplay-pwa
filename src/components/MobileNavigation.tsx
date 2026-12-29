@@ -7,8 +7,7 @@ import classes from "./MobileNavigation.module.css";
 import { MobileNavbarLink } from "./NavbarLink";
 
 interface MobileNavigationProps {
-  // The items that didn't fit in the bottom bar (see
-  // getMobileNavigationItems), so this varies with screen width.
+  // The items that are not in the bottom bar.
   items: NavigationItem[];
   urlOverrides: Partial<Record<string, string>>;
   onClose: () => void;
@@ -33,14 +32,9 @@ export const MobileNavigation: FC<MobileNavigationProps> = memo(
             url={urlOverrides[item.id]}
           />
         ))}
-        {/* On wide screens every primary item may fit in the bar */}
-        {primaryItems.length > 0 ? (
-          <>
-            <Space h="xs" />
-            <Divider />
-            <Space h="xs" />
-          </>
-        ) : null}
+        <Space h="xs" />
+        <Divider />
+        <Space h="xs" />
         {secondaryItems.map((item) => (
           <MobileNavbarLink
             key={item.id}
