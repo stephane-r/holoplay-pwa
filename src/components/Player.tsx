@@ -176,6 +176,7 @@ const PlayerPlaylist = memo(() => {
         ) : null}
         <ScrollArea
           className={classes.drawerList}
+          scrollbars="y"
           // Keeps the playback shortcuts (see usePlaybackShortcuts).
           data-player-queue
         >
