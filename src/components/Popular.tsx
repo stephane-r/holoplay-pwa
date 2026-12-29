@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { getPopuplars } from "../services/popular";
 import { CardList } from "./CardList";
 import { CardListSkeleton } from "./CardListSkeleton";
+import { ErrorState } from "./ErrorState";
 import { HorizontalGridList } from "./HorizontalGridList";
 
 interface PopularProps {
@@ -22,7 +23,13 @@ export const Popular: FC<PopularProps> = memo(({ horizontal }) => {
   // Error first: a failed query has no data, so checking `!query.data`
   // first left the loading state up forever.
   if (query.error) {
-    return <Text>{t("error")}</Text>;
+    return (
+      <ErrorState
+        onRetry={() => query.refetch()}
+        detail={query.error.message}
+        compact={horizontal}
+      />
+    );
   }
 
   if (!query.data) {

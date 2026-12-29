@@ -1,4 +1,4 @@
-import { Text, Title } from "@mantine/core";
+import { Skeleton, Text, Title } from "@mantine/core";
 import type { FC, ReactNode } from "react";
 
 import { ButtonHistoryBack } from "./ButtonHistoryBack";
@@ -49,6 +49,26 @@ export const DetailHeader: FC<DetailHeaderProps> = ({
         ) : null}
       </div>
       <div className={classes.actions}>{actions}</div>
+    </div>
+  </header>
+);
+
+// Same size as the header, while its content loads.
+export const DetailHeaderSkeleton: FC = () => (
+  <header className={classes.wrapper}>
+    <ButtonHistoryBack />
+    <div className={classes.header} aria-hidden>
+      <div className={classes.artwork}>
+        <Skeleton height="100%" radius={0} />
+      </div>
+      <div className={classes.text}>
+        <Skeleton height={28} width="60%" radius="sm" />
+        <Skeleton height={14} width="35%" radius="sm" />
+      </div>
+      <div className={classes.actions}>
+        <Skeleton height={36} width={120} radius="xl" />
+        <Skeleton height={36} width={120} radius="xl" />
+      </div>
     </div>
   </header>
 );

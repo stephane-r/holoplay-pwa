@@ -8,24 +8,33 @@ import classes from "./EmptyState.module.css";
 interface EmptyStateProps {
   icon: ComponentType<{ size?: number; stroke?: number }>;
   title: string;
-  message?: string;
+  message?: ReactNode;
   // What to do about it, e.g. <ButtonExploreGenres />.
   action?: ReactNode;
   testId?: string;
+  // Without the icon and with less space around.
+  compact?: boolean;
 }
 
-// A page or list with nothing in it yet. Errors stay in a red Alert.
+// A page or list with nothing in it yet. For errors, see ErrorState.
 export const EmptyState: FC<EmptyStateProps> = ({
   icon: Icon,
   title,
   message,
   action,
   testId,
+  compact = false,
 }) => (
-  <div className={classes.container} data-testid={testId}>
-    <span className={classes.icon}>
-      <Icon size={32} stroke={1.5} />
-    </span>
+  <div
+    className={classes.container}
+    data-compact={compact || undefined}
+    data-testid={testId}
+  >
+    {compact ? null : (
+      <span className={classes.icon}>
+        <Icon size={32} stroke={1.5} />
+      </span>
+    )}
     <Title order={2} size="h3">
       {title}
     </Title>
