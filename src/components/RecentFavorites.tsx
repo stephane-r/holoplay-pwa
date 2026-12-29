@@ -1,29 +1,19 @@
-import { Alert, Space, Text, Title } from "@mantine/core";
 import { memo } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useFavorite } from "../providers/Favorite";
+import { DashboardSection } from "./DashboardSection";
 import { HorizontalGridList } from "./HorizontalGridList";
 
 export const RecentFavorites = memo(() => {
-  const favorite = useFavorite();
-  const data = favorite.cards.slice(0, 10);
+  const cards = useFavorite().cards;
   const { t } = useTranslation();
 
+  if (!cards.length) return null;
+
   return (
-    <>
-      <Title order={2}>{t("recente.favorites.title")}</Title>
-      <Space h="lg" />
-      {!favorite.cards.length ? (
-        <Alert
-          data-testid="recent-favorites"
-          title={t("recente.favorites.alert.title")}
-        >
-          <Text>{t("recente.favorites.alert.message")}</Text>
-        </Alert>
-      ) : (
-        <HorizontalGridList data={data} label="Recent favorites" />
-      )}
-    </>
+    <DashboardSection title={t("recente.favorites.title")} seeAll="/favorites">
+      <HorizontalGridList data={cards.slice(0, 10)} label="Recent favorites" />
+    </DashboardSection>
   );
 });

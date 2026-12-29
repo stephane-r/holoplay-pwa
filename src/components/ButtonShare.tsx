@@ -7,18 +7,23 @@ import {
   IconPlayerPlay,
   IconShare,
 } from "@tabler/icons-react";
-import { memo } from "react";
+import { type FC, memo } from "react";
 import { useTranslation } from "react-i18next";
 
 import { usePlayerVideo } from "../providers/Player";
 import { useSettings } from "../providers/Settings";
-import type { Video } from "../types/interfaces/Video";
 import { PlayerIconButton } from "./PlayerIconButton";
 
 type ShareType = "holoplay" | "invidious" | "youtube";
 
-const ShareItems = memo(() => {
-  const { video } = usePlayerVideo() as { video: Video };
+interface ShareItemsProps {
+  // Defaults to the video being played.
+  videoId?: string;
+}
+
+export const ShareItems: FC<ShareItemsProps> = memo(({ videoId }) => {
+  const { video } = usePlayerVideo();
+  const sharedId = videoId ?? video?.videoId;
   const clipboard = useClipboard();
   const settings = useSettings();
   const { t } = useTranslation();
@@ -26,11 +31,11 @@ const ShareItems = memo(() => {
   const formateVideoUrl = (type: ShareType) => {
     switch (type) {
       case "holoplay":
-        return `https://app.holoplay.io/?v=${video.videoId}`;
+        return `https://app.holoplay.io/?v=${sharedId}`;
       case "invidious":
-        return `${settings.currentInstance?.uri}/watch?v=${video.videoId}`;
+        return `${settings.currentInstance?.uri}/watch?v=${sharedId}`;
       case "youtube":
-        return `https://www.youtube.com/watch?v=${video.videoId}`;
+        return `https://www.youtube.com/watch?v=${sharedId}`;
     }
   };
 

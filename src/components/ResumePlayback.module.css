@@ -2,7 +2,6 @@
   display: flex;
   align-items: center;
   gap: rem(28px);
-  margin-bottom: rem(40px);
   padding: rem(20px);
   border-radius: rem(20px);
   background: var(--player-bg);

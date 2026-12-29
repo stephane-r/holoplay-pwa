@@ -82,7 +82,10 @@ export const ButtonFavorite: FC<ButtonFavoriteProps> = memo(
         <Menu.Item
           onClick={handleClick}
           leftSection={
-            <Icon style={isFavorite ? { color: theme.colors.pink[8] } : {}} />
+            <Icon
+              size={iconSize}
+              style={isFavorite ? { color: theme.colors.pink[8] } : {}}
+            />
           }
         >
           {t(isFavorite ? "button.favorite.remove" : "button.favorite.add")}
