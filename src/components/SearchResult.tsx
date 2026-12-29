@@ -1,4 +1,4 @@
-import { IconSearch, IconSearchOff } from "@tabler/icons-react";
+import { IconSearchOff } from "@tabler/icons-react";
 import { memo } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -8,8 +8,9 @@ import { search } from "../services/search";
 import type { Card } from "../types/interfaces/Card";
 import { CardList } from "./CardList";
 import { CardListSkeleton } from "./CardListSkeleton";
-import { ButtonExploreGenres, EmptyState } from "./EmptyState";
+import { EmptyState } from "./EmptyState";
 import { ErrorState } from "./ErrorState";
+import { SearchSuggestions } from "./SearchSuggestions";
 
 export const SearchResult = memo(() => {
   const searchValues = useSearchValues();
@@ -34,14 +35,7 @@ export const SearchResult = memo(() => {
   });
 
   if (searchValues.q.length === 0) {
-    return (
-      <EmptyState
-        icon={IconSearch}
-        title={t("search.result.alert.title")}
-        message={t("search.result.alert.message")}
-        action={<ButtonExploreGenres />}
-      />
-    );
+    return <SearchSuggestions />;
   }
 
   if (cards.length === 0 && error) {

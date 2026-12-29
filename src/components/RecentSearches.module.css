@@ -1,0 +1,63 @@
+.list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: rem(10px);
+}
+
+.item {
+  display: flex;
+  max-width: 100%;
+  height: rem(44px);
+  border: 1px solid
+    light-dark(var(--mantine-color-gray-4), var(--mantine-color-dark-3));
+  border-radius: rem(22px);
+  background: light-dark(
+    var(--mantine-color-gray-0),
+    var(--mantine-color-dark-6)
+  );
+  overflow: hidden;
+}
+
+.link,
+.remove {
+  display: flex;
+  align-items: center;
+
+  @mixin hover {
+    background: light-dark(
+      var(--mantine-color-gray-2),
+      var(--mantine-color-dark-5)
+    );
+  }
+
+  /* The container cuts what goes past its edges. */
+  &:focus-visible {
+    outline-offset: rem(-2px);
+    border-radius: rem(22px);
+  }
+}
+
+.link {
+  min-width: 0;
+  gap: rem(8px);
+  padding-inline: rem(16px) rem(8px);
+  font-size: rem(15px);
+}
+
+.icon {
+  flex: none;
+  color: var(--mantine-color-dimmed);
+}
+
+.term {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.remove {
+  flex: none;
+  justify-content: center;
+  width: rem(40px);
+  color: var(--mantine-color-dimmed);
+}

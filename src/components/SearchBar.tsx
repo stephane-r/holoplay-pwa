@@ -1,9 +1,16 @@
-import { Flex, Kbd, TextInput, useMantineTheme } from "@mantine/core";
+import {
+  CloseButton,
+  Flex,
+  Kbd,
+  TextInput,
+  useMantineTheme,
+} from "@mantine/core";
 import { useForm } from "@mantine/form";
 import { useMediaQuery, useOs } from "@mantine/hooks";
 import { IconSearch } from "@tabler/icons-react";
 import { memo, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useLocation } from "react-router-dom";
 
 import { useSearchValues, useSetSearchValues } from "../providers/Search";
 import { database } from "../services/database";
@@ -20,6 +27,10 @@ export const SearchBar = memo(() => {
   const isLg = useMediaQuery(`(min-width: ${theme.breakpoints.lg})`);
   const { t } = useTranslation();
   const [menuOpened, setMenuOpened] = useState(false);
+
+  const onSearchPage = useLocation().pathname === "/search";
+  // The empty search page already shows them.
+  const showsRecentSearches = onSearchPage && !searchValues.q;
 
   const isMacos = os === "macos";
 
@@ -48,6 +59,15 @@ export const SearchBar = memo(() => {
     database.addSearchTerm(values.q);
   };
 
+  // Back to the suggestions, on the search page.
+  const handleClear = () => {
+    form.setFieldValue("q", "");
+    inputRef.current?.focus();
+    if (onSearchPage && searchValues.q) {
+      setSearchValues({ ...searchValues, q: "" });
+    }
+  };
+
   const handleSelect = (value: string) => {
     form.setFieldValue("q", value);
     handleSubmit({ q: value });
@@ -60,7 +80,10 @@ export const SearchBar = memo(() => {
         className={classes.form}
         onSubmit={form.onSubmit((values) => handleSubmit(values))}
       >
-        <SearcHistoryMenu opened={menuOpened} onSelect={handleSelect}>
+        <SearcHistoryMenu
+          opened={menuOpened && !showsRecentSearches}
+          onSelect={handleSelect}
+        >
           <div
             onFocusCapture={() => setMenuOpened(true)}
             onBlurCapture={() => setMenuOpened(false)}
@@ -74,9 +97,17 @@ export const SearchBar = memo(() => {
               size="md"
               {...form.getInputProps("q")}
               autoComplete="off"
-              rightSectionWidth={isMacos ? 63 : 83}
+              rightSectionWidth={form.values.q ? 44 : isMacos ? 63 : 83}
               rightSection={
-                isLg ? (
+                form.values.q ? (
+                  <CloseButton
+                    radius="xl"
+                    aria-label={t("search.bar.clear")}
+                    // Keeps the focus in the field.
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={handleClear}
+                  />
+                ) : isLg ? (
                   <Kbd className={classes.kbd}>
                     {isMacos ? "⌘" : "CTRL"} + K
                   </Kbd>

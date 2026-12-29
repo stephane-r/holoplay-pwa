@@ -12,6 +12,7 @@ import cardClasses from "../components/Card.module.css";
 import { Image } from "../components/Image";
 import { PlaylistThumbnail } from "../components/PlaylistThumbnail";
 import { NAVIGATION_ITEMS } from "../config/navigationItems";
+import { database } from "../services/database";
 import { playbackService } from "../services/playback";
 import type { Video } from "../types/interfaces/Video";
 import { isPlainVideo } from "../utils/card";
@@ -138,7 +139,10 @@ export const SpotlightProvider = () => {
             id: "search-term",
             label: t("spotlight.search.term", { term }),
             leftSection: <IconSearch size={18} stroke={1.5} />,
-            onClick: () => setSearchValues({ ...searchValues, q: term }),
+            onClick: () => {
+              setSearchValues({ ...searchValues, q: term });
+              database.addSearchTerm(term);
+            },
           },
         ],
       },
