@@ -1,9 +1,10 @@
-import { ActionIcon, Menu } from "@mantine/core";
+import { Menu } from "@mantine/core";
 import { IconVideo } from "@tabler/icons-react";
 import { type FC, memo } from "react";
 import { useTranslation } from "react-i18next";
 
 import { usePlayerMode, useSetPlayerMode } from "../providers/PlayerMode";
+import { PlayerIconButton } from "./PlayerIconButton";
 
 interface ButtonPlayerModeVideoProps {
   iconSize?: number;
@@ -11,7 +12,7 @@ interface ButtonPlayerModeVideoProps {
 }
 
 export const ButtonPlayerModeVideo: FC<ButtonPlayerModeVideoProps> = memo(
-  ({ iconSize, render = "button" }) => {
+  ({ iconSize = 20, render = "button" }) => {
     const setPlayerMode = useSetPlayerMode();
     const playerMode = usePlayerMode();
     const { t } = useTranslation();
@@ -23,21 +24,21 @@ export const ButtonPlayerModeVideo: FC<ButtonPlayerModeVideoProps> = memo(
 
     if (render === "menu") {
       return (
-        <Menu.Item onClick={handleClick} leftSection={<IconVideo />}>
-          Video mode
+        <Menu.Item onClick={handleClick} leftSection={<IconVideo size={18} />}>
+          {t("video.mode")}
         </Menu.Item>
       );
     }
 
     return (
-      <ActionIcon
+      <PlayerIconButton
         onClick={handleClick}
-        color="transparent"
-        title={t("video.mode")}
-        variant={playerMode === "video" ? "filled" : undefined}
+        label={t("video.mode")}
+        caption={t("player.video")}
+        active={playerMode === "video"}
       >
         <IconVideo size={iconSize} />
-      </ActionIcon>
+      </PlayerIconButton>
     );
   },
 );

@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 
-// The collapsed mini bar sits right on top of the mobile nav bar, which
-// covers its 10px bottom padding (behind the nav's rounded top corners).
-const NAV_OVERLAP = 10;
+// The collapsed mini bar floats this far above the mobile nav bar.
+const NAV_GAP = 8;
 // Set on the mobile nav bar, so the collapsed sheet can be placed on it.
 export const MOBILE_NAV_ATTRIBUTE = "data-mobile-nav";
 // Used only if the nav bar can't be found.
@@ -18,7 +17,7 @@ const SPRING_STIFFNESS = 420;
 const SPRING_DAMPING = 2 * Math.sqrt(SPRING_STIFFNESS);
 
 export const SHEET_HANDLE_ATTRIBUTE = "data-sheet-handle";
-// Set by DrawerPlayerVideo on the full player's title / progress bar, so
+// Set by PlayerDetails on the full player's title / progress bar, so
 // the mini bar's ones can be animated onto them.
 const PLAYER_TITLE_ATTRIBUTE = "data-player-title";
 const PLAYER_PROGRESS_ATTRIBUTE = "data-player-progress";
@@ -155,7 +154,7 @@ export const useBottomSheet = ({ onSettle }: UseBottomSheetOptions) => {
     const navTop = nav
       ? nav.getBoundingClientRect().top - progressRef.current * nav.offsetHeight
       : sheet.clientHeight - FALLBACK_NAV_HEIGHT;
-    const collapsedY = navTop + NAV_OVERLAP - miniBar.offsetHeight;
+    const collapsedY = navTop - NAV_GAP - miniBar.offsetHeight;
     collapsedYRef.current = collapsedY;
     sheet.style.setProperty("--collapsed-y", `${collapsedY}px`);
     sheet.style.setProperty("--mini-h", `${miniBar.offsetHeight}px`);
@@ -220,8 +219,8 @@ export const useBottomSheet = ({ onSettle }: UseBottomSheetOptions) => {
       sheet.style.setProperty("--title-r", String(ratio || 1));
     }
 
-    // Progress bar: the mini one (full width, at the very top) slides and
-    // shrinks onto the full player's slider, centre to centre.
+    // Progress bar: the mini one (at the bottom of the bar) slides and
+    // resizes onto the full player's slider, centre to centre.
     const fullProgress =
       scroll?.querySelector(
         `[${PLAYER_PROGRESS_ATTRIBUTE}] .mantine-Slider-root`,

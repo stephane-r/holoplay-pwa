@@ -14,7 +14,13 @@ export const PlayerLoadingOverlay = memo(() => {
 
   return (
     <div aria-label="Player loading" role="status">
-      <LoadingOverlay aria-label="Player loading" visible />
+      <LoadingOverlay
+        aria-label="Player loading"
+        visible
+        // The player is always dark, even in the light colour scheme.
+        overlayProps={{ color: "#0d0d13", backgroundOpacity: 0.5 }}
+        loaderProps={{ color: "white" }}
+      />
     </div>
   );
 });

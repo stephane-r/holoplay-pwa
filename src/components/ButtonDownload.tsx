@@ -1,44 +1,62 @@
-import { ActionIcon, Menu } from "@mantine/core";
+import { Menu } from "@mantine/core";
 import { IconDownload } from "@tabler/icons-react";
-import { type FC, memo } from "react";
+import { memo } from "react";
 import { useTranslation } from "react-i18next";
 
 import { usePlayerUrl, usePlayerVideo } from "../providers/Player";
+import { PlayerIconButton } from "./PlayerIconButton";
 
-interface ButtonDownloadProps {
-  iconSize?: number;
-}
-
-export const ButtonDownload: FC<ButtonDownloadProps> = memo(({ iconSize }) => {
+const DownloadItems = memo(() => {
   const { video } = usePlayerVideo();
   const playerUrl = usePlayerUrl();
-  const { t } = useTranslation();
-
-  if (!video) return null;
 
   const handleDownload = () => {
     window.open(playerUrl as string, "_blank");
   };
 
+  return video?.adaptiveFormats.map((format) => (
+    <Menu.Item key={format.type} onClick={handleDownload}>
+      {format.type.replace(";", ",").replace('="', ": ").replace('"', "")}
+    </Menu.Item>
+  ));
+});
+
+export const ButtonDownload = memo(() => {
+  const { video } = usePlayerVideo();
+  const { t } = useTranslation();
+
+  if (!video) return null;
+
   return (
     <Menu>
       <Menu.Target>
-        <ActionIcon color="transparent" title={t("download.sound")}>
-          <IconDownload size={iconSize} />
-        </ActionIcon>
+        <PlayerIconButton
+          label={t("download.sound")}
+          caption={t("menu.video.download")}
+        >
+          <IconDownload size={20} />
+        </PlayerIconButton>
       </Menu.Target>
       <Menu.Dropdown mah={400} style={{ overflow: "auto" }}>
-        {video.adaptiveFormats.map((format) => (
-          <Menu.Item key={format.type} onClick={() => handleDownload()}>
-            <span>
-              {format.type
-                .replace(";", ",")
-                .replace('="', ": ")
-                .replace('"', "")}
-            </span>
-          </Menu.Item>
-        ))}
+        <DownloadItems />
       </Menu.Dropdown>
     </Menu>
+  );
+});
+
+export const DownloadSubMenu = memo(() => {
+  const { t } = useTranslation();
+
+  return (
+    <Menu.Sub position="left-end">
+      <Menu.Sub.Target>
+        <Menu.Sub.Item leftSection={<IconDownload size={18} />}>
+          {t("menu.video.download")}
+        </Menu.Sub.Item>
+      </Menu.Sub.Target>
+      <Menu.Sub.Dropdown mah={400} style={{ overflow: "auto" }}>
+        <DownloadItems />
+      </Menu.Sub.Dropdown>
+    </Menu.Sub>
   );
 });

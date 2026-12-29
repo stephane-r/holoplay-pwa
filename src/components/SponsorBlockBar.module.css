@@ -18,11 +18,6 @@
   top: 0;
   height: 100%;
   border-radius: rem(2px);
-
-  [data-mantine-color-scheme="light"] & {
-    background: var(--mantine-color-orange-5);
-  }
-  [data-mantine-color-scheme="dark"] & {
-    background: var(--mantine-color-indigo-0);
-  }
+  /* Told apart from both the played (white) and remaining (grey) parts. */
+  background: var(--mantine-color-orange-5);
 }

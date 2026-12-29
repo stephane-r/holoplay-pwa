@@ -1,6 +1,5 @@
 import { ActionIcon, Flex, Text } from "@mantine/core";
 import { IconRepeat, IconRepeatOnce } from "@tabler/icons-react";
-import hexToRgba from "hex-to-rgba";
 import { type FC, type MouseEvent, memo } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -46,7 +45,7 @@ interface ChapterItemProps {
 
 const ChapterItem: FC<ChapterItemProps> = memo(({ chapter, isCurrent }) => {
   const { t } = useTranslation();
-  const { video, primaryColor } = usePlayerVideo();
+  const { video } = usePlayerVideo();
   const playerState = usePlayerState();
 
   const isLooping = playerState.loopingChapter?.startTime === chapter.startTime;
@@ -89,8 +88,9 @@ const ChapterItem: FC<ChapterItemProps> = memo(({ chapter, isCurrent }) => {
       p="sm"
       style={{
         cursor: "pointer",
+        borderRadius: "var(--mantine-radius-md)",
         background: isCurrent
-          ? hexToRgba(primaryColor?.color as string, "0.6")
+          ? "var(--player-row-active, var(--mantine-color-default-hover))"
           : undefined,
       }}
     >
